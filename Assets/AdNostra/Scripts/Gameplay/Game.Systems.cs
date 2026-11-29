@@ -87,12 +87,14 @@ namespace AdNostra
         public int PlayerPL => Mathf.Clamp(save != null ? save.armour : 1, 0, 9);
         public static int ZonePL(World w, Vector3 p) { var z = w.ZoneAt(p); return z != null ? Mathf.Max(1, z.pl) : 1; }
 
-        // damage multiplier for an attacker of power level a hitting a target of power level b
-        public static float PlScale(int a, int b, bool remnant)
+        // damage multiplier for an attacker of power level a hitting a target of power level b.
+        // The same curve both ways: each level of gap is worth 25%, capped at x3 (stronger) and x1/3 (weaker),
+        // so a Remnant far above you is very dangerous but can't one-shot you, and your blows still count.
+        public const float PL_STEP = 1.25f, PL_CAP = 3f;
+        public static float PlScale(int a, int b)
         {
             int gap = a - b; if (gap == 0) return 1;
-            if (gap > 0) return remnant ? Mathf.Pow(1.55f, gap) : Mathf.Min(1.6f, 1 + 0.15f * gap);
-            return remnant ? Mathf.Max(0.4f, 1 + 0.12f * gap) : Mathf.Pow(0.6f, -gap);
+            return Mathf.Clamp(Mathf.Pow(PL_STEP, gap), 1f / PL_CAP, PL_CAP);
         }
 
         // ---------------------------------------------------------------- skills
@@ -164,7 +166,7 @@ namespace AdNostra
             Dialog("ILSE VARN · CONCORD QUARTERMASTER", "CREDITS " + D.credits.ToString("N0") + " · FLASKS " + D.flasks + "/" + D.flaskMax + " · ARMOUR " + Crafting.ARMOUR[pl].name.ToUpperInvariant() + " (◆" + pl + ")",
                 text ?? "Armour, flasks and a sharper edge. The Concord pays for itself, Ascendant, and so do you.\n\nEach tier of armour raises your power level by one: the Remnants beyond the wall hit far harder than anything above your own power, and shrug off your blows.");
             if (D.flaskMax < 8) { int cost = 150 * (D.flaskMax - 2); dialogueButtons.Add(("FLASK CHARGE · ⬡" + cost, () => Buy(cost, 0, () => { D.flaskMax++; D.flasks++; }, "Flask Charge: you now carry " + (D.flaskMax + 1) + " Concord Flasks."))); }
-            { int cost = 120 * (D.wpn + 1); dialogueButtons.Add(("WEAPON TUNING " + (D.wpn + 1) + " · ⬡" + cost, () => Buy(cost, 0, () => D.wpn++, "Weapon Tuning, rank " + (D.wpn + 1) + ": +10% damage with all attacks."))); }
+            if (D.wpn < Player.MAX_TUNING) { int cost = 120 * (D.wpn + 1); dialogueButtons.Add(("WEAPON TUNING " + (D.wpn + 1) + " · ⬡" + cost, () => Buy(cost, 0, () => D.wpn++, "Weapon Tuning, rank " + (D.wpn + 1) + ": +10% damage with all attacks."))); }
             if (pl + 1 < Crafting.ARMOUR.Count)
             {
                 var nx = Crafting.ARMOUR[pl + 1];

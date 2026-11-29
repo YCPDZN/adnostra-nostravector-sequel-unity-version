@@ -111,6 +111,7 @@ namespace AdNostra
         public void Update(float dt)
         {
             talkT = Mathf.Max(0, talkT - dt);
+            var before = pos;
             if (!alive)
             {
                 deadT += dt;
@@ -132,7 +133,14 @@ namespace AdNostra
                     case "lounge": Lounge(dt); break;
                 }
             }
-            if (talkT > 0 && G.player != null) Face(G.player.pos);
+            // The walk cycle always plays forwards, so whenever they're actually on the move, they face the way
+            // they're going. Looking at you (after a chat) or at a target only applies while they stand still;
+            // otherwise a companion following you would moonwalk.
+            Vector3 mv = pos - before; mv.y = 0;
+            float spd = mv.magnitude / Mathf.Max(dt, 1e-4f);
+            bool moving = spd > 0.8f && spd < 40;   // 40+: a teleport (catching up, reviving), not a step
+            if (moving) yaw = Mathf.Atan2(mv.x, mv.z);
+            else if (talkT > 0 && G.player != null) Face(G.player.pos);
             Animate(dt);
         }
 
@@ -234,7 +242,8 @@ namespace AdNostra
         public void TakeDamage(float amt, Remnant src)
         {
             if (!alive) return;
-            if (src != null) amt *= Game.PlScale(src.pl, pl, true);
+            if (G.world.SafeAt(pos)) return;   // sanctuary protects the Ascendants and allies too
+            if (src != null) amt *= Game.PlScale(src.pl, pl);
             hp -= amt; hitT = 5;
             if (G.player != null && Flat(pos - G.player.pos) < 25) G.fx.Float(pos, "-" + Mathf.RoundToInt(amt), new Color(1, 0.6f, 0.6f, 0.8f), 2.3f);
             if (target == null && src != null && src.alive && (state == "hunt" || state == "idle" || state == "travel")) target = src;

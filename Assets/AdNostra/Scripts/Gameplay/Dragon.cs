@@ -230,7 +230,7 @@ namespace AdNostra
                 G.fx.Telegraph(at, R, 2, () =>
                 {
                     G.fx.Ring(at, lair.glow, R, 0.6f); G.fx.Burst(at + Vector3.up, lair.breath, 70, 9);
-                    HitAround(G, p => Flat(p - at) < R, 150);
+                    HitAround(G, p => Flat(p - at) < R, dmg * 1.2f);
                 });
             }
             else if (breathT <= 0 && along > 0 && side < along * 0.55f + 8 && dist < 85)
@@ -245,7 +245,7 @@ namespace AdNostra
                     G.fx.Telegraph(sp, r, 1.6f + i * 0.08f, () =>
                     {
                         G.fx.Burst(sp + Vector3.up * 1.2f, lair.breath, 40, 6 + ii); G.fx.Ring(sp, lair.breath, r, 0.5f);
-                        HitAround(G, p => Flat(p - sp) < r, 210, hit);
+                        HitAround(G, p => Flat(p - sp) < r, dmg * 1.7f, hit);
                     });
                 }
             }
@@ -255,7 +255,7 @@ namespace AdNostra
                 Do("bolt", 0, 0.3f, () =>
                 {
                     if (!alive) return;
-                    float d = 85 * Random.Range(0.9f, 1.1f);
+                    float d = dmg * 0.7f * Random.Range(0.9f, 1.1f);
                     if (nt != null) G.fx.Bolt(mouth, () => nt.pos + Vector3.up, lair.bolt, 0.55f, 24, () => { if (alive) nt.TakeDamage(d, this); });
                     else G.fx.Bolt(mouth, () => G.player.pos + Vector3.up, lair.bolt, 0.55f, 24, () => { if (alive) G.HitPlayer(d, this, false, false); });
                 });

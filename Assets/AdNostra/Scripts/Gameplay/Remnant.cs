@@ -48,6 +48,12 @@ namespace AdNostra
 
         protected Remnant() { }   // for the dragons, who build themselves
 
+        // Remnants grow at the same rate you do: their health keeps pace with your damage (+12% a level)
+        // and their blows keep pace with your health (+11% a level), so a fight at your own level feels
+        // the same at level 2 as at level 28. Power level (PlScale) is what makes a district harder.
+        public static float HpCurve(int level) => 1 + 0.12f * (level - 1);
+        public static float DmgCurve(int level) => 1 + 0.11f * (level - 1);
+
         public Remnant(string type, int level, float x, float z, bool temp = false, string variant = null)
         {
             VARIANTS.TryGetValue(variant ?? "", out var V);
@@ -59,7 +65,7 @@ namespace AdNostra
             if (type == "hollowed")
             {
                 name = level >= 4 ? "Beacon-Bound Hollowed" : "Hollowed";
-                maxHp = 70 + 30 * level; dmg = 5 + 2.6f * level; atkCd = 1.7f; atkR = 2.1f; speed = 3.4f + 0.25f * level; aggroR = 13; xp = 36 + 16 * level; height = 2.15f; radius = 0.55f; respawn = 16;
+                maxHp = Mathf.Round(110 * HpCurve(level)); dmg = 10 * DmgCurve(level); atkCd = 1.7f; atkR = 2.1f; speed = 3.4f + 0.25f * level; aggroR = 13; xp = 36 + 16 * level; height = 2.15f; radius = 0.55f; respawn = 16;
                 var glowC = V != null ? Mats.Hex(V.accent) : RED;
                 var armor = V != null ? Mats.Hex(V.armor) * 0.55f + new Color(0.05f, 0.05f, 0.05f) : new Color(0.16f, 0.12f, 0.13f);
                 armor.a = 1;
@@ -71,14 +77,14 @@ namespace AdNostra
             else if (type == "drone")
             {
                 name = "Echo Drone";
-                maxHp = 55 + 22 * level; dmg = 5 + 2.3f * level; atkCd = 2.2f; atkR = 13; speed = 4.6f; aggroR = 16; xp = 42 + 17 * level; height = 3.5f; radius = 0.85f; respawn = 18;
+                maxHp = Mathf.Round(80 * HpCurve(level)); dmg = 9 * DmgCurve(level); atkCd = 2.2f; atkR = 13; speed = 4.6f; aggroR = 16; xp = 42 + 17 * level; height = 3.5f; radius = 0.85f; respawn = 18;
                 MakeDrone(V != null ? Mats.Hex(V.accent) : RED);
                 if (V != null) group.transform.localScale = Vector3.one * V.scale;
             }
             else
             {
                 name = "Remnant of the Catharsis"; isBoss = true;
-                maxHp = 2600; dmg = 24; atkCd = 2.3f; atkR = 4.8f; speed = 3.3f; aggroR = 20; xp = 950; height = 8.4f; radius = 2.2f; respawn = 120;
+                maxHp = 2600; dmg = 24 * DmgCurve(level); atkCd = 2.3f; atkR = 4.8f; speed = 3.3f; aggroR = 20; xp = 950; height = 8.4f; radius = 2.2f; respawn = 120;
                 MakeBoss();
             }
             if (V != null)
@@ -301,7 +307,10 @@ namespace AdNostra
             float l = d.magnitude;
             if (l <= stopAt) { move = Mathf.Max(0, move - dt * 4); return true; }
             float step = Mathf.Min(l - stopAt, spd * dt);
-            pos += d / l * step;
+            var next = pos + d / l * step;
+            var W = Game.I != null ? Game.I.world : null;
+            if (W != null && W.SafeAt(next) && !W.SafeAt(pos)) { move = Mathf.Max(0, move - dt * 4); return true; }   // Remnants never set foot in a sanctuary
+            pos = next;
             yaw = Mathf.Atan2(d.x, d.z);
             move = Mathf.Min(1, spd / 4.5f);
             return false;
@@ -364,7 +373,7 @@ namespace AdNostra
                 G.fx.Telegraph(at, 6, 1.8f, () =>
                 {
                     G.fx.Ring(at, RED, 7, 0.5f); G.fx.Burst(at + Vector3.up * 0.5f, RED, 50, 6);
-                    if (G.player.alive && Flat(G.player.pos - at) < 6) G.HitPlayer(46, this, false, true);
+                    if (G.player.alive && Flat(G.player.pos - at) < 6) G.HitPlayer(dmg * 1.5f, this, false, true);
                 });
             }
             float pct = hp / maxHp;

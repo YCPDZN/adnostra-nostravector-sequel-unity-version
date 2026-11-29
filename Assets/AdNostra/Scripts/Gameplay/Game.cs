@@ -439,7 +439,7 @@ namespace AdNostra
         {
             if (e == null || !e.alive) return;
             bool crit = forcedCrit || player.RollCrit();
-            float amt = baseDmg * player.DmgScale * (crit && !forcedCrit ? 1.8f : 1) * Random.Range(0.92f, 1.08f) * PlScale(PlayerPL, e.pl, false);
+            float amt = baseDmg * player.DmgScale * (crit && !forcedCrit ? 1.8f : 1) * Random.Range(0.92f, 1.08f) * PlScale(PlayerPL, e.pl);
             HitEnemy(e, amt, crit, poise, false);
         }
 
@@ -447,7 +447,7 @@ namespace AdNostra
         public void HitEnemy(Remnant e, float amt, bool crit, float poise, bool dot, Npc src = null)
         {
             if (!e.alive) return;
-            if (src != null) amt *= PlScale(src.pl, e.pl, false);
+            if (src != null) amt *= PlScale(src.pl, e.pl);
             int a = Mathf.Max(1, Mathf.RoundToInt(amt));
             e.hp -= a;
             bool yours = src == null || (src.party && player != null && Flat(src.pos - player.pos) < 45);   // your companions' hits count as yours
@@ -508,7 +508,8 @@ namespace AdNostra
         {
             var P = player;
             if (P == null || P.dead) return;
-            if (src != null) amt *= PlScale(src.pl, PlayerPL, true);
+            if (world.SafeAt(P.pos)) return;   // sanctuary: nothing reaches you here (bolts in flight, slams, breath)
+            if (src != null) amt *= PlScale(src.pl, PlayerPL);
             amt = Mathf.Round(P.Defend(Mathf.Max(1, Mathf.Round(amt)), src, melee, aoe));
             if (amt <= 0) return;
             P.combatT = 6;

@@ -31,7 +31,8 @@ namespace AdNostra
         public float MaxHp => Mathf.Round(cls.hp * (1 + 0.1f * (D.level - 1)) + 20 * Mathf.Clamp(D.armour, 0, 9));
         public float MaxEn => cls.en;
         public float MaxSt => 100 + 2 * (D.level - 1);
-        public float DmgScale => (1 + 0.12f * (D.level - 1)) * (1 + 0.1f * D.wpn);
+        public const int MAX_TUNING = 10;   // weapon tuning: +10% a rank, up to +100%
+        public float DmgScale => (1 + 0.12f * (D.level - 1)) * (1 + 0.1f * Mathf.Min(D.wpn, MAX_TUNING));
         public Color Energy => Mats.Hex(D.visor);
         public Color ClassColour => Mats.Hex(cls.color);
 
@@ -454,7 +455,7 @@ namespace AdNostra
                         break;
                     }
                 case "bleed":
-                    G.PlayerHit(t, ab.dmg, 0); t.dots.Add(new Remnant.Dot { dps = ab.dot * DmgScale, t = ab.dur, tick = 1 });
+                    G.PlayerHit(t, ab.dmg, 0); t.dots.Add(new Remnant.Dot { dps = ab.dot * DmgScale * Game.PlScale(G.PlayerPL, t.pl), t = ab.dur, tick = 1 });
                     G.fx.Slash(t.pos + Vector3.up * t.height * 0.6f, Mats.Hex(0xff2b4a), 1); break;
                 case "blink":
                     {
