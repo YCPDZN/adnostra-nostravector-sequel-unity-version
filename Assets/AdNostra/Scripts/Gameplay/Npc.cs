@@ -1,0 +1,544 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AdNostra
+{
+    // The people of Ad-Nostra who move about the world: the Mascars and the other legends (Orion, Malia, Nico, James,
+    // Darius, Josiah, Tama), and the simulated Ascendants. Port of main.js's bots and ALLIES.
+    //
+    // They live in Concordia Plaza and set out from there: to hunt the districts their power level allows, to stand a
+    // while in the Salt Lantern, or back home. Allies come to your aid when Remnants go for you, and will fight at your
+    // side if you ask (up to three, one Mascar at a time). Malia heals you; Orion draws Remnants off you. Everyone
+    // levels up from their kills, and gets back up in the plaza when they fall.
+    public class Npc
+    {
+        public string id, name, title, cls, guild = "", who, linesKey, weapon;
+        public bool ally, legend, mascar, noParty, grows, party, gun;
+        public int level = 1, pl = 1, xp;
+        public float hp, maxHp, dmg, reach = 2.2f, atkMin = 1.4f, atkMax = 1.9f, respawnT = 45, height = 2;
+        public Vector3 pos; public float yaw; public bool alive = true; public float radius = 0.5f;
+        public string state = "idle", next = "idle", act = "plaza";
+        public float actT, idleT, atkT, thinkT, supT, medT, hitT, talkT, deadT, chatAge;
+        public int swings;
+        public Color glow;
+        public List<(string label, string key)> topics = new List<(string, string)>();
+        public string lounge;
+        public readonly List<Vector3> path = new List<Vector3>();
+        public Remnant target;
+        public SoldierRig rig;
+        readonly RigInput ri = new RigInput();
+        (string state, string act, float actT, Vector3? dest)? resume;
+        Vector3 lookAt; bool hasLook;
+        float stuckClock; int stuckN; Vector3 lastP;
+        Game G;
+
+        public static readonly Color[] BOT_TINTS = { new Color(0.75f, 0.75f, 0.78f), new Color(0.62f, 0.6f, 0.58f), new Color(0.8f, 0.78f, 0.72f), new Color(0.55f, 0.6f, 0.68f), new Color(0.7f, 0.62f, 0.6f), Color.white };
+
+        // ---------------------------------------------------------------- making them
+        public static Npc Legend(Game g, Dictionary<string, object> d)
+        {
+            string model = d.S("model");
+            if (!Models.Has(model)) return null; // without their model they simply aren't in the world
+            var n = new Npc { G = g, ally = true, legend = true };
+            n.id = d.S("id"); n.name = d.S("name"); n.title = d.S("title"); n.cls = d.S("cls"); n.who = d.S("who"); n.linesKey = d.S("lines");
+            n.weapon = d.S("weapon"); n.gun = n.weapon == "gun";
+            n.level = d.I("level", 15); n.pl = d.I("pl", 3); n.maxHp = d.F("hp", 600); n.dmg = d.F("dmg", 20); n.reach = d.F("reach", 2.4f);
+            var cd = d.Floats("atkCd"); if (cd != null) { n.atkMin = cd[0]; n.atkMax = cd[1]; }
+            n.mascar = d.B("mascar"); n.noParty = d.B("noParty"); n.grows = d.B("grows");
+            n.glow = Mats.Hex(d.S("accent", "#8fe6ff")); n.lounge = d.S("lounge");
+            var tl = d.A("topics"); if (tl != null) foreach (var t in tl) { var p = (List<object>)t; n.topics.Add(((string)p[0], (string)p[1])); }
+            string[] hold = null; var hl = d.A("hold"); if (hl != null) { hold = new string[hl.Count]; for (int i = 0; i < hold.Length; i++) hold[i] = (string)hl[i]; }
+            n.rig = Models.Rig(model, n.weapon, n.glow, null, null, hold);
+            if (d.B("ownWeapon") && n.rig.weaponR) Object.Destroy(n.rig.weaponR.gameObject); // his rifle is part of his model
+            n.rig.group.name = n.name;
+            LegendStore.Load(n);
+            n.ApplyLevel(); n.hp = n.maxHp;
+            n.pos = g.world.PlazaPoint();
+            n.idleT = Random.Range(6f, 16f);
+            return n;
+        }
+
+        public static Npc Bot(Game g, string name)
+        {
+            var classes = Data.D.classes;
+            var c = classes[Random.Range(0, classes.Length)];
+            var visor = Mats.Hex(Data.D.visors[Random.Range(0, Data.D.visors.Length)]);
+            var n = new Npc { G = g, id = "bot:" + name, name = name, cls = c.id, weapon = c.weapon };
+            var guilds = Lines.List("GUILDS"); n.guild = guilds.Count > 0 ? guilds[Random.Range(0, guilds.Count)] : "";
+            n.level = Random.Range(3, 19); n.pl = Mathf.Clamp(1 + n.level / 4, 1, 5);
+            n.maxHp = 260 + n.level * 12; n.hp = n.maxHp; n.dmg = 6 + n.level * 0.7f; n.glow = Mats.Hex(c.color);
+            n.rig = Models.Rig("soldier", c.weapon, Mats.Hex(c.color), visor, BOT_TINTS[Random.Range(0, BOT_TINTS.Length)]);
+            n.rig.group.name = name;
+            n.respawnT = 12;
+            n.pos = g.world.PlazaPoint();
+            n.idleT = Random.Range(2f, 20f);
+            if (Random.value < 0.6f) { n.act = n.PickHuntZone(); n.pos = g.world.ZonePoint(n.act); n.state = "hunt"; n.actT = Random.Range(40f, 160f); }
+            return n;
+        }
+
+        // one of your retired Ascendants, living in the city as an ally
+        public SaveData resSave;
+        public static Npc Resident(Game g, SaveData s)
+        {
+            var c = Data.Class(s.cls);
+            var n = new Npc { G = g, ally = true, id = "res:" + s.id, name = s.name, title = "Resident of Ad-Nostra", who = "RESIDENT OF AD-NOSTRA", cls = c.id, weapon = c.weapon, linesKey = "RESIDENT_LINES", resSave = s };
+            n.level = s.level; n.pl = Mathf.Max(1, s.armour); n.xp = s.xp; n.respawnT = 15;
+            n.maxHp = Mathf.Round(c.hp * (1 + 0.1f * (s.level - 1)) * 1.6f); n.hp = n.maxHp; n.dmg = 6 + s.level * 1.4f; n.glow = Mats.Hex(c.color);
+            n.rig = Models.Rig("soldier", c.weapon, Mats.Hex(c.color), Mats.Hex(s.visor));
+            n.rig.group.name = s.name + " (Resident)";
+            n.pos = g.world.PlazaPoint(); n.idleT = Random.Range(3f, 15f);
+            if (Random.value < 0.6f) { n.act = n.PickHuntZone(); n.pos = g.world.ZonePoint(n.act); n.state = "hunt"; n.actT = Random.Range(40f, 160f); }
+            return n;
+        }
+
+        // Tama grows the way you do; the others start at level 15 and their power level rises every five levels
+        public void ApplyLevel()
+        {
+            if (!legend) return;
+            if (grows) { pl = Mathf.Clamp(1 + (level - 1) / 5, 1, 6); maxHp = Mathf.Round(170 * (1 + 0.1f * (level - 1)) + 20 * pl); dmg = 7 * (1 + 0.12f * (level - 1)); }
+            else
+            {
+                var b = LegendStore.Base(id);
+                float k = 1 + 0.04f * (level - 15);
+                pl = Mathf.Clamp(b.pl + Mathf.FloorToInt((level - 15) / 5f), 0, 9); maxHp = Mathf.Round(b.hp * k); dmg = b.dmg * k;
+            }
+            hp = Mathf.Min(hp <= 0 ? maxHp : hp, maxHp);
+        }
+
+        public string Line(string key) => Lines.Get(linesKey ?? "RESIDENT_LINES", key, G.save != null ? G.save.name : null);
+
+        // ---------------------------------------------------------------- per frame
+        public void Update(float dt)
+        {
+            talkT = Mathf.Max(0, talkT - dt);
+            if (!alive)
+            {
+                deadT += dt;
+                Animate(dt);
+                if (deadT > respawnT) Revive();
+                return;
+            }
+            if (ally) Support(dt);
+            if (party) Escort(dt);
+            else if (state == "assist") Assist(dt);
+            else
+            {
+                if (ally) AssistCheck(dt);
+                switch (state)
+                {
+                    case "idle": Idle(dt); break;
+                    case "travel": Travel(dt); break;
+                    case "hunt": Hunt(dt); break;
+                    case "lounge": Lounge(dt); break;
+                }
+            }
+            if (talkT > 0 && G.player != null) Face(G.player.pos);
+            Animate(dt);
+        }
+
+        void Idle(float dt)
+        {
+            idleT -= dt;
+            if (path.Count > 0) { if (MoveToward(path[0], 2.1f, dt, 0.6f)) path.RemoveAt(0); }
+            else if (Random.value < dt * 0.15f) path.Add(G.world.PlazaPoint());
+            if (idleT > 0 || talkT > 0) return;
+            float r = Random.value;
+            if (r < (legend ? 0.45f : 0.55f)) { act = PickHuntZone(); GoTo(G.world.ZonePoint(act), "hunt"); actT = Random.Range(40f, 160f); }
+            else if (r < (legend ? 0.75f : 0.65f)) { act = "lantern"; GoTo(G.world.LanternSpot(lounge), "lounge"); actT = Random.Range(20f, 60f); }
+            else idleT = Random.Range(6f, 16f);
+        }
+
+        void GoTo(Vector3 dest, string then)
+        {
+            path.Clear(); path.AddRange(G.world.Route(pos, dest));
+            state = "travel"; next = then;
+            hasLook = false;
+        }
+
+        void GoHome() { act = "plaza"; GoTo(G.world.PlazaPoint(), "idle"); idleT = Random.Range(6f, 16f); }
+
+        void Travel(float dt)
+        {
+            if (path.Count == 0) { state = next; if (state == "lounge") { var l = G.world.LanternLook(lounge); lookAt = l; hasLook = true; } return; }
+            if (MoveToward(path[0], legend ? 7.5f : 9, dt, path.Count == 1 ? 0.5f : 1.4f)) path.RemoveAt(0);
+            Stuck(dt, true);
+        }
+
+        void Hunt(float dt)
+        {
+            actT -= dt;
+            if ((thinkT -= dt) <= 0)
+            {
+                thinkT = 0.5f;
+                if (target == null || !target.alive || Flat(target.pos - pos) > 30)
+                {
+                    target = null; float bd = 24;
+                    foreach (var e in G.enemies) { if (!e.alive || e.isBoss || e.dragon) continue; float d = Flat(e.pos - pos); if (d < bd) { bd = d; target = e; } }
+                }
+            }
+            if (target != null && target.alive) { Fight(target, dt); return; }
+            if (actT <= 0) { GoHome(); return; }
+            if (path.Count == 0) path.Add(G.world.ZonePoint(act));
+            if (MoveToward(path[0], 4.5f, dt, 0.8f)) path.Clear();
+        }
+
+        void Lounge(float dt)
+        {
+            actT -= dt;
+            ri.combat = false;
+            if (hasLook && talkT <= 0) Face(lookAt);
+            if (actT <= 0 && talkT <= 0) GoHome();
+        }
+
+        // ---------------------------------------------------------------- fighting (botFight)
+        void Fight(Remnant t, float dt)
+        {
+            var c = Data.Class(cls);
+            bool ranged = c.range > 5 && !gun;
+            float r = (ranged || gun ? 14 : reach) + t.radius;
+            if (Flat(pos - t.pos) > r) { MoveToward(t.pos, party ? 12 : legend ? 7.5f : 10, dt, r * 0.9f); return; }
+            Face(t.pos);
+            if (!t.chasing) t.Engage(G, this);
+            atkT -= dt;
+            if (atkT > 0) return;
+            atkT = Random.Range(atkMin, atkMax); ri.atk += 1; swings++;
+            float d = dmg * Random.Range(0.9f, 1.1f);
+            bool near = G.player != null && Flat(pos - G.player.pos) < 30;
+            var self = this;
+            if (ranged)
+            {
+                ri.actHint = "cast";
+                G.fx.Bolt(pos + Vector3.up * 1.4f, () => t.pos + Vector3.up * t.height * 0.6f, glow, 0.12f, 30, () => G.HitEnemy(t, d, false, 0, false, self));
+                return;
+            }
+            if (gun)
+            {
+                ri.actHint = "shoot";
+                var from = rig.Bone("handR").position + new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * 0.75f;
+                G.fx.Bolt(from, () => t.pos + Vector3.up * t.height * 0.6f, glow, 0.06f, 70, () => G.HitEnemy(t, d, false, 0, false, self));
+                if (near) G.fx.Burst(from, glow, 6, 0.5f);
+                return;
+            }
+            if (id == "orion" && swings % 5 == 0)
+            {   // a wide greatsword sweep through everything around him
+                ri.actHint = "judge";
+                foreach (var e in G.enemies.ToArray()) if (e.alive && Flat(e.pos - pos) < 5 + e.radius) G.HitEnemy(e, d * (e == t ? 1.2f : 0.6f), false, 0, false, this);
+                if (near) { G.fx.Ring(pos, glow, 5, 0.45f); G.fx.Slash(t.pos + Vector3.up * t.height * 0.6f, glow, 1.8f); }
+                return;
+            }
+            G.HitEnemy(t, d, false, 0, false, this);
+            if (id == "malia" && swings % 3 == 0) G.fx.After(0.22f, () => { if (t.alive && alive) { G.HitEnemy(t, d * 0.7f, false, 0, false, self); if (near) G.fx.Slash(t.pos + Vector3.up * t.height * 0.6f, glow, 0.9f); } });
+            if (near && (ally || Random.value < 0.5f)) G.fx.Slash(t.pos + Vector3.up * t.height * 0.6f, glow, legend ? 1.3f : 0.9f);
+        }
+
+        public void TakeDamage(float amt, Remnant src)
+        {
+            if (!alive) return;
+            if (src != null) amt *= Game.PlScale(src.pl, pl, true);
+            hp -= amt; hitT = 5;
+            if (G.player != null && Flat(pos - G.player.pos) < 25) G.fx.Float(pos, "-" + Mathf.RoundToInt(amt), new Color(1, 0.6f, 0.6f, 0.8f), 2.3f);
+            if (target == null && src != null && src.alive && (state == "hunt" || state == "idle" || state == "travel")) target = src;
+            if (hp <= 0) Die();
+        }
+
+        void Die()
+        {
+            alive = false; hp = 0; deadT = 0; target = null; path.Clear(); resume = null; state = "dead";
+            foreach (var e in G.enemies) if (e.npcTarget == this) e.npcTarget = null;
+            bool near = G.player != null && Flat(pos - G.player.pos) < 45;
+            if (ally && (party || legend || near))
+            {
+                var z = G.world.ZoneAt(pos);
+                G.Chat(name + " has fallen" + (z != null ? " in " + Title(z.name) : " on the savannah") + ". " + "They will return to Concordia Plaza.", new Color(0.8f, 0.8f, 0.8f));
+                var l = Line("fallen"); if (near && l != null) G.fx.After(0.5f, () => G.Say(name, l));
+            }
+            else if (!ally && Random.value < 0.3f) G.fx.After(0.8f, () => G.Chat("[Zone] " + name + ": " + new[] { "ugh", "rip", "that thing hits HARD", "brb corpse run", "nooo" }[Random.Range(0, 5)], new Color(0.75f, 0.85f, 1f)));
+        }
+
+        static string Title(string s) => s.Length > 0 ? System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(s.ToLowerInvariant()) : s;
+
+        void Revive()
+        {
+            alive = true; hp = maxHp; deadT = 0; target = null; path.Clear();
+            pos = G.world.PlazaPoint();
+            G.fx.Burst(pos + Vector3.up, Mats.Hex(0x3ee6ff), 20, 2);
+            if (party && G.player != null)
+            {
+                state = "escort";
+                var l = Line("back"); if (l != null) G.Say(name, l);
+            }
+            else { state = "idle"; idleT = Random.Range(4f, 10f); }
+        }
+
+        // ---------------------------------------------------------------- at your side
+        public void JoinParty()
+        {
+            party = true; resume = null; target = null; path.Clear(); if (alive) state = "escort";
+            G.Chat(name + " is now fighting at your side.", new Color(0.8f, 0.8f, 0.8f));
+            var l = Line("joinSay"); if (l != null) G.fx.After(0.7f, () => G.Say(name, l));
+        }
+
+        public void LeaveParty(bool quiet = false)
+        {
+            party = false; target = null; path.Clear();
+            if (alive) GoHome();
+            if (quiet) return;
+            G.Chat(name + " has left your side.", new Color(0.8f, 0.8f, 0.8f));
+            var l = Line("partSay"); if (l != null) G.fx.After(0.6f, () => G.Say(name, l));
+        }
+
+        public void PlaceBeside(Player P)
+        {
+            var o = PartyOffset(P);
+            pos = new Vector3(P.pos.x + o.x, 0, P.pos.z + o.z);
+            Blockers.Resolve(ref pos, 0.4f);
+        }
+
+        static readonly float[][] SLOTS = { new[] { -1.9f, -2.2f }, new[] { 1.9f, -2.2f }, new[] { 0f, -3.9f } };
+        Vector3 PartyOffset(Player P)
+        {
+            int i = Mathf.Max(0, G.Party().IndexOf(this));
+            float sx = SLOTS[i % 3][0], fz = SLOTS[i % 3][1], s = Mathf.Sin(P.yaw), c = Mathf.Cos(P.yaw);
+            // forward is (sin, cos) in Unity's yaw, right is (cos, -sin)
+            return new Vector3(s * fz + c * sx, 0, c * fz - s * sx);
+        }
+
+        void Escort(float dt)
+        {
+            var P = G.player;
+            if (P == null) return;
+            if ((thinkT -= dt) <= 0) { thinkT = 0.3f; target = PickTarget(); }
+            if (target != null && target.alive) { Fight(target, dt); return; }
+            target = null;
+            float d = Flat(pos - P.pos);
+            if (d > 40 && path.Count == 0) path.AddRange(G.world.Route(pos, P.pos));
+            if (d < 18) path.Clear();
+            if (path.Count > 1) { if (MoveToward(path[0], 14.5f, dt, 1.2f)) path.RemoveAt(0); Stuck(dt, true); return; }
+            var o = PartyOffset(P); var dest = new Vector3(P.pos.x + o.x, 0, P.pos.z + o.z); float dd = Flat(dest - pos);
+            float sp = d > 16 ? 14.5f : Mathf.Clamp(P.vel.magnitude * 1.1f + dd * 0.8f, 3.5f, 14.5f);
+            if (dd > 0.9f) { MoveToward(dest, sp, dt, 0.6f); Stuck(dt, dd > 6); }
+            else { stuckN = 0; if (talkT <= 0) yaw = Mathf.LerpAngle(yaw * Mathf.Rad2Deg, P.yaw * Mathf.Rad2Deg, dt * 3) * Mathf.Deg2Rad; }
+        }
+
+        // whatever is going for you or your companions, near you; otherwise whatever you're fighting
+        Remnant PickTarget()
+        {
+            var P = G.player; var anchor = P.dead ? pos : P.pos;
+            if (target != null && target.alive && target.chasing && Flat(target.pos - anchor) < 30) return target;
+            Remnant best = null; float bd = 1e9f;
+            foreach (var e in G.enemies)
+            {
+                if (!e.alive || !e.chasing || (e.npcTarget != null && !e.npcTarget.party) || Flat(e.pos - anchor) > 30) continue;
+                float d = Flat(e.pos - pos); if (d < bd) { bd = d; best = e; }
+            }
+            if (best != null) return best;
+            var pt = P.target;
+            if (!P.dead && pt != null && pt.alive && P.combatT > 0 && Flat(pt.pos - P.pos) < 30) return pt;
+            return null;
+        }
+
+        // not in your party, but near when a Remnant goes for you: they drop what they were doing and help
+        void AssistCheck(float dt)
+        {
+            if ((thinkT -= dt) > 0) return; thinkT = 0.4f;
+            var P = G.player;
+            if (P == null || P.dead || state == "lounge" || state == "dead" || Flat(pos - P.pos) > 30) return;
+            var e = EnemyOnPlayer(24);
+            if (e == null) return;
+            resume = (state, act, actT, path.Count > 0 ? path[path.Count - 1] : (Vector3?)null);
+            state = "assist"; target = e; path.Clear();
+        }
+
+        Remnant EnemyOnPlayer(float range)
+        {
+            Remnant best = null; float bd = range;
+            foreach (var e in G.enemies)
+            {
+                if (!e.alive || !e.chasing || (e.npcTarget != null && !e.npcTarget.party)) continue;
+                float d = Flat(e.pos - pos); if (d < bd) { bd = d; best = e; }
+            }
+            return best;
+        }
+
+        void Assist(float dt)
+        {
+            var P = G.player;
+            if (target == null || !target.alive || !target.chasing) target = EnemyOnPlayer(24);
+            if (target == null || P == null || P.dead || Flat(pos - P.pos) > 45)
+            {
+                target = null;
+                if (resume.HasValue)
+                {
+                    var r = resume.Value; resume = null;
+                    state = r.state; act = r.act; actT = r.actT;
+                    if (r.state == "travel" && r.dest.HasValue) GoTo(r.dest.Value, next);
+                    else if (r.state == "travel") GoHome();
+                }
+                else GoHome();
+                return;
+            }
+            Fight(target, dt);
+        }
+
+        // Malia heals you, Orion pulls Remnants off you; everyone carries a medkit
+        void Support(float dt)
+        {
+            supT = Mathf.Max(0, supT - dt); medT = Mathf.Max(0, medT - dt); hitT = Mathf.Max(0, hitT - dt);
+            if (hitT <= 0) hp = Mathf.Min(maxHp, hp + maxHp * 0.03f * dt);
+            bool near = G.player != null && Flat(pos - G.player.pos) < 30;
+            if (hp < maxHp * 0.3f && medT <= 0)
+            {
+                medT = 30; float h = Mathf.Round(maxHp * 0.4f); hp = Mathf.Min(maxHp, hp + h);
+                if (near) { G.fx.Burst(pos + Vector3.up, Mats.Hex(0x4dff9a), 14, 2); G.fx.Float(pos, "+" + h, Mats.Hex(0x4dff9a), 2.4f); }
+            }
+            var P = G.player;
+            if (!legend || supT > 0 || P == null || P.dead || talkT > 0 || Flat(pos - P.pos) > (party ? 28 : 20)) return;
+            if (id == "malia" && P.hp < P.MaxHp * 0.4f)
+            {
+                float amt = Mathf.Round(P.MaxHp * 0.22f);
+                P.hp = Mathf.Min(P.MaxHp, P.hp + amt); supT = 24; ri.atk += 1; ri.actHint = "restore"; Face(P.pos);
+                G.fx.Ring(P.pos, Mats.Hex(0x4dff9a), 2.4f, 0.6f); G.fx.Burst(P.pos + Vector3.up * 1.1f, Mats.Hex(0x4dff9a), 22, 2.2f);
+                G.fx.Float(P.pos, "+" + amt, Mats.Hex(0x4dff9a), 2.7f);
+                var l = Line("heal"); if (l != null) G.Say(name, l);
+            }
+            else if (id == "orion" && P.hp < P.MaxHp * 0.3f)
+            {
+                var foes = new List<Remnant>();
+                foreach (var e in G.enemies) if (e.alive && e.chasing && e.npcTarget == null && Flat(e.pos - P.pos) < 20) foes.Add(e);
+                if (foes.Count == 0) return;
+                supT = 30; ri.atk += 1; ri.actHint = "slam";
+                foreach (var e in foes) e.npcTarget = this;
+                G.fx.Ring(pos, Mats.Hex(0xe8c46a), 6, 0.5f); G.fx.Float(pos, "HOLD THE LINE", Mats.Hex(0xe8c46a), 2.9f);
+                var l = Line("taunt"); if (l != null) G.Say(name, l);
+                if (!party && state != "assist") { resume = (state, act, actT, null); state = "assist"; }
+                target = foes[0];
+            }
+        }
+
+        // a share of a kill, as you'd get it, scaled down for Remnants far below them
+        public void GainXp(Remnant e)
+        {
+            if (level >= 30) return;
+            float x = e.xp; int diff = level - e.level; if (diff >= 4) x *= 0.2f; else if (diff >= 2) x *= 0.6f;
+            xp += Mathf.RoundToInt(x);
+            while (xp >= Data.XpNext(level) && level < 30)
+            {
+                xp -= Data.XpNext(level); level++;
+                int oldPl = pl;
+                if (legend) ApplyLevel();
+                else if (resSave != null) { var c = Data.Class(cls); maxHp = Mathf.Round(c.hp * (1 + 0.1f * (level - 1)) * 1.6f); dmg = 6 + level * 1.4f; resSave.level = level; resSave.xp = xp; resSave.Save(); }
+                else { maxHp = 260 + level * 12; dmg = 6 + level * 0.7f; pl = Mathf.Clamp(1 + level / 4, 1, 5); }
+                hp = maxHp;
+                if (G.player != null && Flat(pos - G.player.pos) < 40) { G.fx.Ring(pos, Mats.Hex(0xe8c46a), 5, 1.1f); G.fx.Float(pos, "LEVEL UP", Mats.Hex(0xe8c46a), 2.8f, true); }
+                if (ally) G.Chat(name + " has reached level " + level + (pl > oldPl ? " and power level " + pl : "") + "!", Mats.Hex(0xe8c46a));
+                if (legend) LegendStore.Save(G.npcs);
+            }
+        }
+
+        // ---------------------------------------------------------------- where to go
+        public string PickHuntZone()
+        {
+            var l = new List<string>();
+            foreach (var z in G.world.zones) if (z.pl > 0 && z.pl <= pl && z.pl >= pl - (legend ? 9 : 2)) l.Add(z.id);
+            if (id == "orion") l.Add("crater");
+            return l.Count > 0 ? l[Random.Range(0, l.Count)] : "reservoir";
+        }
+
+        // ---------------------------------------------------------------- moving
+        bool MoveToward(Vector3 dest, float speed, float dt, float stopAt)
+        {
+            Vector3 d = dest - pos; d.y = 0;
+            float l = d.magnitude;
+            if (l <= stopAt) return true;
+            var dir = d / l;
+            // steer round whatever is in the way
+            if (Blockers.Blocked(pos.x + dir.x * 1.2f, pos.z + dir.z * 1.2f, 0.45f))
+                foreach (float a in new[] { 35f, -35f, 70f, -70f, 105f, -105f })
+                {
+                    var r = Quaternion.Euler(0, a, 0) * dir;
+                    if (!Blockers.Blocked(pos.x + r.x * 1.2f, pos.z + r.z * 1.2f, 0.45f)) { dir = r; break; }
+                }
+            pos += dir * Mathf.Min(l - stopAt, speed * dt);
+            Blockers.Resolve(ref pos, 0.45f);
+            yaw = Mathf.Atan2(dir.x, dir.z);
+            return false;
+        }
+
+        // wedged on scenery: a companion catches up the quick way; anyone else sidesteps
+        void Stuck(float dt, bool moving)
+        {
+            stuckClock += dt; if (stuckClock < 1) return; stuckClock = 0;
+            float moved = Flat(pos - lastP); lastP = pos;
+            if (!moving || moved > 1.2f) { stuckN = 0; return; }
+            if (++stuckN < 3) return;
+            stuckN = 0;
+            if (party && G.player != null) { path.Clear(); PlaceBeside(G.player); G.fx.Burst(pos + Vector3.up, Mats.Hex(0x3ee6ff), 16, 2); }
+            else if (path.Count > 0) { pos += Quaternion.Euler(0, 90, 0) * (path[0] - pos).normalized * 2; Blockers.Resolve(ref pos, 0.45f); }
+        }
+
+        void Face(Vector3 p) { var d = p - pos; if (d.sqrMagnitude > 0.01f) yaw = Mathf.Atan2(d.x, d.z); }
+
+        float shownYaw;
+        void Animate(float dt)
+        {
+            bool visible = Vector3.Distance(G.cam.transform.position, pos) < Quality.charDist + 20;
+            shownYaw = Mathf.LerpAngle(shownYaw * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg, 1 - Mathf.Exp(-dt * 10)) * Mathf.Deg2Rad;
+            var t = rig.group.transform;
+            if (!alive) { t.position = new Vector3(pos.x, 0.3f, pos.z); t.rotation = Quaternion.Euler(0, shownYaw * Mathf.Rad2Deg, 0) * Quaternion.Euler(-90, 0, 0); }
+            else { t.position = pos; t.rotation = Quaternion.Euler(0, shownYaw * Mathf.Rad2Deg, 0); }
+            if (rig.group.activeSelf != visible) rig.group.SetActive(visible);
+            ri.pos = pos; ri.yaw = shownYaw; ri.dead = !alive; ri.combat = target != null && target.alive;
+            if (visible) rig.Animate(ri, dt, G.time);
+        }
+
+        public void Wave() { ri.atk += 1; ri.actHint = "wave"; }
+        public void Salute() { ri.atk += 1; ri.actHint = "salute"; }
+        public void Dance() { ri.danceT = 5; }
+
+        public string Where()
+        {
+            if (!alive) return "FALLEN";
+            if (party) return "FIGHTING AT YOUR SIDE";
+            var z = G.world.ZoneAt(pos);
+            return z != null ? z.name : "THE SAVANNAH";
+        }
+
+        static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
+
+        public void Destroy() { if (rig != null && rig.group) Object.Destroy(rig.group); }
+    }
+
+    // The legends' levels, kept for the whole realm (not per Ascendant), as the browser's adnostra_mascars.
+    public static class LegendStore
+    {
+        const string KEY = "adnostra.legends";
+        public struct BaseStats { public int pl; public float hp, dmg; }
+        public static BaseStats Base(string id)
+        {
+            switch (id)
+            {
+                case "orion": return new BaseStats { pl = 4, hp = 820, dmg = 28 };
+                case "darius": return new BaseStats { pl = 6, hp = 1250, dmg = 42 };
+                case "malia": return new BaseStats { pl = 3, hp = 640, dmg = 20 };
+                default: return new BaseStats { pl = 3, hp = 610, dmg = 19.5f };
+            }
+        }
+
+        public static void Load(Npc n)
+        {
+            var s = PlayerPrefs.GetString(KEY, "");
+            foreach (var part in s.Split(';'))
+            {
+                var f = part.Split(':');
+                if (f.Length == 3 && f[0] == n.id && int.TryParse(f[1], out int lv) && int.TryParse(f[2], out int x) && lv >= n.level) { n.level = Mathf.Min(30, lv); n.xp = x; }
+            }
+        }
+
+        public static void Save(List<Npc> all)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var n in all) if (n.legend) sb.Append(n.id).Append(':').Append(n.level).Append(':').Append(n.xp).Append(';');
+            PlayerPrefs.SetString(KEY, sb.ToString());
+        }
+    }
+}

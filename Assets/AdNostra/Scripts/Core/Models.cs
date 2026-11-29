@@ -1,0 +1,185 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace AdNostra
+{
+    // The game's models, loaded once from StreamingAssets/Models and copied for every character that wears them.
+    //   soldier: the Ascendant armour (the player, other Ascendants, and the Hollowed, darkened)
+    //   orion:   Orion Mascar, the Governor's father (same 19-bone skeleton, so the same animation drives him)
+    //   croxian: Croxian Mascar, Governor of Ad-Nostra (a static model; his scythe is built in code)
+    public static class Models
+    {
+        public static readonly Dictionary<string, string> Files = new Dictionary<string, string>
+        {
+            { "soldier", "ascendant_soldier.glb" },
+            { "orion", "orion_mascar.glb" },
+            { "croxian", "croxian_mascar.glb" },
+            { "malia", "malia_mascar.glb" },
+            { "nico", "nico.glb" },
+            { "james", "james.glb" },
+            { "darius", "darius.glb" },
+            { "josiah", "josiah.glb" },
+            { "tama", "tama.glb" },
+            { "tuldran", "tuldran.glb" },
+            { "taiman", "taiman.glb" },
+        };
+
+        static readonly Dictionary<string, GameObject> protos = new Dictionary<string, GameObject>();
+        static readonly Dictionary<string, float> heights = new Dictionary<string, float>();
+        static Transform holder;
+        public static string error;
+
+        public static bool Has(string id) => protos.ContainsKey(id);
+
+        // loads every model; progress(0..1) after each
+        public static IEnumerator LoadAll(System.Action<float, string> progress)
+        {
+            if (!holder)
+            {
+                holder = new GameObject("[model prototypes]").transform;
+                holder.gameObject.SetActive(false);
+                Object.DontDestroyOnLoad(holder.gameObject);
+            }
+            int i = 0;
+            foreach (var kv in Files)
+            {
+                progress(i / (float)Files.Count, kv.Key);
+                if (!protos.ContainsKey(kv.Key))
+                {
+                    string path = System.IO.Path.Combine(Application.streamingAssetsPath, "Models", kv.Value);
+                    string url = path.Contains("://") ? path : "file://" + path;
+                    using (var req = UnityWebRequest.Get(url))
+                    {
+                        yield return req.SendWebRequest();
+                        if (req.result != UnityWebRequest.Result.Success)
+                        {
+                            error = "Could not load " + kv.Value + ": " + req.error;
+                            Debug.LogError(error);
+                        }
+                        else
+                        {
+                            GameObject go = null;
+                            try { go = GlbLoader.Load(req.downloadHandler.data, kv.Key); }
+                            catch (System.Exception ex) { error = kv.Value + ": " + ex.Message; Debug.LogException(ex); }
+                            if (go)
+                            {
+                                go.transform.SetParent(holder, false);
+                                var b = Measure(go);
+                                heights[kv.Key] = b.size.y;
+                                if (kv.Key == "croxian") Weapons.Scythe().SetParent(go.transform, false);
+                                protos[kv.Key] = go;
+                            }
+                        }
+                    }
+                }
+                i++;
+                yield return null;
+            }
+            progress(1, "done");
+        }
+
+        static Bounds Measure(GameObject go)
+        {
+            var b = new Bounds();
+            bool first = true;
+            foreach (var f in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mb = f.sharedMesh.bounds;
+                var wb = new Bounds(f.transform.TransformPoint(mb.center), Vector3.Scale(mb.size, f.transform.lossyScale));
+                if (first) { b = wb; first = false; } else b.Encapsulate(wb);
+            }
+            foreach (var s in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mb = s.sharedMesh.bounds;
+                if (first) { b = mb; first = false; } else b.Encapsulate(mb);
+            }
+            return b;
+        }
+
+        // a fresh copy of a model, or null if it failed to load
+        public static GameObject Instance(string id)
+        {
+            if (!protos.TryGetValue(id, out var p)) return null;
+            var go = Object.Instantiate(p);
+            go.name = id;
+            go.SetActive(true);
+            return go;
+        }
+
+        // a rigged character with the soldier's skeleton; falls back to a simple stand-in if the model is missing
+        public static SoldierRig Rig(string id, string weapon, Color accent, Color? energy = null, Color? tint = null, string[] hold = null)
+        {
+            var inst = Instance(id) ?? StandIn(id);
+            return new SoldierRig(inst, weapon, accent, energy, tint, hold);
+        }
+
+        // Croxian Mascar (or his statue) scaled to a height in metres. With stone, his textures give way to the
+        // statue's stone but keep the model's normal map.
+        public static GameObject Mascar(float height, Material stone = null)
+        {
+            var inst = Instance("croxian");
+            var g = new GameObject("Croxian Mascar");
+            if (!inst)
+            {
+                MeshKit.Part(g.transform, MeshKit.Cylinder(0.3f, 0.35f, height, 10), Mats.Solid(0x3a424e), new Vector3(0, height / 2, 0), Vector3.one);
+                return g;
+            }
+            inst.transform.SetParent(g.transform, false);
+            float h = heights.TryGetValue("croxian", out var hh) && hh > 0.01f ? hh : 1.8f;
+            inst.transform.localScale = Vector3.one * (height / h);
+            if (stone)
+            {
+                foreach (var r in inst.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var src = r.sharedMaterial;
+                    if (src.name == "Glow") continue;
+                    var m = new Material(stone);
+                    if (src.HasProperty("_BumpMap") && src.GetFloat("_BumpScale") > 0) { m.SetTexture("_BumpMap", src.GetTexture("_BumpMap")); m.SetFloat("_BumpScale", 1); }
+                    r.sharedMaterial = m;
+                }
+            }
+            return g;
+        }
+
+        // A model failed to load (a missing StreamingAssets file): build the 19 bones from the soldier's bind pose and
+        // hang boxes on them, so the game still runs and the animation is still visible.
+        static GameObject StandIn(string id)
+        {
+            var root = new GameObject(id + " (stand-in)");
+            var pos = new Dictionary<string, Vector3>
+            {
+                { "hips", new Vector3(0, 0.9312f, 0.0291f) }, { "spine", new Vector3(0, 0.194f, 0) }, { "chest", new Vector3(0, 0.2134f, -0.0194f) },
+                { "neck", new Vector3(0, 0.2134f, -0.0097f) }, { "head", new Vector3(0, 0.0776f, 0.0388f) },
+                { "clavL", new Vector3(-0.0776f, 0.1552f, -0.0097f) }, { "uarmL", new Vector3(-0.2231f, -0.0291f, -0.0194f) }, { "farmL", new Vector3(-0.0543f, -0.3104f, 0.0194f) }, { "handL", new Vector3(-0.0097f, -0.2425f, 0.0873f) },
+                { "thighL", new Vector3(-0.1397f, -0.0485f, 0.0097f) }, { "shinL", new Vector3(-0.0446f, -0.3686f, -0.0291f) }, { "footL", new Vector3(-0.0485f, -0.3686f, -0.0291f) },
+                { "clavR", new Vector3(0.0776f, 0.1552f, -0.0097f) }, { "uarmR", new Vector3(0.2231f, -0.0291f, -0.0194f) }, { "farmR", new Vector3(0.0543f, -0.3104f, 0.0194f) }, { "handR", new Vector3(0.0097f, -0.2425f, 0.0873f) },
+                { "thighR", new Vector3(0.1397f, -0.0485f, 0.0097f) }, { "shinR", new Vector3(0.0446f, -0.3686f, -0.0291f) }, { "footR", new Vector3(0.0485f, -0.3686f, -0.0291f) },
+            };
+            var parent = new Dictionary<string, string>
+            {
+                { "hips", null }, { "spine", "hips" }, { "chest", "spine" }, { "neck", "chest" }, { "head", "neck" },
+                { "clavL", "chest" }, { "uarmL", "clavL" }, { "farmL", "uarmL" }, { "handL", "farmL" }, { "thighL", "hips" }, { "shinL", "thighL" }, { "footL", "shinL" },
+                { "clavR", "chest" }, { "uarmR", "clavR" }, { "farmR", "uarmR" }, { "handR", "farmR" }, { "thighR", "hips" }, { "shinR", "thighR" }, { "footR", "shinR" },
+            };
+            var t = new Dictionary<string, Transform>();
+            foreach (var b in SoldierRig.Bones)
+            {
+                var go = new GameObject(b);
+                t[b] = go.transform;
+                go.transform.SetParent(parent[b] == null ? root.transform : t[parent[b]], false);
+                go.transform.localPosition = pos[b];
+            }
+            var mat = Mats.Solid(0x59626e, 0.6f, 0.5f);
+            foreach (var b in SoldierRig.Bones)
+            {
+                Vector3 size = b == "head" ? new Vector3(0.22f, 0.26f, 0.24f) : b == "chest" ? new Vector3(0.42f, 0.3f, 0.24f) : b == "hips" ? new Vector3(0.34f, 0.16f, 0.2f) : new Vector3(0.1f, 0.3f, 0.1f);
+                Vector3 off = b.StartsWith("uarm") || b.StartsWith("farm") || b.StartsWith("thigh") || b.StartsWith("shin") ? new Vector3(0, -0.17f, 0) : Vector3.zero;
+                if (b.StartsWith("hand") || b.StartsWith("foot") || b.StartsWith("clav") || b == "neck" || b == "spine") continue;
+                MeshKit.Part(t[b], MeshKit.Box(), mat, off, size);
+            }
+            return root;
+        }
+    }
+}

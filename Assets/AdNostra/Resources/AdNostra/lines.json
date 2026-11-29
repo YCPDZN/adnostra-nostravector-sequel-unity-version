@@ -1,0 +1,708 @@
+{
+ "ALIGNMENTS": {
+  "orion": "CHAOTIC GOOD",
+  "mascar": "NEUTRAL GOOD",
+  "malia": "LAWFUL GOOD",
+  "nico": "NEUTRAL GOOD"
+ },
+ "ZURI_LINES": {
+  "greet": "Welcome to the Salt Lantern, Ascendant. Sit anywhere except the corner table. That one is the Governor's.",
+  "fight": "Right there, where the plaque is. That is where Orion Mascar fought Daniel Brown.\n\nAsk ten regulars how it started and you will hear ten different stories. Ask them how it ended and they will all go quiet and order another round.",
+  "gov": "He comes in some evenings, alone. Sits where his father used to sit and orders one glass that he never finishes.\n\nPeople leave him be. Mostly.",
+  "aleOk": "One Lantern Ale. Brewed with savannah honey and something I will not tell you about.\n\n(+20% experience for 10 minutes)",
+  "aleAgain": "Another? The first one is still working, Ascendant. I will top it up, and the clock starts over.\n\n(+20% experience for 10 minutes)",
+  "aleNo": "Twenty-five credits, Ascendant. The Lantern does not run a tab. Not since the Governor's father, anyway."
+ },
+ "PLAQUE": {
+  "title": "MEMORIAL PLAQUE",
+  "name": "THE SALT LANTERN",
+  "text": "HERE, IN THIS ROOM,\nORION MASCAR FOUGHT DANIEL BROWN.\n\nThe Lantern still stands.\n\nRaised by the regulars of the Salt Lantern."
+ },
+ "ORION_LINES": {
+  "greet": [
+   "Walk with me or step aside, Ascendant. I have a lot of ground to cover, and I like to see all of it.",
+   "I spent fifteen years in a war so that people could cross open country without looking over their shoulder. So I cross it.",
+   "My son built this city. I just like to make sure it is all still here.",
+   "Born in 2069. Still walking. Do not ask me how; I stopped counting the reasons a long time ago."
+  ],
+  "war": "The Third World War. 2080 to 2095. I came of age in it and I came out the other side, which is more than most can say.\n\nThomas Hawthorne was my apprentice for much of it. We fought side by side until the Siege of Harbin. After Harbin, he made his own path. I have had a long time to think about where that path led.",
+  "lantern": "You have seen the plaque, then. I fought Daniel Brown in that room.\n\nAsk Zuri how it went. She tells it better than I do, and she sells ale while she tells it. The Lantern still stands. That is the part that matters.",
+  "son": "Croxian was born in the winter of Kaliningrad, with the war still on. Talina and I named him in a city under siege.\n\nHe wore Terra Imperia's colours once, and he walked away from them. Then he went to Carax and came back. Now he governs.\n\nI fought. He builds. I know which of us the city needs more.",
+  "join": "Good. I was heading out anyway.\n\nI will take the ones that go for you. If it gets bad, stand behind me. If I fall, I will be back on my feet in Concordia Plaza before long, and I will come and find you.",
+  "part": "As you like. The grass is wide and I have ground to cover.\n\nYou know where to find me. Everywhere.",
+  "full": "You already have enough blades at your back, Ascendant. Send one of them home and ask me again.",
+  "family": "Malia is already out there with you. One Mascar at a time, Ascendant: the city needs the other one watching it.\n\nSend her home if you want me instead. And do not lean on us too hard. We will not always be there.",
+  "rejoin": "I am right behind you. Try to keep up.",
+  "joinSay": [
+   "On your left.",
+   "Lead on. I will watch your back.",
+   "Right. Where are we going?"
+  ],
+  "partSay": [
+   "Go well, Ascendant.",
+   "Watch the horizon."
+  ],
+  "taunt": [
+   "Over here! You want a fight? Fight me.",
+   "Leave the Ascendant. I am the one you want.",
+   "Hold the line! Get behind me!"
+  ],
+  "fallen": [
+   "...not yet.",
+   "Back to the plaza, then."
+  ],
+  "back": [
+   "On my feet again. Where are you?",
+   "That was nothing. I am coming."
+  ]
+ },
+ "CROXIAN_LINES": {
+  "arrive": [
+   "Step away from her.",
+   "Not her. Not while I stand.",
+   "You picked the wrong Mascar to corner.",
+   "Malia. Behind me."
+  ],
+  "strike": [
+   "For Carax.",
+   "Down.",
+   "Enough."
+  ],
+  "leave": [
+   "The city is waiting. Be careful out here, Malia.",
+   "Go carefully. I cannot do this every day.",
+   "Back to the dais. The Concord will have words with me."
+  ],
+  "malia": [
+   "I had it in hand, you know.",
+   "You should not be out here. Thank you.",
+   "Go back before the Concord notices you left."
+  ],
+  "fall": [
+   "...Malia...",
+   "Not... like this."
+  ],
+  "rise": [
+   "I am all right. Where is she?",
+   "Father. You did not have to do that. ...Thank you."
+  ],
+  "fury": [
+   "THAT WAS MY SON.",
+   "You put my son on the ground. Stand up and face me.",
+   "I fought a world war. You are nothing."
+  ],
+  "furyDone": [
+   "...It is done. Somebody carry my son home.",
+   "Enough. Enough. I am an old man again."
+  ],
+  "furySeen": [
+   "ORION MASCAR JUST WENT ◆9. I SAW IT. THE WHOLE VELD SHOOK",
+   "someone took down the Governor and Orion did NOT take it well",
+   "never seen Orion like that. gold light everywhere. that Remnant is just gone"
+  ],
+  "seen": [
+   "did anyone else just see the GOVERNOR out on the plains??",
+   "croxian mascar just blinked in with the scythe. i am not ok",
+   "the Governor himself just turned up for Malia. that scythe is no decoration",
+   "saw Croxian Mascar fighting. ten seconds. it was over in ten seconds"
+  ]
+ },
+ "MALIA_LINES": {
+  "greet": [
+   "Good evening, Ascendant. If you are looking for my husband, he is on his dais. If you are looking for his father, good luck.",
+   "Ten years since Carax. The city is quieter than it was. I intend to keep it that way, and quiet does not keep itself.",
+   "Walk with me a while, if you like. I prefer to see the plains for myself rather than read reports about them."
+  ],
+  "city": "Ad-Nostra was ash and old roads when Croxian came home. Now there is a plaza, a statue, and a cantina that never closes.\n\nPeople think a city is built from stone. It is built from people deciding to stay. Some of them decide to stay for good: the Ascendants who hang up their oath and simply live here. You will see them about.",
+  "croxian": "He stands on that dais all day and lets the whole city look at him. Then he sits in the corner of the Lantern and lets no one look at him at all.\n\nThe Concord will not let him leave the city. So I go out for him. I walk the Reservoir, the Tenements and the Rail Yards, and I tell him what I find.",
+  "orion": "My father-in-law walks. The plaza, the Reservoir, the Tenements, the Rail Yards, the Crater, and back to the Lantern to stand over that plaque.\n\nHe says he is making sure the city is still here. I think he simply cannot sit still. It runs in the family. Apparently it runs in me too, now.",
+  "blade": "This? It is not for show.\n\nThe Governor has guards. The Governor's wife has this, and a Concord mending kit. I am better with the second than people expect, and better with the first than they hope.",
+  "family": "Orion is already walking with you. One of us at a time; someone has to keep an eye on the city.\n\nSend him home if you would rather have me. And learn to close your own wounds, too. I will not always be close enough.",
+  "join": "Then we go together.\n\nKeep your eyes on the Remnants and I will keep mine on you. When you are hurt, I will close the wound. If I go down, I will wake in Concordia Plaza and come straight back to you.",
+  "part": "Of course. Go carefully.\n\nI will be out on the plains. Call on me again whenever you need me.",
+  "full": "You have a full company already. Send someone home first, and I will come.",
+  "rejoin": "I am with you. Mind your footing.",
+  "joinSay": [
+   "With you.",
+   "Lead the way. I have you.",
+   "Let us go and see the plains."
+  ],
+  "partSay": [
+   "Take care out there.",
+   "Until the next time."
+  ],
+  "heal": [
+   "Hold still. There.",
+   "Not today. Stay with me.",
+   "Breathe. You are all right.",
+   "Closed. Back to it."
+  ],
+  "fallen": [
+   "Croxian will never let me hear the end of this...",
+   "Back to the plaza..."
+  ],
+  "back": [
+   "I am up. Coming to you now.",
+   "Concordia again. On my way."
+  ]
+ },
+ "RESIDENT_LINES": {
+  "greet": [
+   "Oh, it is you. I took the same oath you did, once. These days I just live here, and I still go out to the plains when they need me.",
+   "I hung up the oath, but I never left Ad-Nostra. The Lantern, the plaza, a bit of hunting on the Veld. It is a good life.",
+   "You remind me of myself when I was new. Do not let the Remnant in the Crater hit you twice.",
+   "They call us residents. I call it finally having time for an ale."
+  ],
+  "join": "For old times' sake? Gladly. Lead on, {name}.",
+  "part": "Back to the quiet life, then. You know where I live.",
+  "full": "You have a full company already. Send someone home and I will come.",
+  "joinSay": [
+   "Like the old days.",
+   "Right behind you."
+  ],
+  "partSay": [
+   "Good hunting.",
+   "See you at the Lantern."
+  ]
+ },
+ "NICO_LINES": {
+  "greet": [
+   "Oh. Hello. You're one of the Governor's Ascendants, aren't you? You all walk the same way.\n\nI'm Nico. Nico Brown.",
+   "I was born in the year 2000, and I still can't get used to the sky having traffic in it. Can I help you?",
+   "Out on the Rail Yards again today. Someone has to, and I sleep better when I've been."
+  ],
+  "woke": "I was born in the year 2000. That's not a joke, though everyone laughs.\n\nSome time in the 2030s they froze me. The next thing I knew it was 2123, and everyone I had ever known had been gone for longer than I had been alive.\n\nThe sky was the one thing that hadn't changed. I found that very comforting.",
+  "daniel": "I married Daniel Brown in this century. The first person in it who made me laugh.\n\nYou've seen the plaque. Orion Mascar fought him in the Salt Lantern. I won't tell you how it started, and I won't tell you how it ended. Zuri will tell you both anyway, and she'll charge you for the ale while she does.",
+  "son": "My son is Orion. Orion Brown. He was born in 2125.\n\nHis father is Croxian Mascar. We had one night together, long before he ever met Malia de Toro, before she was Malia Mascar. One night, and then there was Orion.\n\nI was in labour with him when a lion came. Orion Mascar and the Wanderer stood between it and me and killed it. So I named my boy after the man who saved us both, and after Orion's Belt: three stars I used to look for in the year 2000, still in the same place when I woke up.",
+  "join": "All right. I'll come.\n\nI'm quick and I don't stand still, so don't wait for me. If I go down I'll wake in Concordia Plaza and come and find you.",
+  "part": "Go on, then. Be careful.\n\nI'll be about. The Lantern, mostly, or out in the Yards.",
+  "full": "You've got a full company already. Send someone home and I'll come.",
+  "family": "You've got a full company already. Send someone home and I'll come.",
+  "rejoin": "Still here. Lead on.",
+  "joinSay": [
+   "Right behind you.",
+   "Let's go.",
+   "Don't worry about me. I've survived a century."
+  ],
+  "partSay": [
+   "Take care out there.",
+   "Mind the Remnants. And the lions."
+  ],
+  "fallen": [
+   "Not like this... not again...",
+   "Back to the plaza, then..."
+  ],
+  "back": [
+   "I'm up. Coming to you.",
+   "Concordia again. On my way back."
+  ]
+ },
+ "JAMES_LINES": {
+  "greet": [
+   "James Brown. Pontifex Maximus.\n\nAnd before you ask: no relation to Nico, and none to Daniel either. It's a common enough name where I come from.",
+   "One of the Governor's Ascendants. Good. Ad-Nostra can't have too many people willing to stand in front of it.",
+   "Mind the blade. It's sharper than it looks, and it looks very sharp."
+  ],
+  "hawthorne": "I died. I'll spare you the details; I don't much care for them myself.\n\nThen Thomas Hawthorne decided I wasn't finished, and brought me back. For a while I served him for it, and I called that gratitude.\n\nIt wasn't. A debt to a man like Hawthorne isn't something you pay. It's something you walk away from.",
+  "sol": "Before all of that I was an explorer. British, and working for the Human Federation of Sol: surveying, charting, going where the maps ran out and drawing new ones.\n\nI miss it some days. But I've found something worth more to me than an empty map.",
+  "imperia": "I stood with Terra Imperia once. I've renounced it, all of it, and I would do it again tomorrow.\n\nThe Governor took that road before I did. There's some comfort in the company.",
+  "city": "I've been given a second life, and I don't intend to waste it.\n\nThis city is the best thing I've seen in either of them. Anyone who comes here to harm it will have to come through me, and I don't stop.",
+  "browns": "No relation. Truly.\n\nHalf the Lantern has asked whether I'm Nico's long-lost cousin, and the other half asks after Daniel. Brown is a common English name. I'm sorry to disappoint everyone.",
+  "join": "Lead on.\n\nI'll keep them off you. If I fall, I'll get up again in Concordia Plaza and come and find you. I've had practice at coming back.",
+  "part": "As you wish.\n\nI'll be out in the Rail Yards, or keeping an eye on the Lantern door. Send word if the city needs me.",
+  "full": "You've a full company already. Send someone home and I'll come.",
+  "family": "You've a full company already. Send someone home and I'll come.",
+  "rejoin": "Still here. Lead on.",
+  "joinSay": [
+   "With you.",
+   "Let them come.",
+   "The scythe is ready."
+  ],
+  "partSay": [
+   "Keep the city safe.",
+   "Watch yourself out there."
+  ],
+  "fallen": [
+   "Not the first time I've died...",
+   "Back to the plaza. Again..."
+  ],
+  "back": [
+   "On my feet. Coming to you.",
+   "Death and I are old acquaintances. On my way back."
+  ]
+ },
+ "DARIUS_LINES": {
+  "greet": [
+   "Darius Ancin, Patroller of Ad-Nostra.\n\nIf you're looking for the President, he retired. I walk the streets now. Is everything all right out there?",
+   "Ascendant. Anything I can do for you? That's the whole job, and I like it better than any job I've had.",
+   "I can't come along with you, I'm afraid; the whole city is my beat. But if the Remnants come for you anywhere near me, I'll be there.",
+   "Keep to the lit roads after dark, and tell me if you see trouble. I'd rather hear about it early."
+  ],
+  "president": "I was President of the Human Federation of Sol. Long years of it.\n\nYou spend that time in rooms, deciding things for people you'll never meet. It mattered, and I'd do it again. But I never felt as useful in all of it as I do on an ordinary afternoon here, helping someone find their way home.",
+  "janira": "Twelve years ago, Thomas Hawthorne's Terra Imperia held Earth, and I governed from exile. Janira I, in the Janira Proxima system: a long way to sit from home.\n\nWe fought them from there for as long as it took, and then we took Earth back.\n\nI don't miss the fighting. I do miss the people who stood with us on Janira.",
+  "catharsis": "Two years after we reclaimed Earth, the Catharsis came, with Lord Zark at its head.\n\nI helped the Wanderer bring him down. Helped. I want that word on the record. The Wanderer carried that war, and never asked for anything for it.",
+  "service": "People ask why a former President walks a beat.\n\nWhen I left office I had a lot of time to think, and I found that what I'd loved all along was never the power. It was the service. So now I serve, a street at a time.\n\nI've never been happier, if I'm honest.",
+  "fallen": [
+   "Officer down...",
+   "I'll be back on the beat..."
+  ],
+  "back": [
+   "Back on my feet. On my way.",
+   "Back on patrol. Coming to you."
+  ]
+ },
+ "JOSIAH_LINES": {
+  "greet": [
+   "Josiah Williams. The second; my father was the first.\n\nYou're one of the Governor's Ascendants? Good. I've been looking for people like you. I think.",
+   "Ever dreamt the same dream, night after night? No? Lucky you.",
+   "Keep your head down out there. The Remnants don't care who your family was."
+  ],
+  "father": "My father led British Command in the Third World War. Josiah Williams, the first of the name.\n\nHe died in 2125, when Terra Imperia took Earth. I like to think he went down fighting. I'm told he did.\n\nI carry his name. I try to carry the rest of it, too.",
+  "lineage": "We Williamses have been in service a long time.\n\nMy grandfather, Gareth, was Cabinet Secretary in the 2050s. A brilliant man, by all accounts, and the clumsiest one in Whitehall. Family legend says he once set fire to a briefing with his own tea.\n\nAnd his grandfather... no, my great-grandfather. Josiah Richards. Cabinet Secretary from 2024 to 2029, then Lord Richards of Norwich. Every Josiah in the family is named for him.",
+  "wanderer": "In 2127 I fought alongside the Wanderer's crew, against Lord Zark and the Catharsis.\n\nI wasn't the hero of that story. I was one of the people standing next to the hero. That's honour enough.",
+  "dreams": "I keep dreaming of someone. A figure who calls itself the Prime Secretary.\n\nEvery time, it says the same thing: gather allies for the next war.\n\nWhat next war? Against whom? I've no idea. But it's said it so many times now that I've stopped thinking it's only a dream.",
+  "join": "Allies for the next war. Maybe this is what it meant.\n\nLead on. I'll cover you from range. If I go down, I'll get up again in Concordia Plaza and come and find you.",
+  "part": "Fair enough.\n\nI'll be about. Out hunting, or nursing a drink in the Lantern. Come and find me if you want company.",
+  "full": "You've a full company already. Make room and I'll come.",
+  "rejoin": "Still here. Lead on.",
+  "joinSay": [
+   "With you.",
+   "Covering you.",
+   "Allies, then."
+  ],
+  "partSay": [
+   "Good hunting.",
+   "Watch yourself."
+  ],
+  "fallen": [
+   "Not like this...",
+   "Prime Secretary won't be pleased..."
+  ],
+  "back": [
+   "Back up. On my way.",
+   "On my feet. Coming to you."
+  ]
+ },
+ "TAMA_LINES": {
+  "greet": [
+   "Tama. Tama Hawthorne.\n\nYes, that Hawthorne. No, I'm not him. Can we get past that?",
+   "Twenty-eight years old and starting over from scratch. Not how I pictured it. Still, here we are.",
+   "New here too? Good. I'm tired of being the only one who doesn't know where anything is.",
+   "I'm not much yet. But I will be."
+  ],
+  "father": "Thomas Hawthorne was my father. Orion Mascar's apprentice, then the man at the head of Terra Imperia, and at the end... whatever the Catharsis made of him.\n\nWe hadn't spoken in years when he died at Carax. I'd walked away from him, and I never went back.\n\nI don't mourn him. I don't think. Ask me again some other year.",
+  "name": "Everywhere I go, people hear \"Hawthorne\" and take a step back.\n\nSo I came to Ad-Nostra. The one place where they beat him. If I can make that name mean something here, something good, I can make it mean something anywhere.",
+  "sword": "It's built like Orion Mascar's. I had it made that way on purpose.\n\nHe trained my father, and my father turned on everything he was taught. I thought the blade ought to go back to the side it came from.\n\nI made it yellow, though. The blue is his.",
+  "start": "I'm starting from nothing. No rank, no armour worth the name, no one owing me a favour.\n\nEvery Remnant I put down, I get a bit better. Fight with me and we'll both get there faster.",
+  "join": "Really? All right. Yes.\n\nLet's go. If I go down, I'll get up in Concordia Plaza and catch you up.",
+  "part": "Fair enough. I'll keep training.\n\nCome and find me when you want company. I'll be stronger by then.",
+  "full": "You've a full company already. Make room and I'll come.",
+  "rejoin": "Still here. Lead on.",
+  "joinSay": [
+   "With you.",
+   "Let's see what I've got.",
+   "Right behind you."
+  ],
+  "partSay": [
+   "Good hunting.",
+   "I'll be training."
+  ],
+  "fallen": [
+   "Not... yet...",
+   "I'll be back. Stronger."
+  ],
+  "back": [
+   "Up again. Coming.",
+   "On my feet. On my way."
+  ]
+ },
+ "GUILDS": [
+  "Concord Legion",
+  "Savannah Watch",
+  "Lantern Regulars",
+  "Pale Hunters",
+  "Dawnbreakers",
+  "",
+  ""
+ ],
+ "WORLD_CHAT": [
+  "did you know nico brown is from the year 2000? like actually from it",
+  "no, james brown is NOT related to nico. or daniel. please stop asking him",
+  "the pontifex just took three hollowed off me with one swing of that scythe",
+  "darius ancin just helped me carry crates at the harbour. the former PRESIDENT. on patrol",
+  "patroller ancin cleared the echo plains road before i even got there",
+  "that hooded williams guy keeps asking people if they've heard of a prime secretary. anyone?",
+  "is that hawthorne's DAUGHTER walking around with a yellow greatsword??",
+  "leave tama alone about her dad. she's not him",
+  "LFG crater remnant, need 2 more",
+  "anyone know where the beacon shards spawn? crater right?",
+  "first round at the Salt Lantern is on me tonight",
+  "WTS tuned blade, pst",
+  "echo plains are packed tonight lol",
+  "just saw a giraffe walk past the crater like nothing was happening",
+  "Mascar never takes off that armour. respect",
+  "shade blink into a drone swarm = instant regret",
+  "Concord Legion recruiting, all classes, /w Kaelith",
+  "hollowed on the veld respawn SO fast",
+  "arcwright chain surge is busted (in a good way)",
+  "imagine being on Carax for the final fight. at a BLACK HOLE",
+  "pro tip: the plaza is a sanctuary, kite them back if you're low",
+  "did the remnant just one-shot me or am i crazy",
+  "o7 to everyone who fought in 2127",
+  "died to a hollowed i could have parried. i am fine",
+  "anyone else hear the shards humming?? creepy",
+  "the sunsets here never get old",
+  "there was an argument at the Lantern about Orion vs Daniel Brown again. chairs were thrown",
+  "Malia Mascar healed me in the crater mid-fight. didn't even stop walking",
+  "orion just took aggro off me and cut through four hollowed. at his age",
+  "saw orion get dropped by the remnant. he walked back out of the plaza like nothing happened",
+  "still can't believe the governor used to be Terra Imperia"
+ ],
+ "ZONE_CHAT": [
+  "drone over here if anyone needs one",
+  "careful, lvl 3 hollowed by the burning brush",
+  "need help with the big one in the crater",
+  "pulling, stand back",
+  "gg",
+  "lol that crit"
+ ],
+ "CANTINA_CHAT": [
+  "nico's at the plaque again. nobody bother her",
+  "the pontifex is standing by the door again. watching it like it owes him money",
+  "the patroller has taken the other side of the door. nobody is starting anything tonight",
+  "zuri another round please",
+  "that's the spot. right there. where orion fought daniel brown",
+  "who keeps playing that song",
+  "the governor's table is empty tonight",
+  "cheers o7"
+ ],
+ "GOV_ANNOUNCE": [
+  "The Concord reminds all Ascendants: beacon shards are to be delivered to the Governor's Office, not sold.",
+  "The Causeway tram will resume service once the Echo Plains are secured.",
+  "Ten years since Carax. Ad-Nostra stands. — C. Mascar",
+  "Herders are advised to keep livestock away from the Crater rim.",
+  "Medical stations in Concordia Plaza are open to all Ascendants, free of charge."
+ ],
+ "LORE_REPLIES": [
+  "Mascar and the Wanderer took down Lord Zark on Carax. at Sagittarius A*. absolute legend",
+  "he was Terra Imperia once, you know. takes guts to walk away from that",
+  "my gran says his dad Orion was born in 2069 and never lost a fight. well. maybe one",
+  "governor mascar administered my oath personally",
+  "born in kaliningrad in the middle of ww3. no wonder he's like that"
+ ],
+ "GREET_REPLIES": [
+  "o7",
+  "hey {name}!",
+  "welcome to Ad-Nostra {name}",
+  "yo",
+  "hi hi",
+  "o/",
+  "sawubona!",
+  "jambo!"
+ ],
+ "BOT_NAMES": [
+  "Kaelith",
+  "Vex_2137",
+  "NovaRook",
+  "Seraphyn",
+  "Draxx",
+  "Ilmatar",
+  "LastLegion",
+  "Quorra",
+  "Ashwalker",
+  "Brennic",
+  "Zyra_Nyx",
+  "Holloway",
+  "Corvane",
+  "Mirelle",
+  "OrbitalOtter",
+  "Tavik",
+  "Severine",
+  "Juno_Arc",
+  "Kwame_X",
+  "Amara",
+  "Tendai"
+ ],
+ "CHARACTERS": [
+  {
+   "id": "orion",
+   "name": "Orion Mascar",
+   "title": "Father of the Governor",
+   "model": "orion",
+   "weapon": "greatsword",
+   "accent": "#8fe6ff",
+   "cls": "vanguard",
+   "level": 15,
+   "hp": 820,
+   "dmg": 28,
+   "atkCd": [
+    1.3,
+    1.7
+   ],
+   "reach": 2.7,
+   "pl": 4,
+   "mascar": true,
+   "lines": "ORION_LINES",
+   "who": "FATHER OF THE GOVERNOR",
+   "topics": [
+    [
+     "THE WAR",
+     "war"
+    ],
+    [
+     "THE SALT LANTERN",
+     "lantern"
+    ],
+    [
+     "YOUR SON",
+     "son"
+    ]
+   ],
+   "lounge": "plaque"
+  },
+  {
+   "id": "malia",
+   "name": "Malia Mascar",
+   "title": "Wife of the Governor",
+   "model": "malia",
+   "weapon": "sabre",
+   "accent": "#8fe6ff",
+   "cls": "vanguard",
+   "level": 15,
+   "hp": 640,
+   "dmg": 20,
+   "atkCd": [
+    0.9,
+    1.25
+   ],
+   "reach": 2.4,
+   "pl": 3,
+   "mascar": true,
+   "hold": [
+    "clavL",
+    "uarmL",
+    "farmL",
+    "handL"
+   ],
+   "lines": "MALIA_LINES",
+   "who": "WIFE OF THE GOVERNOR",
+   "topics": [
+    [
+     "THE CITY",
+     "city"
+    ],
+    [
+     "CROXIAN",
+     "croxian"
+    ],
+    [
+     "ORION",
+     "orion"
+    ],
+    [
+     "THE BLADE",
+     "blade"
+    ]
+   ],
+   "lounge": "table"
+  },
+  {
+   "id": "nico",
+   "name": "Nico Brown",
+   "title": "Wife of Daniel Brown",
+   "model": "nico",
+   "weapon": "daggers",
+   "accent": "#ffb347",
+   "cls": "shade",
+   "level": 15,
+   "hp": 600,
+   "dmg": 19,
+   "atkCd": [
+    0.8,
+    1.1
+   ],
+   "reach": 2.2,
+   "pl": 3,
+   "lines": "NICO_LINES",
+   "who": "WIFE OF DANIEL BROWN",
+   "topics": [
+    [
+     "THE YEAR 2000",
+     "woke"
+    ],
+    [
+     "DANIEL",
+     "daniel"
+    ],
+    [
+     "YOUR SON",
+     "son"
+    ]
+   ],
+   "lounge": "plaque2"
+  },
+  {
+   "id": "james",
+   "name": "James Brown",
+   "title": "Pontifex Maximus",
+   "model": "james",
+   "weapon": "scythe",
+   "accent": "#ff3b6b",
+   "cls": "vanguard",
+   "level": 15,
+   "hp": 620,
+   "dmg": 20,
+   "atkCd": [
+    1,
+    1.35
+   ],
+   "reach": 2.8,
+   "pl": 3,
+   "lines": "JAMES_LINES",
+   "who": "PONTIFEX MAXIMUS",
+   "topics": [
+    [
+     "HAWTHORNE",
+     "hawthorne"
+    ],
+    [
+     "THE FEDERATION",
+     "sol"
+    ],
+    [
+     "TERRA IMPERIA",
+     "imperia"
+    ],
+    [
+     "AD-NOSTRA",
+     "city"
+    ],
+    [
+     "NICO AND DANIEL",
+     "browns"
+    ]
+   ],
+   "lounge": "door"
+  },
+  {
+   "id": "darius",
+   "name": "Darius Ancin",
+   "title": "Patroller of Ad-Nostra",
+   "model": "darius",
+   "weapon": "gun",
+   "accent": "#5fb8ff",
+   "cls": "vanguard",
+   "level": 15,
+   "hp": 1250,
+   "dmg": 42,
+   "atkCd": [
+    0.9,
+    1.3
+   ],
+   "reach": 14,
+   "pl": 6,
+   "noParty": true,
+   "lines": "DARIUS_LINES",
+   "who": "PATROLLER OF AD-NOSTRA",
+   "topics": [
+    [
+     "THE PRESIDENCY",
+     "president"
+    ],
+    [
+     "JANIRA I",
+     "janira"
+    ],
+    [
+     "THE CATHARSIS",
+     "catharsis"
+    ],
+    [
+     "PUBLIC SERVICE",
+     "service"
+    ]
+   ],
+   "lounge": "bar"
+  },
+  {
+   "id": "josiah",
+   "name": "Josiah Williams II",
+   "title": "Prime Secretary's Chosen",
+   "model": "josiah",
+   "weapon": "gun",
+   "ownWeapon": true,
+   "accent": "#ffc76a",
+   "cls": "vanguard",
+   "level": 15,
+   "hp": 600,
+   "dmg": 19,
+   "atkCd": [
+    0.9,
+    1.3
+   ],
+   "reach": 14,
+   "pl": 3,
+   "lines": "JOSIAH_LINES",
+   "who": "PRIME SECRETARY'S CHOSEN",
+   "topics": [
+    [
+     "YOUR FATHER",
+     "father"
+    ],
+    [
+     "THE WILLIAMSES",
+     "lineage"
+    ],
+    [
+     "THE WANDERER'S CREW",
+     "wanderer"
+    ],
+    [
+     "THE PRIME SECRETARY",
+     "dreams"
+    ]
+   ],
+   "lounge": "table"
+  },
+  {
+   "id": "tama",
+   "name": "Tama Hawthorne",
+   "title": "Daughter of Thomas Hawthorne",
+   "model": "tama",
+   "weapon": "greatsword",
+   "accent": "#ffd84a",
+   "cls": "vanguard",
+   "level": 1,
+   "hp": 170,
+   "dmg": 7,
+   "atkCd": [
+    1.1,
+    1.5
+   ],
+   "reach": 2.6,
+   "pl": 1,
+   "grows": true,
+   "lines": "TAMA_LINES",
+   "who": "DAUGHTER OF THOMAS HAWTHORNE",
+   "topics": [
+    [
+     "YOUR FATHER",
+     "father"
+    ],
+    [
+     "THE NAME",
+     "name"
+    ],
+    [
+     "THE SWORD",
+     "sword"
+    ],
+    [
+     "STARTING OUT",
+     "start"
+    ]
+   ],
+   "lounge": "table"
+  }
+ ]
+}

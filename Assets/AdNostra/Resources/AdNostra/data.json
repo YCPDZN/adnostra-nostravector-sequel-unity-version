@@ -1,0 +1,428 @@
+{
+ "classes": [
+  {
+   "id": "vanguard",
+   "name": "VANGUARD",
+   "role": "DEFENDER · MELEE",
+   "icon": "⛨",
+   "color": "#3ee6ff",
+   "hp": 170,
+   "en": 100,
+   "range": 3.6,
+   "gcd": 1,
+   "crit": 0.1,
+   "weapon": "blade",
+   "desc": "Heavy plate and heavy blades. Vanguards stand where the line must not break, trading blows that would fell anyone else.",
+   "abil": [
+    {
+     "id": "slam",
+     "name": "Bulwark Slam",
+     "icon": "◎",
+     "cost": 20,
+     "cd": 6,
+     "target": false,
+     "desc": "Strike the ground, damaging all enemies within 6m.",
+     "dmg": 15,
+     "radius": 6,
+     "heal": 0,
+     "jump": 0,
+     "dot": 0,
+     "dur": 0,
+     "range": 0
+    },
+    {
+     "id": "judge",
+     "name": "Judgement",
+     "icon": "✦",
+     "cost": 35,
+     "cd": 12,
+     "target": true,
+     "desc": "The Governor's justice, delivered by hand.",
+     "dmg": 50,
+     "radius": 0,
+     "heal": 0,
+     "jump": 0,
+     "dot": 0,
+     "dur": 0,
+     "range": 0
+    }
+   ]
+  },
+  {
+   "id": "arcwright",
+   "name": "ARCWRIGHT",
+   "role": "CHANNELER · RANGED",
+   "icon": "ϟ",
+   "color": "#b07bff",
+   "hp": 120,
+   "en": 120,
+   "range": 24,
+   "gcd": 1,
+   "crit": 0.12,
+   "weapon": "staff",
+   "desc": "Engineers who learned to turn the Catharsis's own technology against it. Arcwrights strike from afar with salvaged lightning.",
+   "abil": [
+    {
+     "id": "chain",
+     "name": "Chain Surge",
+     "icon": "⌁",
+     "cost": 25,
+     "cd": 7,
+     "target": true,
+     "desc": "Lightning leaps from the target to up to 3 nearby enemies.",
+     "dmg": 14,
+     "radius": 0,
+     "heal": 0,
+     "jump": 10,
+     "dot": 0,
+     "dur": 0,
+     "range": 0
+    },
+    {
+     "id": "restore",
+     "name": "Restore Field",
+     "icon": "✚",
+     "cost": 30,
+     "cd": 20,
+     "target": false,
+     "desc": "Restore 45% of your maximum health.",
+     "dmg": 0,
+     "radius": 0,
+     "heal": 0.45,
+     "jump": 0,
+     "dot": 0,
+     "dur": 0,
+     "range": 0
+    }
+   ]
+  },
+  {
+   "id": "shade",
+   "name": "SHADE",
+   "role": "STRIKER · MELEE",
+   "icon": "◐",
+   "color": "#4dff9a",
+   "hp": 135,
+   "en": 100,
+   "range": 3.6,
+   "gcd": 0.8,
+   "crit": 0.2,
+   "weapon": "daggers",
+   "desc": "They move between moments. Shades strike where the Remnants are blind and are gone before the crimson light can find them.",
+   "abil": [
+    {
+     "id": "bleed",
+     "name": "Bleed Mark",
+     "icon": "☍",
+     "cost": 20,
+     "cd": 8,
+     "target": true,
+     "desc": "Mark the target: 6 damage, then 8 per second for 6s.",
+     "dmg": 6,
+     "radius": 0,
+     "heal": 0,
+     "jump": 0,
+     "dot": 8,
+     "dur": 6,
+     "range": 0
+    },
+    {
+     "id": "blink",
+     "name": "Blink",
+     "icon": "⇝",
+     "cost": 20,
+     "cd": 12,
+     "target": true,
+     "desc": "Step behind the target. Your next attack is a guaranteed critical.",
+     "dmg": 0,
+     "radius": 0,
+     "heal": 0,
+     "jump": 0,
+     "dot": 0,
+     "dur": 0,
+     "range": 22
+    }
+   ]
+  }
+ ],
+ "quests": [
+  {
+   "title": "The Turned",
+   "type": "hollowed",
+   "count": 6,
+   "xp": 220,
+   "cr": 80,
+   "zone": "The Dry Reservoir (north of the plaza)",
+   "obj": "Grant rest to Hollowed in the Dry Reservoir",
+   "offer": "Ascendant. Welcome to Ad-Nostra.\n\nTen years ago, on Carax, the Wanderer and I ended Lord Zark. The Catharsis broke with him. But it had already reached Earth, and what it turned does not simply turn back.\n\nJust north of this plaza lies the Dry Reservoir, drained in the war. The Hollowed walk in its silt. They were people once. Grant them rest. Six, to start.",
+   "active": "Take the Harbour Road north from the plaza, over the Rampart Ring. The Reservoir's broken wall opens to the south. Do not let their faces stop you.",
+   "done": "I knew a man the Catharsis turned. I faced him at Carax. There was nothing left of him to save.\n\nYou did right. You have my thanks, and the city's.",
+   "repeat": false
+  },
+  {
+   "title": "Silence the Echoes",
+   "type": "drone",
+   "count": 6,
+   "xp": 380,
+   "cr": 120,
+   "zone": "The Ashfall Tenements (west)",
+   "obj": "Destroy drones in the Ashfall Tenements",
+   "offer": "West of the old city, in the burnt-out Ashfall Tenements, Zark's war-drones still circle the ruins, echoing signals to a fleet that no longer exists.\n\nEvery signal draws the Hollowed closer to our streets. Silence them.",
+   "active": "Take the Quay Road west, then the streets north to the Causeway. The drones strike from range. Close the distance quickly, or outlast them.",
+   "done": "Quiet. Hear that? Wind in the grass, and nothing else.\n\nThat is what we fought for.",
+   "repeat": false
+  },
+  {
+   "title": "Shards of the Beacon",
+   "type": "shard",
+   "count": 5,
+   "xp": 520,
+   "cr": 160,
+   "zone": "The Crater (north)",
+   "obj": "Recover beacon shards from the Crater",
+   "offer": "When Zark fell, one of his beacon-ships came down north of here. We call the place the Crater.\n\nThe shards of that beacon are warming. Go north and recover five before anything else does. They glow crimson among the rocks, and the Remnants there carry some of their own.\n\nDo not hold them longer than you must.",
+   "active": "The Crater lies far to the north, past the Frontier at the heart of the old city. Look for the crimson light and press E to recover a shard.",
+   "done": "They are pulsing together. Like a heartbeat.\n\nI felt this once before, on Carax, just before Zark showed himself. Something in that wreck remembers him.",
+   "repeat": false
+  },
+  {
+   "title": "The Last Remnant",
+   "type": "boss",
+   "count": 1,
+   "xp": 1200,
+   "cr": 500,
+   "zone": "The Crater (north)",
+   "obj": "Destroy the Remnant of the Catharsis",
+   "offer": "A Remnant of the Catharsis has risen in the Crater, built from the beacon's shards and whatever of Lord Zark still clings to them.\n\nI would go myself. But the Concord forbids its Governor to leave the city, and they are right.\n\nSo I am asking you. Finish what the Wanderer and I started.",
+   "active": "It waits at the heart of the Crater. When the ground beneath you glows red, move. Bring others if you can. Nobody should face the Catharsis alone.",
+   "done": "It is done, then. Truly done.\n\nMy father would have liked you, {name}. Come find me at the Salt Lantern some evening, and I will tell you about him.\n\nFrom this day you are a Hero of Ad-Nostra.",
+   "repeat": false
+  },
+  {
+   "title": "Watch of the Concord",
+   "type": "any",
+   "count": 10,
+   "xp": 400,
+   "cr": 150,
+   "zone": "Anywhere on the savannah",
+   "obj": "Destroy Remnants of any kind",
+   "offer": "The savannah still needs watchers, Hero. The Remnants will not end in a day.\n\nTen of them, any kind, anywhere. The Concord pays its debts.",
+   "active": "Ten Remnants. Hollowed or drones, it does not matter. Each one is a night of peace for someone out on the grass.",
+   "done": "Well done. Rest a while. Have an ale at the Lantern on me, then come back. There is always more to do.",
+   "repeat": true
+  }
+ ],
+ "mascarIdle": [
+  "I was born in the snow of Kaliningrad, in the last winter of the war. I have never once missed the cold.",
+  "My father fought through the whole of the Third World War. When I was young I thought that made him unbreakable.",
+  "Thomas Hawthorne was my father's apprentice. Then he was my commander. Then, at Carax, he was the Catharsis. I still do not know which of those men I was fighting.",
+  "I wore the colours of Terra Imperia once. I am not proud of it. I am proud that I left.",
+  "The Wanderer never asked for anything. Not on Carax, not after. I owe that soul more than a statue.",
+  "Go see the Salt Lantern if you have not. My father fought Daniel Brown there. Zuri will tell you it is the best thing that ever happened to her business."
+ ],
+ "visors": [
+  "#3ee6ff",
+  "#e8c46a",
+  "#ff2b4a",
+  "#4dff9a",
+  "#b07bff",
+  "#ffffff"
+ ],
+ "tips": [
+  "Croxian Mascar was born in the winter of Kaliningrad in 2094, in the last year of the Third World War.",
+  "The Salt Lantern is a sanctuary. Lantern Ale from Zuri Adeyemi grants bonus experience.",
+  "Hollowed lose interest if you lead them too far from where they rose.",
+  "Shades who strike from Blink deal guaranteed critical damage.",
+  "The whole city is a sanctuary, from Concordia Plaza on the harbour out to the wall. Only the old districts and the Frontier beside them are not.",
+  "Quartermaster Ilse Varn sells flask charges and weapon tuning. Press 3 to drink a Concord Flask; rest at a Concord Beacon to refill them.",
+  "Click to attack, hold for a heavy attack. Hold the right mouse button to block; block just as a blow lands to parry, then strike for a riposte.",
+  "Tab locks on to an enemy. Watch for the red glint: that is a Remnant about to strike. Roll (Q) through it.",
+  "Thomas Hawthorne was Orion Mascar's apprentice before the Siege of Harbin.",
+  "Carax orbits Sagittarius A*, the black hole at the heart of the galaxy.",
+  "Echo Drones attack from range. Close the distance, or out-range them as an Arcwright.",
+  "Your power level comes from your armour. Remnants two levels above you are marked with a skull: they will kill you in a few hits.",
+  "Press M for the map of Ad-Nostra. Districts are coloured by how dangerous they are for your power level.",
+  "Walk past a Concord tram stop to add it to your network, then ride to it from any other stop.",
+  "Ask Orion or Malia Mascar to fight at your side. Orion draws Remnants off you; Malia heals you when you are hurt.",
+  "An Ascendant you no longer play can become a Resident of Ad-Nostra from the ASCENDANTS menu. They will live in the city and hunt the plains.",
+  "The ferry Talina crosses the Harbour between the West and East Piers. Walk aboard while she is alongside and ride across.",
+  "The Lantern Market spreads out behind the Salt Lantern. It is a sanctuary, like the cantina itself.",
+  "Ad-Nostra is four times the size it was. Tram stops in Northgate, Sunrise Ward, Kopje Heights and the Harbour save a long walk.",
+  "On the map (M), click to switch between the whole city and the old city inside the Rampart Ring.",
+  "Press I for your satchel, O for your skills and K to craft. Gather with E at rocks, trees and wrecks; better tools gather faster.",
+  "Your Homestead plot is in the Dhow Quarter (tram: Homestead). Press H there to build with the blocks you have made."
+ ],
+ "botNames": [
+  "Kaelith",
+  "Vex_2137",
+  "NovaRook",
+  "Seraphyn",
+  "Draxx",
+  "Ilmatar",
+  "LastLegion",
+  "Quorra",
+  "Ashwalker",
+  "Brennic",
+  "Zyra_Nyx",
+  "Holloway",
+  "Corvane",
+  "Mirelle",
+  "OrbitalOtter",
+  "Tavik",
+  "Severine",
+  "Juno_Arc",
+  "Kwame_X",
+  "Amara",
+  "Tendai"
+ ],
+ "worldChat": [
+  "did you know nico brown is from the year 2000? like actually from it",
+  "no, james brown is NOT related to nico. or daniel. please stop asking him",
+  "the pontifex just took three hollowed off me with one swing of that scythe",
+  "darius ancin just helped me carry crates at the harbour. the former PRESIDENT. on patrol",
+  "patroller ancin cleared the echo plains road before i even got there",
+  "that hooded williams guy keeps asking people if they've heard of a prime secretary. anyone?",
+  "is that hawthorne's DAUGHTER walking around with a yellow greatsword??",
+  "leave tama alone about her dad. she's not him",
+  "LFG crater remnant, need 2 more",
+  "anyone know where the beacon shards spawn? crater right?",
+  "first round at the Salt Lantern is on me tonight",
+  "WTS tuned blade, pst",
+  "echo plains are packed tonight lol",
+  "just saw a giraffe walk past the crater like nothing was happening",
+  "Mascar never takes off that armour. respect",
+  "shade blink into a drone swarm = instant regret",
+  "Concord Legion recruiting, all classes, /w Kaelith",
+  "hollowed on the veld respawn SO fast",
+  "arcwright chain surge is busted (in a good way)",
+  "imagine being on Carax for the final fight. at a BLACK HOLE",
+  "pro tip: the plaza is a sanctuary, kite them back if you're low",
+  "did the remnant just one-shot me or am i crazy",
+  "o7 to everyone who fought in 2127",
+  "died to a hollowed i could have parried. i am fine",
+  "anyone else hear the shards humming?? creepy",
+  "the sunsets here never get old",
+  "there was an argument at the Lantern about Orion vs Daniel Brown again. chairs were thrown",
+  "Malia Mascar healed me in the crater mid-fight. didn't even stop walking",
+  "orion just took aggro off me and cut through four hollowed. at his age",
+  "saw orion get dropped by the remnant. he walked back out of the plaza like nothing happened",
+  "still can't believe the governor used to be Terra Imperia"
+ ],
+ "codex": [
+  {
+   "title": "The Year 2137",
+   "tag": "THE WORLD",
+   "body": "Ad-Nostra — \"to ours\" — rises from the golden savannah of the African continent: a city of sandstone towers and glass spires, ringed by acacia and grassland that runs to the edge of the sky.\n\nTen years have passed since the Catharsis fell at Carax. The war in the stars is over, but its scars reached Earth. A Catharsis beacon-ship lies broken in a crater north of the city, and what it left behind still walks the grasslands.\n\nAd-Nostra is governed by Croxian Mascar. Its people call themselves the Concord, and the volunteers who defend it are the Ascendants."
+  },
+  {
+   "title": "The Third World War",
+   "tag": "2080 – 2095",
+   "body": "For fifteen years the old powers tore at each other in the Third World War. Cities burned from the Baltic to the Pacific.\n\nOrion Mascar fought through it. At his side for much of it was his apprentice, Thomas Hawthorne. The two fought together until the Siege of Harbin, in China. After Harbin, Hawthorne made his own path.\n\nIn the winter of 2094, in the frozen city of Kaliningrad, with the war still raging, Orion's wife Talina gave birth to a son. They named him Croxian. The war ended the following year."
+  },
+  {
+   "title": "Orion Mascar",
+   "tag": "BORN 2069 · CHAOTIC GOOD",
+   "body": "Born in 2069, Orion Mascar came of age in the Third World War and survived the whole of it. He married Talina Alvarez, and their son Croxian was born in the last winter of the war.\n\nHe trained Thomas Hawthorne, and he lived to see what his apprentice became.\n\nIn Ad-Nostra his name is tied to one place above all: the Salt Lantern. It was in that cantina that Orion Mascar fought Daniel Brown.\n\nThese days he walks the whole savannah with his greatsword, cutting down Remnants, and he will fight beside any Ascendant who asks. When the Remnants swarm someone, he calls them onto himself."
+  },
+  {
+   "title": "Malia Mascar",
+   "tag": "WIFE OF THE GOVERNOR · LAWFUL GOOD",
+   "body": "She was born Malia de Toro. She took the Mascar name when she married the Governor.\n\nThe Concord forbids the Governor to leave Ad-Nostra. His wife is under no such order. Malia Mascar goes out to the Scorched Veld, the Echo Plains and the Crater herself, with a short energy blade in one hand and a Concord mending kit within reach of the other.\n\nAscendants who fight beside her say she closes wounds faster than the Remnants can open them."
+  },
+  {
+   "title": "Nico Brown",
+   "tag": "BORN 2000 · AWOKE 2123 · NEUTRAL GOOD",
+   "body": "Nico was born in the year 2000. Some time in the 2030s she was frozen cryogenically, and she did not wake until 2123, into a world that had forgotten hers.\n\nNot long after she woke, she met Croxian Mascar, long before he met Malia de Toro. They had one night together, and she conceived his son.\n\nShe married Daniel Brown, the man Orion Mascar fought in the Salt Lantern.\n\nIn 2125 she was in labour with her son when a lion came for her, and Orion Mascar and the Wanderer killed it. She named the boy Orion Brown, for the man who saved them both and for Orion's Belt.\n\nShe lives in Ad-Nostra now, and she does not sit still. She walks the city and hunts the Remnants in the Dry Reservoir, the Ashfall Tenements and the Sunken Rail Yards with a pair of daggers, and she will fight beside any Ascendant who asks. Between hunts she stops in at the Salt Lantern, to stand by the plaque."
+  },
+  {
+   "title": "James Brown",
+   "tag": "PONTIFEX MAXIMUS",
+   "body": "Before his death, James Brown was a British explorer in the service of the Human Federation of Sol.\n\nThomas Hawthorne raised him from the dead, and for a time James stood with Terra Imperia. He has since renounced every one of those old affiliations.\n\nHe is no relation to Nico Brown, nor to Daniel Brown, whatever the regulars at the Salt Lantern would like to believe.\n\nHe carries the title Pontifex Maximus, and a great scythe edged in crimson. He walks the city and hunts the Remnants in the Dry Reservoir, the Ashfall Tenements and the Sunken Rail Yards, and he stops at nothing to protect Ad-Nostra from those who would harm it. He will fight beside any Ascendant who asks."
+  },
+  {
+   "title": "Darius Ancin",
+   "tag": "PATROLLER OF AD-NOSTRA",
+   "body": "Darius Ancin was President of the Human Federation of Sol.\n\nIn 2125, with Thomas Hawthorne's Terra Imperia holding Earth, he led the Federation from exile on Janira I, in the Janira Proxima system. He fought them from there until he took Earth back.\n\nTwo years later the Catharsis came, and Darius helped the Wanderer bring down Lord Zark.\n\nThen he left office. He says he found himself afterwards, doing the thing he had always loved most: public service. Now he walks Ad-Nostra as its Patroller, and hunts the Remnants as far out as the Scorched Veld. He will come to any Ascendant's aid, but he walks with no one: the whole city is his beat."
+  },
+  {
+   "title": "Josiah Williams II",
+   "tag": "PRIME SECRETARY'S CHOSEN",
+   "body": "Josiah Williams II comes from a long line in British service. His great-grandfather Josiah Richards was Cabinet Secretary from 2024 to 2029, and afterwards became Lord Richards of Norwich; the family's Josiahs are named for him. His grandfather, Gareth Williams, was Cabinet Secretary in the 2050s, and is remembered in the Civil Service as much for his clumsiness as for anything else.\n\nHis father, Josiah Williams I, led British Command in the Third World War. He died in 2125, when Terra Imperia occupied Earth.\n\nIn 2127 Josiah fought alongside the Wanderer's crew against Lord Zark's Catharsis.\n\nLately he dreams of a figure who calls itself the Prime Secretary, and who tells him, again and again, to gather allies for the next war. He does not yet know what it means. He walks Ad-Nostra with his rifle, hunts the Remnants, and will fight beside any Ascendant who asks. Perhaps that is a start."
+  },
+  {
+   "title": "Tama Hawthorne",
+   "tag": "BORN 2109 · DAUGHTER OF THOMAS HAWTHORNE",
+   "body": "Tama Hawthorne was born in 2109, the daughter of Thomas Hawthorne: Orion Mascar's apprentice, the master of Terra Imperia, and at the end a servant of the Catharsis.\n\nShe was estranged from her father long before he fell at Carax. She does not talk about him if she can help it.\n\nShe has come to Ad-Nostra to make a name that is her own. She is only beginning, as you are: she grows stronger with every Remnant she cuts down, and takes better armour as she earns it. She carries a greatsword like Orion Mascar's, its blade burning yellow, and she will fight beside any Ascendant who asks."
+  },
+  {
+   "title": "The Outer Wards",
+   "tag": "THE CITY",
+   "body": "Ad-Nostra did not stop at the old rampart. The city grew outward in every direction until a new wall had to be raised nearly twice as far out, and the districts in between were never properly reclaimed.\n\nEast, past the Scorched Veld, the Sunken Rail Yards rust in the grass. West, past the Echo Plains, the Ashfall Tenements still smoulder. South of the Salt Lantern lies the Dry Reservoir, drained in the war, where the Catharsis has taken root in the silt.\n\nThe Concord tram runs out to all of them. Walk past a stop once and you can ride to it from anywhere."
+  },
+  {
+   "title": "The New City",
+   "tag": "THE CITY",
+   "body": "Ad-Nostra outgrew its walls a second time. The old rampart came down and its line became the Rampart Ring, a palm boulevard; the new wall stands twice as far out, and the city inside it is four times the size it was.\n\nBeyond the Ring the streets run in a grid all the way to the wall: the glass towers of Northgate, the sandstone blocks of Sunrise Ward and Kopje Heights, and down by the water the whitewashed domes and coral-stone alleys of the Dhow Quarter.\n\nTownsfolk crowd the pavements, the shops keep their awnings out against the sun, and the hover-cars of the Concord sky lanes never stop."
+  },
+  {
+   "title": "Trades and the Homestead",
+   "tag": "SKILLS",
+   "body": "An Ascendant does not only fight. Mining, Woodcutting and Salvage gather what the city needs; Crafting turns it into planks, glass, steel and tools; Construction turns those into building blocks. Each skill runs from level 1 to 99, and 99 is a long road.\n\nThe best materials lie furthest from Concordia: sandstone and acacia close by, iron and baobab in the Outer Wards, Carax ore in the Crater, ironwood and crimson crystal out on the Scorched Veld.\n\nEvery Ascendant is granted a Homestead plot in the Dhow Quarter, by the sea. What you build there, block by block, is yours."
+  },
+  {
+   "title": "The Harbour",
+   "tag": "PORT OF AD-NOSTRA",
+   "body": "South of the city the land ends at the sea, and the Harbour is cut into the shore: a deep stone basin with a mole on either side of its mouth and a red-and-white lighthouse on the eastern one.\n\nCargo ships tie up along the north quay below the Port Authority clock tower, the fish market sells the morning catch under its long roof, and the dhows still lie along the west quay as they did before the war.\n\nThe ferry Talina crosses the basin all day between the West Pier and the East Pier, and charges nobody. Walk aboard while she is alongside; her rails will keep you on deck until she reaches the other side."
+  },
+  {
+   "title": "Power Levels",
+   "tag": "SURVIVAL",
+   "body": "Every Ascendant has a power level from 0 to 9, set by the armour they wear. Every district and every Remnant has one too.\n\nMeet a Remnant at or below your power level and it is a fair fight. Meet one a level above you and it hits harder and shrugs off your blows. Two or more levels above, marked with a skull, and it will kill you in a few hits while your blade barely scratches it.\n\nQuartermaster Ilse Varn sells Concord armour, one tier at a time, from Recruit Weave up to Carax Plate, forged from the alloy of the planet where Lord Zark fell."
+  },
+  {
+   "title": "Residents of Ad-Nostra",
+   "tag": "THE CITY",
+   "body": "Not every Ascendant keeps the oath forever. Some hang up their armour lights and simply stay: they walk the plaza, drink at the Salt Lantern, and still go out onto the plains when the Remnants come too close.\n\nThe Concord calls them Residents. They answer when an old comrade asks them to fight at their side."
+  },
+  {
+   "title": "Terra Imperia",
+   "tag": "THE FACTION",
+   "body": "Terra Imperia was the far-right faction built by Thomas Hawthorne after he broke from his old master. It promised order, strength and a single hand on the wheel of the world.\n\nBy 2125, Croxian Mascar was one of its members, serving under the man who had once been his father's apprentice.\n\nHe did not stay. With the help of a wanderer, Croxian broke away from Terra Imperia. That choice set him on the road to Carax."
+  },
+  {
+   "title": "The Catharsis",
+   "tag": "THE ENEMY",
+   "body": "In 2127 the Catharsis invaded the Milky Way. At its head was Lord Zark.\n\nThe Catharsis did not only conquer. It turned people. Those it took became its weapons, their old loyalties burned out and replaced with its own. Thomas Hawthorne was one of them.\n\nIts fleets reached as far as Earth. When the war ended, one of its beacon-ships fell burning onto the savannah north of Ad-Nostra. The Crater it left still glows crimson at night."
+  },
+  {
+   "title": "Carax",
+   "tag": "SAGITTARIUS A* · 2127",
+   "body": "Carax is a planet in orbit around Sagittarius A*, the supermassive black hole at the heart of our galaxy.\n\nIt was there, in 2127, that the war against the Catharsis was decided. Croxian Mascar stood with the Wanderer, the same wanderer who had helped him leave Terra Imperia. Together they defeated Lord Zark, and the Catharsis-turned Thomas Hawthorne.\n\nCroxian rarely speaks of Carax. When he does, he speaks of the Wanderer, never of himself."
+  },
+  {
+   "title": "Croxian Mascar",
+   "tag": "GOVERNOR OF AD-NOSTRA · NEUTRAL GOOD",
+   "body": "Born 2094 in Kaliningrad, during the Third World War, to Orion Mascar and Talina Mascar (née Alvarez).\n\nOnce a soldier of Terra Imperia. He walked away from it, then helped the Wanderer bring down Lord Zark and the Catharsis-turned Thomas Hawthorne at Carax in 2127.\n\nToday he governs Ad-Nostra from Concordia Plaza on the harbour, beneath a statue raised in his honour against his wishes. He still wears his Carax armour, its seams lit with cyan."
+  },
+  {
+   "title": "The Salt Lantern",
+   "tag": "CANTINA · AD-NOSTRA",
+   "body": "Just south of the Frontier, the old plaza at the heart of the city, stands the Salt Lantern: a whitewashed cantina with a great crystal lantern burning over its door, warm as the savannah at dusk.\n\nIt is the oldest place in the city that anyone still drinks in. It is also where Orion Mascar fought Daniel Brown. A plaque marks the spot, and the regulars will happily argue about the rest.\n\nThe keeper, Zuri Adeyemi, pours Lantern Ale for any Ascendant with credits. It is said to sharpen the mind.\n\nBehind it, and spilling round to its door, is the Lantern Market: rows of stalls under striped awnings selling fruit, spice, cloth, pottery, salvaged tech and, of course, lanterns, strung on lines over the aisles."
+  },
+  {
+   "title": "The Remnants",
+   "tag": "THREATS",
+   "body": "The Catharsis is defeated. What it left behind is not.\n\nOn the Scorched Veld to the east, where the beacon-ship's descent set the grass alight, the Hollowed wander: people the Catharsis turned and never released.\n\nOn the Echo Plains to the west, its war-drones still hold station around their signal pylons.\n\nAnd in the Crater to the north, the shards of the beacon have begun to pulse in rhythm. Something of Lord Zark's will is gathering itself in the wreck."
+  },
+  {
+   "title": "Tuldran and Taiman",
+   "tag": "THE DRAGONS · ◆8",
+   "body": "Two dragons came down with the beacon-ship's escort in 2127 and never went home. When the Catharsis fell at Carax they did not scatter, as the drones did, or wander, as the Hollowed do. They chose ground inside the new rampart and lay down on it, and they have not moved since.\n\nTULDRAN, the Crimson Wing, holds the Roost beyond Kopje Heights in the west: scorched rock, burnt acacias, and the bones of those who tried. TAIMAN, the Dune Sleeper, lies beyond Sunrise Ward in the east, half under the sand he has heaped round him.\n\nBoth are sworn to the Catharsis Remnants. The Sworn keep their lairs, and when a Remnant there is threatened, its dragon answers from where it lies: claw and jaw at its head, breath down the ground before it, wing and tail all round it, and bolts for anyone who stays out of reach. The Concord rates both lairs power level 8. Do not go in alone."
+  },
+  {
+   "title": "Ascendants",
+   "tag": "YOU",
+   "body": "Ascendants are citizens of Ad-Nostra who have sworn the Governor's Oath to defend the city and its grasslands.\n\nVANGUARDS hold the line in heavy plate. ARCWRIGHTS turn salvaged Catharsis technology into lightning. SHADES move between moments and strike where the Remnants are blind.\n\nThousands now patrol the savannah. You are the newest of them."
+  }
+ ]
+}

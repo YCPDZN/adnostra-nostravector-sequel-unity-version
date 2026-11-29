@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AdNostra
+{
+    // Lore, classes and quests, from Resources/AdNostra/data.json (converted from src/data.js).
+    [Serializable] public class AbilityDef { public string id, name, icon, desc; public float cost, cd, dmg, radius, heal, jump, dot, dur, range; public bool target; }
+    [Serializable] public class ClassDef { public string id, name, role, icon, color, weapon, desc; public float hp, en, range, gcd, crit; public AbilityDef[] abil; }
+    [Serializable] public class QuestDef { public string title, type, zone, obj, offer, active, done; public int count, xp, cr; public bool repeat; }
+    [Serializable] public class CodexEntry { public string title, tag, body; }
+    [Serializable]
+    public class GameDataFile
+    {
+        public ClassDef[] classes;
+        public QuestDef[] quests;
+        public string[] mascarIdle, visors, tips, botNames, worldChat;
+        public CodexEntry[] codex;
+    }
+
+    public static class Data
+    {
+        static GameDataFile _d;
+        public static GameDataFile D
+        {
+            get
+            {
+                if (_d != null) return _d;
+                var ta = Resources.Load<TextAsset>("AdNostra/data");
+                _d = ta ? JsonUtility.FromJson<GameDataFile>(ta.text) : new GameDataFile();
+                return _d;
+            }
+        }
+
+        public static ClassDef Class(string id)
+        {
+            foreach (var c in D.classes) if (c.id == id) return c;
+            return D.classes[0];
+        }
+
+        // Orion Mascar's greetings (data.js ORION_LINES.greet)
+        public static readonly string[] OrionGreet =
+        {
+            "Walk with me or step aside, Ascendant. I have a lot of ground to cover, and I like to see all of it.",
+            "I spent fifteen years in a war so that people could cross open country without looking over their shoulder. So I cross it.",
+            "My son built this city. I just like to make sure it is all still here.",
+            "Born in 2069. Still walking. Do not ask me how; I stopped counting the reasons a long time ago.",
+        };
+
+        // the combat numbers (main.js SOUL and ATTACKS)
+        public static class Soul
+        {
+            public const float regen = 48, delay = 0.6f, sprint = 16, roll = 20, bjump = 14, parryWin = 0.2f, riposte = 3.2f, backstab = 2.6f, rollIframes = 0.78f, flaskHeal = 0.45f, flaskDur = 0.95f;
+        }
+
+        public class AttackDef { public float t, at, dmg, reach, arc, poise, st, size; public bool ranged; public string[] hints; }
+        public class ClassAttacks { public AttackDef light, heavy; public float block, backstab; }
+
+        public static readonly Dictionary<string, ClassAttacks> Attacks = new Dictionary<string, ClassAttacks>
+        {
+            { "vanguard", new ClassAttacks {
+                light = new AttackDef { t = 0.55f, at = 0.22f, dmg = 11, reach = 3.4f, arc = 1.9f, poise = 12, st = 18, hints = new[] { "lightA", "lightB" } },
+                heavy = new AttackDef { t = 0.82f, at = 0.42f, dmg = 26, reach = 3.8f, arc = 2.2f, poise = 30, st = 34, hints = new[] { "heavyH" } }, block = 0.85f, backstab = Soul.backstab } },
+            { "shade", new ClassAttacks {
+                light = new AttackDef { t = 0.38f, at = 0.14f, dmg = 8, reach = 3.0f, arc = 1.6f, poise = 7, st = 12, hints = new[] { "stabA", "stabB" } },
+                heavy = new AttackDef { t = 0.62f, at = 0.3f, dmg = 17, reach = 3.2f, arc = 6.3f, poise = 18, st = 26, hints = new[] { "spinH" } }, block = 0.65f, backstab = 3.2f } },
+            { "arcwright", new ClassAttacks {
+                light = new AttackDef { t = 0.5f, at = 0.2f, dmg = 9, reach = 24, ranged = true, poise = 6, st = 14, hints = new[] { "cast" }, size = 0.12f },
+                heavy = new AttackDef { t = 0.88f, at = 0.55f, dmg = 24, reach = 26, ranged = true, poise = 24, st = 30, hints = new[] { "lance" }, size = 0.3f }, block = 0.6f, backstab = Soul.backstab } },
+        };
+
+        // Warframe-style movement (main.js MV)
+        public static class Mv
+        {
+            public const float run = 9, sprint = 14.5f, accel = 55, brake = 70, airAccel = 16, g = 26, jump = 9.2f, airJump = 9.2f, bjH = 21, bjV = 10.5f,
+                slideBoost = 3.5f, slideFric = 5.5f, slideMin = 4.5f, rollSpeed = 13, glideFall = 2.0f, glideMax = 1.6f, hardLand = -12.5f;
+        }
+
+        public static int XpNext(int level) => Mathf.RoundToInt(140 * Mathf.Pow(level, 1.55f));
+    }
+
+    [Serializable] public class InvSlot { public string id; public int n; }
+
+    // A saved Ascendant. Every Ascendant you make is kept in the roster (PlayerPrefs, as JSON): play any of them,
+    // make one a Resident of Ad-Nostra (they live in the city as an ally), recall them, or delete them.
+    [Serializable]
+    public class SaveData
+    {
+        public string id = Guid.NewGuid().ToString("N").Substring(0, 10);
+        public string name = "Ascendant";
+        public string cls = "vanguard";
+        public string visor = "#3ee6ff";
+        public int level = 1, xp, credits, kills, deaths;
+        public int questIndex;
+        public string questState = "offer";   // offer | active | ready
+        public int questProgress;
+        public int flasks = 3, flaskMax = 3;
+        public string rest = "plaza";
+        public float played;
+        public float aleT;                    // Lantern Ale: seconds of +20% experience left
+        public List<string> party = new List<string>();
+        public int armour = 1;                // power level, from the Quartermaster's armour (0-9)
+        public int wpn;                       // weapon tuning ranks: +10% damage each
+        public List<int> skillXp = new List<int>();   // in Crafting.SKILL_IDS order
+        public List<InvSlot> inv;             // the satchel (null on a new Ascendant: they get the starting tools)
+        public List<int> home = new List<int>();      // the Homestead: pairs of (cell index, block type)
+        public List<string> trams = new List<string> { "concordia" };
+        public bool resident; public string residentSince;
+
+        public void Save() { Roster.Put(this); }
+        public static bool Exists => Roster.All.Count > 0;
+        public static SaveData Load() => Roster.Current;
+        public static void Delete() { PlayerPrefs.DeleteKey(Roster.KEY); PlayerPrefs.DeleteKey("adnostra.save.v1"); Roster.Reload(); }
+    }
+
+    [Serializable] class RosterFile { public List<SaveData> list = new List<SaveData>(); public string current; }
+
+    public static class Roster
+    {
+        public const string KEY = "adnostra.roster.v1";
+        static RosterFile file;
+
+        static RosterFile F
+        {
+            get
+            {
+                if (file != null) return file;
+                try { file = JsonUtility.FromJson<RosterFile>(PlayerPrefs.GetString(KEY, "")); } catch { }
+                if (file == null) file = new RosterFile();
+                if (file.list == null) file.list = new List<SaveData>();
+                // a save from before the roster moves in the first time
+                if (PlayerPrefs.HasKey("adnostra.save.v1"))
+                {
+                    try { var old = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString("adnostra.save.v1")); if (old != null) { if (string.IsNullOrEmpty(old.id)) old.id = Guid.NewGuid().ToString("N").Substring(0, 10); file.list.Add(old); file.current = old.id; } } catch { }
+                    PlayerPrefs.DeleteKey("adnostra.save.v1"); Write();
+                }
+                return file;
+            }
+        }
+
+        public static void Reload() { file = null; }
+        public static List<SaveData> All => F.list;
+        public static SaveData Current => F.list.Find(s => s.id == F.current) ?? F.list.Find(s => !s.resident);
+        public static void SetCurrent(SaveData s) { F.current = s.id; Write(); }
+
+        public static void Put(SaveData s)
+        {
+            int i = F.list.FindIndex(x => x.id == s.id);
+            if (i >= 0) F.list[i] = s; else F.list.Add(s);
+            Write();
+        }
+
+        public static void Remove(SaveData s) { F.list.RemoveAll(x => x.id == s.id); if (F.current == s.id) F.current = null; Write(); }
+
+        static void Write() { PlayerPrefs.SetString(KEY, JsonUtility.ToJson(F)); PlayerPrefs.Save(); }
+    }
+}

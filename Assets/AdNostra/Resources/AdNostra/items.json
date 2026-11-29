@@ -1,0 +1,894 @@
+{
+ "SKILLS": [
+  {
+   "id": "mining",
+   "name": "Mining",
+   "icon": "⛏",
+   "col": "#c9a679"
+  },
+  {
+   "id": "woodcutting",
+   "name": "Woodcutting",
+   "icon": "♣",
+   "col": "#7fb34a"
+  },
+  {
+   "id": "salvage",
+   "name": "Salvage",
+   "icon": "⚙",
+   "col": "#9aa4ae"
+  },
+  {
+   "id": "crafting",
+   "name": "Crafting",
+   "icon": "⚒",
+   "col": "#e8c46a"
+  },
+  {
+   "id": "construction",
+   "name": "Construction",
+   "icon": "⌂",
+   "col": "#3ee6ff"
+  }
+ ],
+ "ITEMS": [
+  {
+   "id": "sandstone",
+   "name": "Sandstone",
+   "icon": "◆",
+   "col": "#d8b47a",
+   "kind": "resource",
+   "desc": "Soft, warm stone from the Dry Reservoir."
+  },
+  {
+   "id": "iron_ore",
+   "name": "Iron ore",
+   "icon": "◆",
+   "col": "#b0704a",
+   "kind": "resource",
+   "desc": "Rust-red ore from the Outer Wards."
+  },
+  {
+   "id": "carax_ore",
+   "name": "Carax ore",
+   "icon": "◆",
+   "col": "#5fd8e8",
+   "kind": "resource",
+   "desc": "Ore from the beacon-ship's impact, faintly cold."
+  },
+  {
+   "id": "crimson_crystal",
+   "name": "Crimson crystal",
+   "icon": "✦",
+   "col": "#ff3a5a",
+   "kind": "resource",
+   "desc": "Catharsis crystal from the Scorched Veld. It hums."
+  },
+  {
+   "id": "acacia_log",
+   "name": "Acacia logs",
+   "icon": "▬",
+   "col": "#b07a46",
+   "kind": "resource",
+   "desc": "Light, hard savannah wood."
+  },
+  {
+   "id": "baobab_log",
+   "name": "Baobab logs",
+   "icon": "▬",
+   "col": "#9a7a5a",
+   "kind": "resource",
+   "desc": "Thick, soft baobab wood. Planks for days."
+  },
+  {
+   "id": "ironwood_log",
+   "name": "Ironwood logs",
+   "icon": "▬",
+   "col": "#6a3a2e",
+   "kind": "resource",
+   "desc": "Black, dense wood from the burnt Veld."
+  },
+  {
+   "id": "scrap",
+   "name": "Scrap metal",
+   "icon": "⚙",
+   "col": "#9a9a94",
+   "kind": "resource",
+   "desc": "Twisted metal from the ruins. Also dropped by Remnants."
+  },
+  {
+   "id": "circuitry",
+   "name": "Circuitry",
+   "icon": "⌁",
+   "col": "#6dff9a",
+   "kind": "resource",
+   "desc": "Salvaged boards from the Rail Yards."
+  },
+  {
+   "id": "alloy",
+   "name": "Catharsis alloy",
+   "icon": "⬢",
+   "col": "#d04a6a",
+   "kind": "resource",
+   "desc": "Hull alloy from the wreck in the Crater."
+  },
+  {
+   "id": "plank",
+   "name": "Planks",
+   "icon": "▭",
+   "col": "#d8a868",
+   "kind": "material",
+   "desc": "Sawn timber."
+  },
+  {
+   "id": "glass",
+   "name": "Glass",
+   "icon": "◇",
+   "col": "#bfe6ff",
+   "kind": "material",
+   "desc": "Sand-glass, poured in the Concord kilns."
+  },
+  {
+   "id": "steel_bar",
+   "name": "Steel bar",
+   "icon": "▬",
+   "col": "#c8d0d8",
+   "kind": "material",
+   "desc": "Iron and scrap, worked into steel."
+  },
+  {
+   "id": "lamp_core",
+   "name": "Lamp core",
+   "icon": "✺",
+   "col": "#ffd27a",
+   "kind": "material",
+   "desc": "A little Concord light in a glass shell."
+  },
+  {
+   "id": "carax_plate",
+   "name": "Carax plate",
+   "icon": "⬣",
+   "col": "#3ee6ff",
+   "kind": "material",
+   "desc": "The alloy they forge Carax armour from."
+  },
+  {
+   "id": "pick1",
+   "name": "Concord pickaxe",
+   "icon": "⛏",
+   "col": "#b8a07a",
+   "kind": "tool",
+   "tool": "mining",
+   "tier": 1,
+   "desc": "Standard issue. It will do."
+  },
+  {
+   "id": "pick2",
+   "name": "Steel pickaxe",
+   "icon": "⛏",
+   "col": "#d8e0e8",
+   "kind": "tool",
+   "tool": "mining",
+   "tier": 2,
+   "desc": "Mines a third faster."
+  },
+  {
+   "id": "pick3",
+   "name": "Carax pickaxe",
+   "icon": "⛏",
+   "col": "#3ee6ff",
+   "kind": "tool",
+   "tool": "mining",
+   "tier": 3,
+   "desc": "Mines nearly twice as fast."
+  },
+  {
+   "id": "hatchet1",
+   "name": "Concord hatchet",
+   "icon": "♠",
+   "col": "#b8a07a",
+   "kind": "tool",
+   "tool": "woodcutting",
+   "tier": 1,
+   "desc": "Standard issue. It will do."
+  },
+  {
+   "id": "hatchet2",
+   "name": "Steel hatchet",
+   "icon": "♠",
+   "col": "#d8e0e8",
+   "kind": "tool",
+   "tool": "woodcutting",
+   "tier": 2,
+   "desc": "Chops a third faster."
+  },
+  {
+   "id": "hatchet3",
+   "name": "Carax hatchet",
+   "icon": "♠",
+   "col": "#3ee6ff",
+   "kind": "tool",
+   "tool": "woodcutting",
+   "tier": 3,
+   "desc": "Chops nearly twice as fast."
+  },
+  {
+   "id": "cutter1",
+   "name": "Salvage cutter",
+   "icon": "✂",
+   "col": "#b8a07a",
+   "kind": "tool",
+   "tool": "salvage",
+   "tier": 1,
+   "desc": "Standard issue. It will do."
+  },
+  {
+   "id": "cutter2",
+   "name": "Steel cutter",
+   "icon": "✂",
+   "col": "#d8e0e8",
+   "kind": "tool",
+   "tool": "salvage",
+   "tier": 2,
+   "desc": "Salvages a third faster."
+  },
+  {
+   "id": "cutter3",
+   "name": "Carax cutter",
+   "icon": "✂",
+   "col": "#3ee6ff",
+   "kind": "tool",
+   "tool": "salvage",
+   "tier": 3,
+   "desc": "Salvages nearly twice as fast."
+  },
+  {
+   "id": "block_sandstone",
+   "name": "Sandstone block",
+   "icon": "■",
+   "col": "#d8b47a",
+   "kind": "block",
+   "block": 1,
+   "desc": "A building block. Press H at your Homestead."
+  },
+  {
+   "id": "block_timber",
+   "name": "Timber block",
+   "icon": "■",
+   "col": "#a8743e",
+   "kind": "block",
+   "block": 2,
+   "desc": "A building block. Press H at your Homestead."
+  },
+  {
+   "id": "block_whitewash",
+   "name": "Whitewash block",
+   "icon": "■",
+   "col": "#f0ebe0",
+   "kind": "block",
+   "block": 3,
+   "desc": "A building block. Press H at your Homestead."
+  },
+  {
+   "id": "block_glass",
+   "name": "Glass block",
+   "icon": "■",
+   "col": "#9fd8ff",
+   "kind": "block",
+   "block": 4,
+   "desc": "See-through. Press H at your Homestead."
+  },
+  {
+   "id": "block_steel",
+   "name": "Steel block",
+   "icon": "■",
+   "col": "#8a949e",
+   "kind": "block",
+   "block": 5,
+   "desc": "A building block. Press H at your Homestead."
+  },
+  {
+   "id": "block_lamp",
+   "name": "Lamp block",
+   "icon": "■",
+   "col": "#ffd27a",
+   "kind": "block",
+   "block": 6,
+   "desc": "It glows. Press H at your Homestead."
+  },
+  {
+   "id": "block_carax",
+   "name": "Carax block",
+   "icon": "■",
+   "col": "#3ee6ff",
+   "kind": "block",
+   "block": 7,
+   "desc": "Lit with Concord cyan. Press H at your Homestead."
+  },
+  {
+   "id": "block_crystal",
+   "name": "Crystal block",
+   "icon": "■",
+   "col": "#ff3a5a",
+   "kind": "block",
+   "block": 8,
+   "desc": "Catharsis crystal, tamed. Press H at your Homestead."
+  }
+ ],
+ "RECIPES": [
+  {
+   "skill": "crafting",
+   "level": 1,
+   "xp": 8,
+   "inp": [
+    {
+     "id": "acacia_log",
+     "n": 1
+    }
+   ],
+   "outId": "plank",
+   "outN": 2
+  },
+  {
+   "skill": "crafting",
+   "level": 8,
+   "xp": 18,
+   "inp": [
+    {
+     "id": "sandstone",
+     "n": 2
+    }
+   ],
+   "outId": "glass",
+   "outN": 1
+  },
+  {
+   "skill": "crafting",
+   "level": 15,
+   "xp": 32,
+   "inp": [
+    {
+     "id": "iron_ore",
+     "n": 1
+    },
+    {
+     "id": "scrap",
+     "n": 1
+    }
+   ],
+   "outId": "steel_bar",
+   "outN": 1
+  },
+  {
+   "skill": "crafting",
+   "level": 30,
+   "xp": 25,
+   "inp": [
+    {
+     "id": "baobab_log",
+     "n": 1
+    }
+   ],
+   "outId": "plank",
+   "outN": 5
+  },
+  {
+   "skill": "crafting",
+   "level": 30,
+   "xp": 60,
+   "inp": [
+    {
+     "id": "circuitry",
+     "n": 1
+    },
+    {
+     "id": "glass",
+     "n": 1
+    }
+   ],
+   "outId": "lamp_core",
+   "outN": 1
+  },
+  {
+   "skill": "crafting",
+   "level": 55,
+   "xp": 140,
+   "inp": [
+    {
+     "id": "carax_ore",
+     "n": 2
+    },
+    {
+     "id": "alloy",
+     "n": 1
+    }
+   ],
+   "outId": "carax_plate",
+   "outN": 1
+  },
+  {
+   "skill": "crafting",
+   "level": 20,
+   "xp": 90,
+   "inp": [
+    {
+     "id": "steel_bar",
+     "n": 3
+    },
+    {
+     "id": "plank",
+     "n": 2
+    }
+   ],
+   "outId": "pick2",
+   "outN": 1
+  },
+  {
+   "skill": "crafting",
+   "level": 20,
+   "xp": 90,
+   "inp": [
+    {
+     "id": "steel_bar",
+     "n": 2
+    },
+    {
+     "id": "plank",
+     "n": 3
+    }
+   ],
+   "outId": "hatchet2",
+   "outN": 1
+  },
+  {
+   "skill": "crafting",
+   "level": 22,
+   "xp": 95,
+   "inp": [
+    {
+     "id": "steel_bar",
+     "n": 2
+    },
+    {
+     "id": "circuitry",
+     "n": 1
+    }
+   ],
+   "outId": "cutter2",
+   "outN": 1
+  },
+  {
+   "skill": "crafting",
+   "level": 60,
+   "xp": 400,
+   "inp": [
+    {
+     "id": "carax_plate",
+     "n": 3
+    },
+    {
+     "id": "ironwood_log",
+     "n": 2
+    }
+   ],
+   "outId": "pick3",
+   "outN": 1
+  },
+  {
+   "skill": "crafting",
+   "level": 60,
+   "xp": 400,
+   "inp": [
+    {
+     "id": "carax_plate",
+     "n": 2
+    },
+    {
+     "id": "ironwood_log",
+     "n": 3
+    }
+   ],
+   "outId": "hatchet3",
+   "outN": 1
+  },
+  {
+   "skill": "crafting",
+   "level": 62,
+   "xp": 420,
+   "inp": [
+    {
+     "id": "carax_plate",
+     "n": 2
+    },
+    {
+     "id": "alloy",
+     "n": 2
+    }
+   ],
+   "outId": "cutter3",
+   "outN": 1
+  },
+  {
+   "skill": "construction",
+   "level": 1,
+   "xp": 6,
+   "inp": [
+    {
+     "id": "sandstone",
+     "n": 2
+    }
+   ],
+   "outId": "block_sandstone",
+   "outN": 4
+  },
+  {
+   "skill": "construction",
+   "level": 5,
+   "xp": 10,
+   "inp": [
+    {
+     "id": "plank",
+     "n": 2
+    }
+   ],
+   "outId": "block_timber",
+   "outN": 4
+  },
+  {
+   "skill": "construction",
+   "level": 12,
+   "xp": 16,
+   "inp": [
+    {
+     "id": "sandstone",
+     "n": 2
+    },
+    {
+     "id": "plank",
+     "n": 1
+    }
+   ],
+   "outId": "block_whitewash",
+   "outN": 4
+  },
+  {
+   "skill": "construction",
+   "level": 20,
+   "xp": 22,
+   "inp": [
+    {
+     "id": "glass",
+     "n": 2
+    }
+   ],
+   "outId": "block_glass",
+   "outN": 4
+  },
+  {
+   "skill": "construction",
+   "level": 35,
+   "xp": 45,
+   "inp": [
+    {
+     "id": "steel_bar",
+     "n": 2
+    }
+   ],
+   "outId": "block_steel",
+   "outN": 4
+  },
+  {
+   "skill": "construction",
+   "level": 45,
+   "xp": 70,
+   "inp": [
+    {
+     "id": "lamp_core",
+     "n": 1
+    },
+    {
+     "id": "glass",
+     "n": 1
+    }
+   ],
+   "outId": "block_lamp",
+   "outN": 2
+  },
+  {
+   "skill": "construction",
+   "level": 65,
+   "xp": 160,
+   "inp": [
+    {
+     "id": "carax_plate",
+     "n": 1
+    }
+   ],
+   "outId": "block_carax",
+   "outN": 4
+  },
+  {
+   "skill": "construction",
+   "level": 85,
+   "xp": 300,
+   "inp": [
+    {
+     "id": "crimson_crystal",
+     "n": 2
+    }
+   ],
+   "outId": "block_crystal",
+   "outN": 2
+  }
+ ],
+ "NODES": [
+  {
+   "id": "sandstone",
+   "skill": "mining",
+   "level": 1,
+   "xp": 18,
+   "item": "sandstone",
+   "verb": "Mine",
+   "name": "Sandstone rock",
+   "uses": [
+    2,
+    5
+   ],
+   "respawn": 14,
+   "where": [
+    {
+     "zone": "reservoir",
+     "n": 12
+    }
+   ]
+  },
+  {
+   "id": "iron",
+   "skill": "mining",
+   "level": 20,
+   "xp": 40,
+   "item": "iron_ore",
+   "verb": "Mine",
+   "name": "Iron vein",
+   "uses": [
+    2,
+    4
+   ],
+   "respawn": 22,
+   "where": [
+    {
+     "zone": "tenements",
+     "n": 6
+    },
+    {
+     "zone": "rail",
+     "n": 5
+    }
+   ]
+  },
+  {
+   "id": "carax",
+   "skill": "mining",
+   "level": 45,
+   "xp": 85,
+   "item": "carax_ore",
+   "verb": "Mine",
+   "name": "Carax vein",
+   "uses": [
+    1,
+    3
+   ],
+   "respawn": 40,
+   "where": [
+    {
+     "zone": "crater",
+     "n": 8
+    }
+   ]
+  },
+  {
+   "id": "crystal",
+   "skill": "mining",
+   "level": 75,
+   "xp": 160,
+   "item": "crimson_crystal",
+   "verb": "Mine",
+   "name": "Crimson crystal",
+   "uses": [
+    1,
+    2
+   ],
+   "respawn": 70,
+   "where": [
+    {
+     "zone": "ashen",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "id": "acacia",
+   "skill": "woodcutting",
+   "level": 1,
+   "xp": 20,
+   "item": "acacia_log",
+   "verb": "Chop",
+   "name": "Acacia tree",
+   "uses": [
+    2,
+    5
+   ],
+   "respawn": 16,
+   "where": [
+    {
+     "zone": "parks",
+     "n": 2
+    },
+    {
+     "zone": "reservoir",
+     "n": 3
+    }
+   ]
+  },
+  {
+   "id": "baobab",
+   "skill": "woodcutting",
+   "level": 30,
+   "xp": 55,
+   "item": "baobab_log",
+   "verb": "Chop",
+   "name": "Baobab tree",
+   "uses": [
+    3,
+    6
+   ],
+   "respawn": 35,
+   "where": [
+    {
+     "zone": "echo",
+     "n": 5
+    },
+    {
+     "zone": "tenements",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "id": "ironwood",
+   "skill": "woodcutting",
+   "level": 60,
+   "xp": 110,
+   "item": "ironwood_log",
+   "verb": "Chop",
+   "name": "Ironwood tree",
+   "uses": [
+    1,
+    3
+   ],
+   "respawn": 55,
+   "where": [
+    {
+     "zone": "ashen",
+     "n": 5
+    }
+   ]
+  },
+  {
+   "id": "scrap",
+   "skill": "salvage",
+   "level": 1,
+   "xp": 18,
+   "item": "scrap",
+   "verb": "Salvage",
+   "name": "Scrap heap",
+   "uses": [
+    2,
+    5
+   ],
+   "respawn": 14,
+   "where": [
+    {
+     "zone": "reservoir",
+     "n": 4
+    },
+    {
+     "zone": "tenements",
+     "n": 8
+    }
+   ]
+  },
+  {
+   "id": "circuit",
+   "skill": "salvage",
+   "level": 25,
+   "xp": 48,
+   "item": "circuitry",
+   "verb": "Salvage",
+   "name": "Signal wreck",
+   "uses": [
+    2,
+    4
+   ],
+   "respawn": 26,
+   "where": [
+    {
+     "zone": "rail",
+     "n": 8
+    }
+   ]
+  },
+  {
+   "id": "wreck",
+   "skill": "salvage",
+   "level": 50,
+   "xp": 95,
+   "item": "alloy",
+   "verb": "Salvage",
+   "name": "Hull fragment",
+   "uses": [
+    1,
+    3
+   ],
+   "respawn": 45,
+   "where": [
+    {
+     "zone": "crater",
+     "n": 6
+    }
+   ]
+  }
+ ],
+ "ARMOUR": [
+  {
+   "name": "No armour",
+   "cost": 0,
+   "lvl": 1
+  },
+  {
+   "name": "Recruit Weave",
+   "cost": 0,
+   "lvl": 1
+  },
+  {
+   "name": "Salvage Plate",
+   "cost": 150,
+   "lvl": 3
+  },
+  {
+   "name": "Ceramite Shell",
+   "cost": 400,
+   "lvl": 6
+  },
+  {
+   "name": "Titan Lattice",
+   "cost": 900,
+   "lvl": 9
+  },
+  {
+   "name": "Carbide Mail",
+   "cost": 1600,
+   "lvl": 12
+  },
+  {
+   "name": "Graphene Weave",
+   "cost": 2600,
+   "lvl": 15
+  },
+  {
+   "name": "Aegis Plate",
+   "cost": 4000,
+   "lvl": 18
+  },
+  {
+   "name": "Concord Warplate",
+   "cost": 6000,
+   "lvl": 22
+  },
+  {
+   "name": "Carax Plate",
+   "cost": 9000,
+   "lvl": 26
+  }
+ ]
+}

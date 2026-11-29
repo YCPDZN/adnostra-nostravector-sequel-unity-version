@@ -1,0 +1,933 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AdNostra
+{
+    // Everything on screen, drawn at a 1080p reference size and scaled: the loading screen; the title, the roster of
+    // Ascendants, character creation, settings and the Codex; the HUD (frames, bars, hotbar, stamina, quest tracker,
+    // minimap, chat, nameplates, floating numbers); and the windows (dialogue, satchel / skills / crafting, map,
+    // character, controls, pause, death, build bar).
+    //
+    // The look: Bahnschrift (Segoe UI or Arial where it's missing), dark glass panels with rounded corners and a fine
+    // gold edge, Concord cyan for the city's tech. Every label goes through one reusable style.
+    public class Hud : MonoBehaviour
+    {
+        public static bool MouseOverUI;
+        static float hurtT;
+        public static void Hurt() { hurtT = 0.3f; }
+
+        Game G => Game.I;
+        float S, W, H;
+        readonly List<Rect> uiRects = new List<Rect>();
+
+        static readonly Color GOLD = new Color(0.91f, 0.77f, 0.42f), CYAN = new Color(0.24f, 0.9f, 1f), TEXT = new Color(0.93f, 0.91f, 0.87f), DIM = new Color(0.62f, 0.62f, 0.64f);
+        static readonly Color RED = new Color(0.86f, 0.2f, 0.27f), GREEN = new Color(0.32f, 0.86f, 0.5f), INK = new Color(0.03f, 0.04f, 0.055f, 0.84f);
+
+        Font font;
+        Texture2D panelT, softT, btnT, btnHoverT, btnDownT, goldT, goldHoverT, trackT, fillT, pillT, vignetteT, keyT, slotT, slotSelT;
+        GUIStyle txt, btn, btnGold, field, area;
+        bool ready;
+
+        string page = "main";
+        string newName = ""; int clsIndex, visorIndex;
+        int codexIndex; Vector2 codexScroll, craftScroll, rosterScroll;
+        string chatText = "";
+        float hpTrail = 1;
+        SaveData pendingDelete;
+        bool pauseSettings, codexInPause;
+
+        // ---------------------------------------------------------------- the look
+        void Setup()
+        {
+            if (ready) return;
+            ready = true;
+            font = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Segoe UI", "Segoe UI Symbol", "Arial" }, 16);
+            panelT = Round(32, 10, INK, new Color(GOLD.r, GOLD.g, GOLD.b, 0.28f), 1.2f);
+            softT = Round(32, 10, new Color(0.02f, 0.025f, 0.035f, 0.55f), new Color(1, 1, 1, 0.06f), 1);
+            btnT = Round(32, 8, new Color(0.07f, 0.08f, 0.1f, 0.92f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.4f), 1.2f);
+            btnHoverT = Round(32, 8, new Color(0.16f, 0.13f, 0.07f, 0.96f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.95f), 1.4f);
+            btnDownT = Round(32, 8, new Color(0.3f, 0.23f, 0.1f, 1), GOLD, 1.6f);
+            goldT = Round(32, 8, new Color(0.6f, 0.47f, 0.18f, 0.95f), new Color(1, 0.88f, 0.55f, 0.9f), 1.2f);
+            goldHoverT = Round(32, 8, new Color(0.75f, 0.6f, 0.25f, 1), new Color(1, 0.93f, 0.7f, 1), 1.4f);
+            trackT = Round(16, 4, new Color(0, 0, 0, 0.62f), new Color(1, 1, 1, 0.08f), 1);
+            fillT = Round(16, 4, Color.white, Color.white, 0);
+            pillT = Round(32, 15, new Color(0.03f, 0.04f, 0.055f, 0.78f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.5f), 1.2f);
+            keyT = Round(16, 4, new Color(0.9f, 0.82f, 0.6f, 1), new Color(1, 1, 1, 0.5f), 1);
+            slotT = Round(32, 6, new Color(0.08f, 0.09f, 0.11f, 0.9f), new Color(1, 1, 1, 0.08f), 1);
+            slotSelT = Round(32, 6, new Color(0.16f, 0.13f, 0.07f, 0.95f), GOLD, 1.5f);
+            vignetteT = new Texture2D(64, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) { float dx = (x + 0.5f) / 32 - 1, dy = (y + 0.5f) / 32 - 1; vignetteT.SetPixel(x, y, new Color(1, 0.08f, 0.2f, Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - 0.55f) / 0.6f))); }
+            vignetteT.Apply();
+            txt = new GUIStyle { font = font, richText = true, wordWrap = false, clipping = TextClipping.Overflow };
+            btn = new GUIStyle { font = font, fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, richText = true, border = new RectOffset(10, 10, 10, 10), padding = new RectOffset(10, 10, 4, 4) };
+            btn.normal.background = btnT; btn.hover.background = btnHoverT; btn.active.background = btnDownT;
+            btn.normal.textColor = GOLD; btn.hover.textColor = Color.white; btn.active.textColor = Color.white;
+            btnGold = new GUIStyle(btn);
+            btnGold.normal.background = goldT; btnGold.hover.background = goldHoverT; btnGold.active.background = btnDownT;
+            btnGold.normal.textColor = new Color(0.08f, 0.06f, 0.03f); btnGold.hover.textColor = new Color(0.08f, 0.06f, 0.03f);
+            field = new GUIStyle { font = font, fontSize = 20, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(12, 12, 4, 4), border = new RectOffset(8, 8, 8, 8) };
+            field.normal.background = btnT; field.focused.background = btnHoverT; field.normal.textColor = Color.white; field.focused.textColor = Color.white;
+            area = new GUIStyle { border = new RectOffset(10, 10, 10, 10) };
+        }
+
+        // a rounded rectangle, for 9-slicing
+        static Texture2D Round(int size, float r, Color fill, Color edge, float edgeW)
+        {
+            var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float cx = Mathf.Clamp(x + 0.5f, r, size - r), cy = Mathf.Clamp(y + 0.5f, r, size - r);
+                    float d = r - Mathf.Sqrt((x + 0.5f - cx) * (x + 0.5f - cx) + (y + 0.5f - cy) * (y + 0.5f - cy));
+                    float a = Mathf.Clamp01(d + 0.5f);
+                    var c = edgeW > 0 && d < edgeW ? Color.Lerp(edge, fill, Mathf.Clamp01(d - edgeW + 1)) : fill;
+                    c.a *= a; px[y * size + x] = c;
+                }
+            t.SetPixels(px); t.Apply();
+            return t;
+        }
+
+        // ---------------------------------------------------------------- drawing helpers
+        static readonly System.Text.RegularExpressions.Regex TAGS = new System.Text.RegularExpressions.Regex("<color=[^>]*>|</color>");
+
+        void Text(Rect r, string s, int size, Color c, TextAnchor a = TextAnchor.UpperLeft, bool bold = false, bool shadow = true, bool wrap = false)
+        {
+            txt.fontSize = size; txt.alignment = a; txt.wordWrap = wrap; txt.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            if (shadow)
+            {
+                txt.normal.textColor = new Color(0, 0, 0, c.a * 0.7f);
+                GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), s.IndexOf('<') < 0 ? s : TAGS.Replace(s, ""), txt);
+            }
+            txt.normal.textColor = c;
+            GUI.Label(r, s, txt);
+        }
+
+        float TextH(string s, int size, float w)
+        {
+            txt.fontSize = size; txt.wordWrap = true; txt.fontStyle = FontStyle.Normal;
+            return txt.CalcHeight(new GUIContent(s), w);
+        }
+
+        void Panel(Rect r, bool soft = false, bool block = true)
+        {
+            area.normal.background = soft ? softT : panelT;
+            GUI.Box(r, GUIContent.none, area);
+            if (block) uiRects.Add(r);
+        }
+
+        void Fill(Rect r, Color c) { var o = GUI.color; GUI.color = c; GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = o; }
+        void Tex(Rect r, Texture2D t, Color c) { var o = GUI.color; GUI.color = c; area.normal.background = t; GUI.Box(r, GUIContent.none, area); GUI.color = o; }
+
+        void Bar(Rect r, float k, Color c, string label = null, float trail = -1, int size = 14)
+        {
+            Tex(r, trackT, Color.white);
+            k = Mathf.Clamp01(k);
+            if (trail > k) Tex(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * trail), r.height), fillT, new Color(1, 0.9f, 0.85f, 0.55f));
+            if (k > 0.001f)
+            {
+                Tex(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * k), r.height), fillT, c);
+                Tex(new Rect(r.x, r.y, Mathf.Max(r.height, r.width * k), r.height * 0.45f), fillT, new Color(1, 1, 1, 0.16f));
+            }
+            if (label != null) Text(r, label, size, Color.white, TextAnchor.MiddleCenter, true);
+        }
+
+        bool Button(Rect r, string label, bool gold = false, bool enabled = true)
+        {
+            uiRects.Add(r);
+            var old = GUI.enabled; GUI.enabled = enabled;
+            bool b = GUI.Button(r, label, gold ? btnGold : btn);
+            GUI.enabled = old;
+            return b;
+        }
+
+        void Key(Rect r, string k)
+        {
+            Tex(r, keyT, Color.white);
+            Text(r, k, 13, new Color(0.08f, 0.06f, 0.03f), TextAnchor.MiddleCenter, true, false);
+        }
+
+        Vector2? ToGui(Vector3 world)
+        {
+            var sp = G.cam.WorldToScreenPoint(world);
+            if (sp.z <= 0.1f) return null;
+            return new Vector2(sp.x, Screen.height - sp.y) / S;
+        }
+
+        static string Armour(int pl) => Crafting.ARMOUR.Count > 0 ? Crafting.ARMOUR[Mathf.Clamp(pl, 0, Crafting.ARMOUR.Count - 1)].name : "";
+
+        // ---------------------------------------------------------------- frame
+        void Update()
+        {
+            Vector2 m = Input.mousePosition; m.y = Screen.height - m.y;
+            if (S > 0) m /= S;
+            MouseOverUI = false;
+            foreach (var r in uiRects) if (r.Contains(m)) { MouseOverUI = true; break; }
+            if (G != null && (G.paused || G.dialogueOpen || G.mode != Game.Mode.World || G.ui != null)) MouseOverUI = true;
+            hurtT -= Time.unscaledDeltaTime;
+        }
+
+        void OnGUI()
+        {
+            if (G == null) return;
+            Setup();
+            S = Screen.height / 1080f;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(S, S, 1));
+            if (Event.current.type == EventType.Layout) uiRects.Clear();
+            W = Screen.width / S; H = 1080;
+            switch (G.mode)
+            {
+                case Game.Mode.Loading: Loading(); break;
+                case Game.Mode.Menu: case Game.Mode.Create: Title(); break;
+                case Game.Mode.World: World(); break;
+            }
+            if (Quality.showFps) Text(new Rect(W - 330, H - 30, 320, 24), Mathf.RoundToInt(Quality.fps) + " FPS · " + Quality.NAMES[(int)Quality.tier], 15, Quality.fps >= 50 ? GREEN : Quality.fps >= 30 ? GOLD : RED, TextAnchor.MiddleRight);
+        }
+
+        // ---------------------------------------------------------------- loading
+        void Loading()
+        {
+            Fill(new Rect(0, 0, W, H), new Color(0.025f, 0.025f, 0.035f));
+            Text(new Rect(0, H * 0.36f, W, 100), "AD-NOSTRA", 92, GOLD, TextAnchor.MiddleCenter, true);
+            Text(new Rect(0, H * 0.36f + 96, W, 30), "ANNO DOMINI 2137  ·  AFTER THE CATHARSIS", 22, new Color(0.95f, 0.88f, 0.72f), TextAnchor.MiddleCenter);
+            Bar(new Rect(W / 2 - 260, H * 0.6f, 520, 8), G.loadProgress, GOLD);
+            Text(new Rect(0, H * 0.6f + 18, W, 30), "Loading " + G.loadWhat + "…", 17, DIM, TextAnchor.MiddleCenter);
+            if (Models.error != null) Text(new Rect(W / 2 - 400, H * 0.68f, 800, 60), "<color=#ff8a8a>" + Models.error + "</color>\nThe game will use stand-ins for missing models.", 15, TEXT, TextAnchor.UpperCenter, false, true, true);
+        }
+
+        // ---------------------------------------------------------------- the title screen
+        void Title()
+        {
+            if (G.mode == Game.Mode.Create) page = "create";
+            Fill(new Rect(0, 0, 700, H), new Color(0, 0, 0, 0.72f));
+            Fill(new Rect(700, 0, 220, H), new Color(0, 0, 0, 0.25f));
+            Text(new Rect(80, 120, 900, 110), "AD-NOSTRA", 104, GOLD, TextAnchor.UpperLeft, true);
+            Fill(new Rect(84, 238, 420, 2), new Color(GOLD.r, GOLD.g, GOLD.b, 0.6f));
+            Text(new Rect(84, 250, 900, 30), "ANNO DOMINI 2137  ·  AFTER THE CATHARSIS", 21, new Color(0.95f, 0.88f, 0.72f));
+            switch (page)
+            {
+                case "create": Create(); break;
+                case "ascendants": Ascendants(); break;
+                case "settings": Settings(new Rect(80, 320, 560, 640)); if (Button(new Rect(80, 980, 200, 52), "BACK")) page = "main"; break;
+                case "codex": Codex(); break;
+                default: MainMenu(); break;
+            }
+        }
+
+        void MainMenu()
+        {
+            float y = 340;
+            var cur = Roster.Current;
+            if (cur != null && !cur.resident)
+            {
+                var c = Data.Class(cur.cls);
+                if (Button(new Rect(80, y, 460, 72), "CONTINUE\n<size=14><color=#d8d0c0>" + cur.name + "  ·  Level " + cur.level + " " + c.name + "  ·  ◆" + cur.armour + "</color></size>", true)) G.PlayAscendant(cur);
+                y += 88;
+            }
+            if (Button(new Rect(80, y, 460, 56), "NEW ASCENDANT")) { page = "create"; newName = ""; }
+            y += 68;
+            if (Roster.All.Count > 0) { if (Button(new Rect(80, y, 460, 56), "ASCENDANTS  <size=14><color=#a8a8a8>(" + Roster.All.Count + ")</color></size>")) page = "ascendants"; y += 68; }
+            if (Button(new Rect(80, y, 460, 56), "CODEX")) page = "codex";
+            y += 68;
+            if (Button(new Rect(80, y, 460, 56), "SETTINGS")) page = "settings";
+            y += 68;
+            if (Button(new Rect(80, y, 460, 56), "QUIT")) Application.Quit();
+            var tips = Data.D.tips;
+            if (tips != null && tips.Length > 0)
+            {
+                string tip = tips[Mathf.FloorToInt(Time.time / 9) % tips.Length];
+                Panel(new Rect(80, H - 170, 560, 120), true, false);
+                Text(new Rect(100, H - 158, 520, 24), "TIP", 14, GOLD, TextAnchor.UpperLeft, true);
+                Text(new Rect(100, H - 134, 520, 90), tip, 16, TEXT, TextAnchor.UpperLeft, false, false, true);
+            }
+            Text(new Rect(W - 820, H - 44, 800, 24), "Unity edition  ·  " + Quality.NAMES[(int)Quality.tier] + " graphics  ·  " + Quality.Device, 13, new Color(1, 1, 1, 0.4f), TextAnchor.MiddleRight, false, false);
+        }
+
+        void Create()
+        {
+            var p = new Rect(W / 2 - 660, 300, 1320, 720);
+            Panel(p);
+            Text(new Rect(p.x + 40, p.y + 26, 900, 50), "NEW ASCENDANT", 40, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(p.x + 40, p.y + 80, 1200, 30), "Sworn to Croxian Mascar, Governor of Ad-Nostra. Your task: clear out the Remnants the war left behind.", 18, TEXT);
+            Text(new Rect(p.x + 40, p.y + 128, 200, 24), "NAME", 15, GOLD, TextAnchor.UpperLeft, true);
+            GUI.SetNextControlName("name");
+            newName = GUI.TextField(new Rect(p.x + 40, p.y + 154, 440, 46), newName, 18, field);
+            uiRects.Add(new Rect(p.x + 40, p.y + 154, 440, 46));
+            Text(new Rect(p.x + 520, p.y + 128, 200, 24), "VISOR", 15, GOLD, TextAnchor.UpperLeft, true);
+            var vis = Data.D.visors;
+            for (int i = 0; i < vis.Length; i++)
+            {
+                var r = new Rect(p.x + 520 + i * 58, p.y + 154, 46, 46);
+                if (visorIndex == i) Tex(new Rect(r.x - 3, r.y - 3, 52, 52), slotSelT, Color.white);
+                Tex(r, slotT, Color.white);
+                Tex(new Rect(r.x + 7, r.y + 7, 32, 32), fillT, Mats.Hex(vis[i]));
+                uiRects.Add(r);
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) visorIndex = i;
+            }
+            var classes = Data.D.classes;
+            float cw = (p.width - 80 - (classes.Length - 1) * 20) / classes.Length;
+            for (int i = 0; i < classes.Length; i++)
+            {
+                var c = classes[i]; var cc = Mats.Hex(c.color);
+                var r = new Rect(p.x + 40 + i * (cw + 20), p.y + 232, cw, 380);
+                bool sel = clsIndex == i;
+                Tex(r, sel ? slotSelT : slotT, Color.white);
+                Fill(new Rect(r.x + 12, r.y + 12, r.width - 24, 3), sel ? cc : new Color(1, 1, 1, 0.08f));
+                Text(new Rect(r.x + 24, r.y + 28, r.width - 48, 40), c.icon + "  " + c.name, 30, cc, TextAnchor.UpperLeft, true);
+                Text(new Rect(r.x + 24, r.y + 72, r.width - 48, 24), c.role, 15, DIM);
+                Text(new Rect(r.x + 24, r.y + 104, r.width - 48, 120), c.desc, 16, TEXT, TextAnchor.UpperLeft, false, false, true);
+                string ab = "";
+                foreach (var a in c.abil) ab += "<color=#e8c46a>" + a.icon + " " + a.name + "</color>  " + a.desc + "\n";
+                Text(new Rect(r.x + 24, r.y + 228, r.width - 48, 140), "Health " + c.hp + "  ·  Energy " + c.en + "\n" + ab, 15, TEXT, TextAnchor.UpperLeft, false, false, true);
+                uiRects.Add(r);
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) clsIndex = i;
+            }
+            if (Button(new Rect(p.xMax - 480, p.yMax - 84, 440, 60), "ENTER AD-NOSTRA", true)) { G.NewAscendant(newName, classes[clsIndex].id, vis[visorIndex]); page = "main"; }
+            if (Button(new Rect(p.xMax - 660, p.yMax - 84, 160, 60), "BACK")) { page = "main"; G.mode = Game.Mode.Menu; }
+        }
+
+        void Ascendants()
+        {
+            var p = new Rect(80, 320, 820, 680);
+            Panel(p);
+            Text(new Rect(p.x + 30, p.y + 22, 700, 40), "YOUR ASCENDANTS", 30, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(p.x + 30, p.y + 62, 760, 40), "Play any of them, or make one a Resident: they live in the city as an ally, and will fight at your side if you ask.", 15, DIM, TextAnchor.UpperLeft, false, false, true);
+            var list = Roster.All;
+            var view = new Rect(p.x + 20, p.y + 110, p.width - 40, p.height - 200);
+            uiRects.Add(view);
+            rosterScroll = GUI.BeginScrollView(view, rosterScroll, new Rect(0, 0, view.width - 20, list.Count * 92));
+            for (int i = 0; i < list.Count; i++)
+            {
+                var s = list[i]; var c = Data.Class(s.cls);
+                var r = new Rect(0, i * 92, view.width - 24, 82);
+                Tex(r, slotT, Color.white);
+                Tex(new Rect(r.x + 14, r.y + 20, 42, 42), fillT, Mats.Hex(s.visor));
+                Text(new Rect(r.x + 70, r.y + 12, 400, 30), "<b>" + s.name + "</b>  <color=#a8a8a8>Lv " + s.level + " " + c.name + "  ·  ◆" + s.armour + "</color>", 20, TEXT);
+                Text(new Rect(r.x + 70, r.y + 44, 420, 24), s.resident ? "<color=#4dff9a>Resident of Ad-Nostra since " + s.residentSince + "</color>" : "Kills " + s.kills + "  ·  Played " + Mathf.FloorToInt(s.played / 3600) + "h " + Mathf.FloorToInt(s.played % 3600 / 60) + "m", 14, DIM);
+                if (GUI.Button(new Rect(r.xMax - 330, r.y + 18, 100, 46), "PLAY", btnGold)) { G.PlayAscendant(s); page = "main"; }
+                if (GUI.Button(new Rect(r.xMax - 222, r.y + 18, 110, 46), s.resident ? "RECALL" : "RESIDENT", btn)) { if (s.resident) G.Recall(s); else G.MakeResident(s); }
+                if (GUI.Button(new Rect(r.xMax - 104, r.y + 18, 92, 46), "DELETE", btn)) pendingDelete = s;
+            }
+            GUI.EndScrollView();
+            if (pendingDelete != null)
+            {
+                var d = new Rect(p.x + 120, p.y + 220, p.width - 240, 200);
+                Panel(d);
+                Text(new Rect(d.x + 24, d.y + 24, d.width - 48, 80), "Delete " + pendingDelete.name + " for good? Their satchel, skills and Homestead go with them.", 19, TEXT, TextAnchor.UpperLeft, false, false, true);
+                if (Button(new Rect(d.x + 24, d.yMax - 74, 200, 52), "DELETE", true)) { G.DeleteAscendant(pendingDelete); pendingDelete = null; }
+                if (Button(new Rect(d.xMax - 224, d.yMax - 74, 200, 52), "KEEP")) pendingDelete = null;
+            }
+            if (Button(new Rect(p.x + 30, p.yMax - 76, 180, 52), "BACK")) page = "main";
+            if (Button(new Rect(p.xMax - 330, p.yMax - 76, 300, 52), "NEW ASCENDANT")) { page = "create"; newName = ""; }
+        }
+
+        // ---------------------------------------------------------------- settings (title screen and pause)
+        void Settings(Rect p)
+        {
+            Panel(p);
+            Text(new Rect(p.x + 30, p.y + 22, 500, 40), "SETTINGS", 30, GOLD, TextAnchor.UpperLeft, true);
+            float y = p.y + 84;
+            Text(new Rect(p.x + 30, y, 300, 24), "GRAPHICS", 15, GOLD, TextAnchor.UpperLeft, true);
+            y += 30;
+            string[] opts = { "Auto", "Low", "Medium", "High", "Ultra" };
+            float bw = (p.width - 60 - 4 * 8) / 5;
+            for (int i = 0; i < 5; i++)
+            {
+                bool on = Quality.choice == i - 1;
+                if (Button(new Rect(p.x + 30 + i * (bw + 8), y, bw, 46), opts[i], on))
+                {
+                    Quality.choice = i - 1; Quality.tier = i == 0 ? Quality.Detect() : (Quality.Tier)(i - 1);
+                    Quality.Apply(G.cam); Quality.Save();
+                }
+            }
+            y += 56;
+            Text(new Rect(p.x + 30, y, p.width - 60, 40), "In force: <color=#e8c46a>" + Quality.NAMES[(int)Quality.tier] + "</color>" + (Quality.choice < 0 ? " (picked for your " + SystemInfo.graphicsDeviceName + ")" : "") + ". Grass and crowds change on the next start.", 14, DIM, TextAnchor.UpperLeft, false, false, true);
+            y += 50;
+            y = Toggle(p, y, "Bloom", ref Quality.bloom);
+            y = Toggle(p, y, "Show frame rate", ref Quality.showFps);
+            y = Toggle(p, y, "Invert mouse Y", ref Quality.invertY);
+            y = Slider(p, y, "Music", ref Quality.music, 0, 1, v => Mathf.RoundToInt(v * 100) + "%");
+            y = Slider(p, y, "Mouse sensitivity", ref Quality.sensitivity, 0.3f, 2.5f, v => v.ToString("0.0") + "×");
+            Slider(p, y, "Field of view", ref Quality.fov, 50, 85, v => Mathf.RoundToInt(v) + "°");
+            if (G.sound != null) G.sound.volume = Quality.music;
+        }
+
+        float Toggle(Rect p, float y, string label, ref bool v)
+        {
+            Text(new Rect(p.x + 30, y + 8, 300, 26), label, 18, TEXT);
+            if (Button(new Rect(p.xMax - 150, y, 120, 40), v ? "ON" : "OFF", v)) { v = !v; Quality.Apply(G.cam); Quality.Save(); }
+            return y + 50;
+        }
+
+        float Slider(Rect p, float y, string label, ref float v, float a, float b, System.Func<float, string> fmt)
+        {
+            Text(new Rect(p.x + 30, y + 6, 220, 26), label, 18, TEXT);
+            Text(new Rect(p.xMax - 110, y + 6, 80, 26), fmt(v), 16, GOLD, TextAnchor.UpperRight);
+            var r = new Rect(p.x + 250, y + 10, p.width - 380, 20);
+            uiRects.Add(r);
+            Bar(new Rect(r.x, r.y + 5, r.width, 10), (v - a) / (b - a), GOLD);
+            float nv = GUI.HorizontalSlider(r, v, a, b, GUIStyle.none, GUIStyle.none);
+            if (Mathf.Abs(nv - v) > 1e-4f) { v = nv; Quality.Save(); }
+            float k = (v - a) / (b - a);
+            Tex(new Rect(r.x + r.width * k - 8, r.y + 2, 16, 16), fillT, Color.white);
+            return y + 46;
+        }
+
+        // ---------------------------------------------------------------- the world
+        void World()
+        {
+            var P = G.player; if (P == null) return;
+            if (hurtT > 0) { var o = GUI.color; GUI.color = new Color(1, 1, 1, hurtT / 0.3f); GUI.DrawTexture(new Rect(0, 0, W, H), vignetteT); GUI.color = o; }
+            Nameplates();
+            Floaters();
+            PlayerFrame(P);
+            PartyFrames();
+            TargetFrame(P);
+            BossBars();
+            Minimap(P);
+            QuestTracker();
+            if (G.home != null && G.home.building) BuildBar(); else Hotbar(P);
+            CastBar();
+            ChatLog();
+            ChatInput();
+            Hints();
+            if (G.prompt != null && !G.dialogueOpen && G.ui == null) Prompt(G.prompt);
+            if (G.centerMsgT > 0) Text(new Rect(0, H * 0.3f, W, 40), G.centerMsg, 24, new Color(1, 0.55f, 0.5f, Mathf.Clamp01(G.centerMsgT * 2)), TextAnchor.MiddleCenter, true);
+            Banner();
+            if (P.lockOn != null && P.lockOn.alive)
+            {
+                var sp = ToGui(P.lockOn.pos + Vector3.up * (P.lockOn.type == "drone" ? 2.6f : P.lockOn.height * 0.6f));
+                if (sp.HasValue) { Tex(new Rect(sp.Value.x - 9, sp.Value.y - 9, 18, 18), fillT, Color.white); Tex(new Rect(sp.Value.x - 5, sp.Value.y - 5, 10, 10), fillT, RED); }
+            }
+            if (G.ui == "satchel") Satchel();
+            if (G.ui == "map") Map(P);
+            if (G.dialogueOpen) Dialogue();
+            if (G.sheetOpen) Sheet(P);
+            if (G.helpOpen) Help();
+            if (P.dead) Death();
+            if (G.paused) Pause();
+        }
+
+        void PlayerFrame(Player P)
+        {
+            var r = new Rect(24, 24, 440, 128);
+            Panel(r);
+            var c = P.cls; var cc = P.ClassColour;
+            Tex(new Rect(r.x + 14, r.y + 14, 52, 52), slotT, Color.white);
+            Text(new Rect(r.x + 14, r.y + 14, 52, 52), c.icon, 30, cc, TextAnchor.MiddleCenter, true);
+            Text(new Rect(r.x + 78, r.y + 12, 280, 26), "<b>" + G.save.name + "</b>", 20, TEXT);
+            Text(new Rect(r.x + 78, r.y + 38, 280, 22), "Level " + G.save.level + " " + c.name, 14, DIM);
+            Text(new Rect(r.xMax - 92, r.y + 14, 78, 30), "◆" + G.PlayerPL, 24, GOLD, TextAnchor.UpperRight, true);
+            Text(new Rect(r.xMax - 180, r.y + 44, 166, 20), Armour(G.PlayerPL), 13, DIM, TextAnchor.UpperRight);
+            float k = P.hp / P.MaxHp; hpTrail = Mathf.Max(k, Mathf.MoveTowards(hpTrail, k, Time.deltaTime * 0.35f));
+            Bar(new Rect(r.x + 14, r.y + 74, r.width - 28, 20), k, RED, Mathf.CeilToInt(Mathf.Max(0, P.hp)) + " / " + P.MaxHp, hpTrail);
+            if (P.shield > 0) Tex(new Rect(r.x + 14, r.y + 72, (r.width - 28) * Mathf.Clamp01(P.shield / P.MaxHp), 4), fillT, new Color(0.6f, 0.85f, 1f));
+            Bar(new Rect(r.x + 14, r.y + 98, r.width - 28, 8), P.en / P.MaxEn, cc);
+            Bar(new Rect(r.x + 14, r.y + 112, r.width - 28, 4), G.save.xp / (float)Data.XpNext(G.save.level), new Color(0.7f, 0.55f, 1f));
+            string extra = "<color=#9fdcff>⚗ " + G.save.flasks + "/" + G.save.flaskMax + "</color>    <color=#e8c46a>⬡ " + G.save.credits.ToString("N0") + "</color>" + (G.save.aleT > 0 ? "    <color=#ffb347>Ale " + Mathf.FloorToInt(G.save.aleT / 60) + ":" + Mathf.FloorToInt(G.save.aleT % 60).ToString("00") + "</color>" : "");
+            Text(new Rect(r.x + 8, r.yMax + 4, 440, 22), extra, 15, TEXT);
+        }
+
+        void PartyFrames()
+        {
+            float y = 182;
+            foreach (var b in G.Party())
+            {
+                var r = new Rect(24, y, 300, 50);
+                Panel(r, true);
+                Text(new Rect(r.x + 12, r.y + 5, 280, 22), "<b>" + b.name + "</b> <color=#a8a8a8>" + b.level + "</color>" + (b.alive ? "" : "  <color=#ff8a8a>FALLEN</color>"), 15, TEXT);
+                Bar(new Rect(r.x + 12, r.y + 30, 276, 10), b.alive ? b.hp / b.maxHp : 0, GREEN);
+                y += 58;
+            }
+        }
+
+        void TargetFrame(Player P)
+        {
+            var t = P.target != null && P.target.alive ? P.target : P.lockOn;
+            if (t == null || !t.alive || t.isBoss || t.dragon) return;
+            var r = new Rect(W / 2 - 230, 24, 460, 64);
+            Panel(r);
+            int gap = t.pl - G.PlayerPL; var pc = gap >= 2 ? RED : gap == 1 ? new Color(1, 0.6f, 0.24f) : gap == 0 ? new Color(1, 0.85f, 0.29f) : GREEN;
+            Text(new Rect(r.x + 14, r.y + 8, 300, 22), "<b>" + t.name + "</b>  <color=#a8a8a8>" + t.level + "</color>", 17, new Color(1, 0.62f, 0.62f));
+            Text(new Rect(r.xMax - 140, r.y + 8, 126, 22), (P.lockOn == t ? "<color=#e8c46a>◎ </color>" : "") + "◆" + t.pl + (gap >= 2 ? " ☠" : ""), 17, pc, TextAnchor.UpperRight, true);
+            Bar(new Rect(r.x + 14, r.y + 36, r.width - 28, 16), t.hp / t.maxHp, RED, Mathf.CeilToInt(t.hp) + " / " + t.maxHp, -1, 12);
+        }
+
+        void BossBars()
+        {
+            float y = 112;
+            if (G.bossActive && G.boss != null && G.boss.alive)
+            {
+                var r = new Rect(W / 2 - 420, y, 840, 16);
+                Text(new Rect(r.x, r.y - 28, r.width, 26), "REMNANT OF THE CATHARSIS  ·  ◆" + G.boss.pl, 20, new Color(1, 0.45f, 0.5f), TextAnchor.MiddleCenter, true);
+                Bar(r, G.boss.hp / G.boss.maxHp, RED);
+                y += 64;
+            }
+            if (G.activeDragon != null && G.activeDragon.alive)
+            {
+                var d = G.activeDragon; var r = new Rect(W / 2 - 420, y, 840, 18);
+                Text(new Rect(r.x, r.y - 28, r.width, 26), d.lair.name.ToUpperInvariant() + "  ·  " + d.lair.title.ToUpperInvariant() + "  ·  ◆" + d.pl, 20, d.lair.glow, TextAnchor.MiddleCenter, true);
+                Bar(r, d.hp / d.maxHp, d.lair.glow * 0.9f);
+            }
+        }
+
+        void Nameplates()
+        {
+            var P = G.player;
+            foreach (var n in G.npcs)
+            {
+                if (!n.alive || (n.pos - P.pos).sqrMagnitude > 28 * 28) continue;
+                var sp = ToGui(n.pos + Vector3.up * 2.3f); if (!sp.HasValue) continue;
+                var col = n.legend ? GOLD : n.party ? GREEN : n.resSave != null ? CYAN : new Color(0.85f, 0.9f, 1f);
+                Text(new Rect(sp.Value.x - 140, sp.Value.y - 36, 280, 20), (n.legend || n.resSave != null ? "◆" + n.pl + " " : "") + n.name + (n.legend ? "" : " " + n.level), 15, col, TextAnchor.MiddleCenter, true);
+                string sub = n.legend || n.resSave != null ? n.title : n.guild.Length > 0 ? "‹" + n.guild + "›" : "";
+                if (!string.IsNullOrEmpty(sub)) Text(new Rect(sp.Value.x - 140, sp.Value.y - 18, 280, 16), sub, 12, new Color(col.r, col.g, col.b, 0.7f), TextAnchor.MiddleCenter);
+                if (n.party || n.hp < n.maxHp) Bar(new Rect(sp.Value.x - 40, sp.Value.y, 80, 6), n.hp / n.maxHp, GREEN);
+            }
+            foreach (var e in G.enemies)
+            {
+                if (!e.alive || e.isBoss || e.dragon) continue;
+                if (!(e.chasing || e.tagged || e == P.target)) continue;
+                if ((e.pos - P.pos).sqrMagnitude > 45 * 45) continue;
+                float top = e.type == "drone" ? 3.6f : e.height * e.group.transform.localScale.y + 0.4f;
+                var sp = ToGui(e.pos + Vector3.up * top); if (!sp.HasValue) continue;
+                int gap = e.pl - G.PlayerPL; var pc = gap >= 2 ? RED : gap == 1 ? new Color(1, 0.6f, 0.24f) : new Color(1, 0.8f, 0.8f);
+                Text(new Rect(sp.Value.x - 130, sp.Value.y - 22, 260, 18), "◆" + e.pl + "  " + e.name + " " + e.level, 13, pc, TextAnchor.MiddleCenter, true);
+                Bar(new Rect(sp.Value.x - 55, sp.Value.y - 2, 110, 7), e.hp / e.maxHp, RED);
+            }
+        }
+
+        void Floaters()
+        {
+            foreach (var f in G.fx.floaters)
+            {
+                var sp = ToGui(f.p); if (!sp.HasValue) continue;
+                float a = 1 - Mathf.Clamp01((f.t - f.life * 0.6f) / (f.life * 0.4f)), grow = f.big ? 1 + Mathf.Clamp01(0.15f - f.t) * 3 : 1;
+                Text(new Rect(sp.Value.x - 160, sp.Value.y - 24, 320, 48), f.text, Mathf.RoundToInt((f.big ? 32 : 22) * grow), new Color(f.col.r, f.col.g, f.col.b, a), TextAnchor.MiddleCenter, true);
+            }
+        }
+
+        void Hotbar(Player P)
+        {
+            int n = P.cls.abil.Length + 1;
+            float w = 78, gap = 10, total = n * (w + gap) - gap, x0 = W / 2 - total / 2, y = H - 112;
+            // stamina, the souls way: a gold bar over the hotbar
+            Bar(new Rect(W / 2 - 220, y - 26, 440, 10), P.st / P.MaxSt, P.st < 15 ? RED : GOLD);
+            for (int i = 0; i < n; i++)
+            {
+                var r = new Rect(x0 + i * (w + gap), y, w, w);
+                Tex(r, slotT, Color.white); uiRects.Add(r);
+                if (i < P.cls.abil.Length)
+                {
+                    var a = P.cls.abil[i]; P.cds.TryGetValue(a.id, out float cd);
+                    bool ok = P.en >= a.cost && cd <= 0;
+                    Text(new Rect(r.x, r.y + 6, w, 44), a.icon, 34, ok ? P.ClassColour : DIM, TextAnchor.MiddleCenter, true);
+                    Text(new Rect(r.x + 2, r.y + 50, w - 4, 22), a.name, 11, TEXT, TextAnchor.MiddleCenter, false, true, true);
+                    if (cd > 0 && a.cd > 0)
+                    {
+                        float k = Mathf.Clamp01(cd / a.cd);
+                        Tex(new Rect(r.x, r.y + r.height * (1 - k), w, r.height * k), fillT, new Color(0, 0, 0, 0.62f));
+                        Text(r, Mathf.CeilToInt(cd).ToString(), 26, Color.white, TextAnchor.MiddleCenter, true);
+                    }
+                }
+                else
+                {
+                    Text(new Rect(r.x, r.y + 6, w, 44), "⚗", 32, G.save.flasks > 0 ? new Color(0.45f, 1, 0.62f) : DIM, TextAnchor.MiddleCenter, true);
+                    Text(new Rect(r.x, r.y + 50, w, 22), "Flask ×" + G.save.flasks, 12, TEXT, TextAnchor.MiddleCenter);
+                }
+                Key(new Rect(r.x + 4, r.y + 4, 18, 18), (i + 1).ToString());
+            }
+        }
+
+        void BuildBar()
+        {
+            var ids = Crafting.BLOCK_IDS; float w = 70, gap = 8, total = ids.Count * (w + gap) - gap, x0 = W / 2 - total / 2, y = H - 106;
+            Text(new Rect(0, y - 34, W, 26), G.home.remove ? "<color=#ff6a7a>REMOVING</color>  ·  R to place instead  ·  H to stop" : "BUILDING  ·  click to place, right click to take back  ·  R to remove  ·  H to stop", 16, CYAN, TextAnchor.MiddleCenter, true);
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var it = Crafting.ITEMS[ids[i]]; int cnt = Crafting.Count(G.save, ids[i]);
+                var r = new Rect(x0 + i * (w + gap), y, w, w);
+                Tex(r, G.home.sel == i + 1 && !G.home.remove ? slotSelT : slotT, Color.white); uiRects.Add(r);
+                Tex(new Rect(r.x + 17, r.y + 12, 36, 36), fillT, cnt > 0 ? it.col : it.col * 0.4f);
+                Text(new Rect(r.x, r.y + 50, w - 6, 18), cnt.ToString(), 13, cnt > 0 ? TEXT : DIM, TextAnchor.MiddleRight, true);
+                Key(new Rect(r.x + 4, r.y + 4, 18, 18), (i + 1).ToString());
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { G.home.sel = i + 1; G.home.remove = false; }
+            }
+        }
+
+        void CastBar()
+        {
+            var g = G.gather; if (g == null) return;
+            var r = new Rect(W / 2 - 180, H - 210, 360, 18);
+            Text(new Rect(r.x, r.y - 24, r.width, 22), g.n.N.verb + " " + g.n.N.name, 15, TEXT, TextAnchor.MiddleCenter, true);
+            var sk = Crafting.SkillDef(g.n.N.skill);
+            Bar(r, g.t / g.period, sk != null ? sk.col : GOLD);
+        }
+
+        void Minimap(Player P)
+        {
+            const float SIZE = 240, SPAN = 420;   // metres across
+            var r = new Rect(W - 24 - SIZE, 24, SIZE, SIZE);
+            Panel(r);
+            var inner = new Rect(r.x + 6, r.y + 6, SIZE - 12, SIZE - 12);
+            if (G.places != null && G.places.mapTex)
+            {
+                var uv = Places.MapUV(P.pos); float w = SPAN / (Places.MAP_HALF * 2);
+                GUI.DrawTextureWithTexCoords(inner, G.places.mapTex, new Rect(uv.x - w / 2, uv.y - w / 2, w, w));
+            }
+            else Fill(inner, new Color(0.2f, 0.18f, 0.12f));
+            Vector2 c = inner.center;
+            void Dot(Vector3 wp, Color col, float s, bool clamp)
+            {
+                var p = c + new Vector2(wp.x - P.pos.x, -(wp.z - P.pos.z)) / SPAN * inner.width;
+                if (!inner.Contains(p)) { if (!clamp) return; p.x = Mathf.Clamp(p.x, inner.x + 4, inner.xMax - 4); p.y = Mathf.Clamp(p.y, inner.y + 4, inner.yMax - 4); }
+                Tex(new Rect(p.x - s / 2, p.y - s / 2, s, s), fillT, col);
+            }
+            foreach (var e in G.enemies) if (e.alive && (e.pos - P.pos).sqrMagnitude < SPAN * SPAN) Dot(e.pos, e.dragon || e.isBoss ? new Color(1, 0.3f, 0.2f) : RED, e.dragon || e.isBoss ? 9 : 5, false);
+            foreach (var n in G.npcs) if (n.alive) Dot(n.pos, n.party ? GREEN : n.legend ? GOLD : new Color(0.85f, 0.9f, 1, 0.85f), n.legend || n.party ? 6 : 4, false);
+            foreach (var b in G.world.beacons) Dot(b.pos, CYAN, 8, false);
+            if (G.places != null) foreach (var t in G.places.trams) if (G.save.trams.Contains(t.id)) Dot(t.pos, new Color(0.5f, 0.8f, 1f), 6, false);
+            Dot(G.world.daisPos, GOLD, 10, true);
+            var tgt = QuestTarget(); if (tgt.HasValue) Dot(tgt.Value, new Color(1, 0.85f, 0.3f), 10, true);
+            // you: an arrow along your facing
+            var o = GUI.matrix;
+            GUIUtility.RotateAroundPivot(P.yaw * Mathf.Rad2Deg, c * S);
+            Tex(new Rect(c.x - 4, c.y - 10, 8, 16), fillT, Color.white);
+            Tex(new Rect(c.x - 8, c.y + 2, 16, 5), fillT, Color.white);
+            GUI.matrix = o;
+            Text(new Rect(r.x, r.y + 8, r.width, 20), "N", 15, GOLD, TextAnchor.UpperCenter, true);
+            var z = G.zone;
+            Color zc = z != null && z.pl > 0 ? (z.pl - G.PlayerPL >= 2 ? RED : z.pl > G.PlayerPL ? new Color(1, 0.6f, 0.24f) : GOLD) : TEXT;
+            Text(new Rect(r.x - 160, r.yMax + 6, r.width + 160, 22), z != null ? z.name : "THE SAVANNAH", 16, zc, TextAnchor.UpperRight, true);
+            Text(new Rect(r.x - 160, r.yMax + 28, r.width + 160, 20), z != null && z.pl > 0 ? "◆ POWER LEVEL " + z.pl : z != null && z.safe ? "SANCTUARY" : "", 13, DIM, TextAnchor.UpperRight);
+        }
+
+        // where the current quest is: the Governor if it's to be handed in, else its district
+        Vector3? QuestTarget()
+        {
+            var q = G.Quest; if (q == null) return null;
+            if (G.save.questState != "active") return G.world.daisPos;
+            switch (q.type) { case "hollowed": return AdNostra.World.RESV; case "drone": return AdNostra.World.TENE; case "shard": case "boss": return AdNostra.World.CRATER; }
+            return null;
+        }
+
+        void QuestTracker()
+        {
+            var q = G.Quest; if (q == null) return;
+            string body = G.save.questState == "offer" ? "Speak to the Governor on his dais to begin." :
+                          G.save.questState == "ready" ? "<color=#4dff9a>Return to Croxian Mascar.</color>" :
+                          q.obj + "  <b>" + G.save.questProgress + " / " + q.count + "</b>\n<color=#a8a8a8>" + q.zone + "</color>";
+            float h = 48 + TextH(body, 15, 332);
+            var r = new Rect(W - 384, 330, 360, h);
+            Panel(r);
+            Text(new Rect(r.x + 14, r.y + 10, 332, 24), q.title.ToUpperInvariant(), 16, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(r.x + 14, r.y + 36, 332, h - 40), body, 15, TEXT, TextAnchor.UpperLeft, false, false, true);
+        }
+
+        void ChatLog()
+        {
+            float x = 24, y = H - 70; int shown = 0;
+            if (G.chatOpen) Panel(new Rect(16, H - 330, 600, 320), true, false);
+            for (int i = G.chat.Count - 1; i >= 0 && shown < 10; i--)
+            {
+                var l = G.chat[i]; float age = G.time - l.t;
+                if (age > 30 && !G.chatOpen) break;
+                float a = G.chatOpen ? 1 : Mathf.Clamp01((30 - age) / 4);
+                Text(new Rect(x, y - 24 * (shown + 1), 580, 24), l.text, 15, new Color(l.col.r, l.col.g, l.col.b, a));
+                shown++;
+            }
+        }
+
+        // Enter to talk; Enter again to send, Esc to cancel
+        void ChatInput()
+        {
+            var e = Event.current;
+            bool ret = e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
+            if (!G.chatOpen)
+            {
+                if (ret && !G.dialogueOpen && !G.paused && G.ui == null) { G.chatOpen = true; chatText = ""; e.Use(); }
+                return;
+            }
+            if (ret) { G.chatOpen = false; G.SendChat(chatText); chatText = ""; e.Use(); return; }
+            if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { G.chatOpen = false; chatText = ""; e.Use(); return; }
+            var r = new Rect(24, H - 54, 580, 38);
+            uiRects.Add(r);
+            GUI.SetNextControlName("chat");
+            chatText = GUI.TextField(r, chatText, 200, field);
+            GUI.FocusControl("chat");
+        }
+
+        static readonly string[] HINT_KEYS = { "F1", "M", "I", "C" }, HINT_WHAT = { "Controls", "Map", "Satchel", "Character" };
+        void Hints()
+        {
+            if (G.chatOpen) return;
+            float x = W - 24, y = H - 64;
+            for (int i = 0; i < HINT_KEYS.Length; i++)
+            {
+                float w = 14 + 9 * HINT_KEYS[i].Length;
+                Key(new Rect(x - w, y + 2, w, 20), HINT_KEYS[i]);
+                Text(new Rect(x - w - 108, y, 100, 24), HINT_WHAT[i], 14, DIM, TextAnchor.MiddleRight);
+                x -= w + 124;
+            }
+        }
+
+        void Prompt(string p)
+        {
+            txt.fontSize = 19; txt.wordWrap = false; float w = txt.CalcSize(new GUIContent(p)).x + 90;
+            var r = new Rect(W / 2 - w / 2, H * 0.7f, w, 46);
+            Tex(r, pillT, Color.white);
+            Key(new Rect(r.x + 16, r.y + 12, 24, 22), "E");
+            Text(new Rect(r.x + 52, r.y, w - 60, 46), p, 19, TEXT, TextAnchor.MiddleLeft);
+        }
+
+        void Banner()
+        {
+            if (G.bannerT <= 0 || G.banner == null) return;
+            float a = Mathf.Clamp01(G.bannerT * 2) * Mathf.Clamp01((2.8f - G.bannerT) * 4), y = H * 0.17f;
+            Text(new Rect(0, y, W, 26), G.banner[0], 17, new Color(1, 1, 1, 0.8f * a), TextAnchor.MiddleCenter, true);
+            Fill(new Rect(W / 2 - 260, y + 30, 520, 1), new Color(GOLD.r, GOLD.g, GOLD.b, 0.5f * a));
+            Text(new Rect(0, y + 34, W, 60), G.banner[1], 50, new Color(GOLD.r, GOLD.g, GOLD.b, a), TextAnchor.MiddleCenter, true);
+            Fill(new Rect(W / 2 - 260, y + 98, 520, 1), new Color(GOLD.r, GOLD.g, GOLD.b, 0.5f * a));
+            Text(new Rect(0, y + 104, W, 26), G.banner[2], 16, new Color(1, 0.92f, 0.8f, 0.8f * a), TextAnchor.MiddleCenter);
+        }
+
+        // ---------------------------------------------------------------- windows
+        void Dialogue()
+        {
+            int n = G.dialogueButtons.Count, cols = 3, rows = (n + cols - 1) / cols;
+            float bw = 296, bh = 50, gap = 12;
+            float textH = Mathf.Clamp(TextH(G.dialogueText ?? "", 19, 900), 60, 460);
+            float h = 110 + textH + 30 + rows * (bh + gap);
+            var r = new Rect(W / 2 - 480, Mathf.Max(60, H / 2 - h / 2), 960, h);
+            Panel(r);
+            Text(new Rect(r.x + 30, r.y + 22, 900, 30), G.dialogueTitle, 20, GOLD, TextAnchor.UpperLeft, true);
+            if (!string.IsNullOrEmpty(G.dialogueSub)) Text(new Rect(r.x + 30, r.y + 52, 900, 22), G.dialogueSub, 14, DIM);
+            Fill(new Rect(r.x + 30, r.y + 82, 900, 1), new Color(GOLD.r, GOLD.g, GOLD.b, 0.25f));
+            Text(new Rect(r.x + 30, r.y + 96, 900, textH), G.dialogueText ?? "", 19, TEXT, TextAnchor.UpperLeft, false, false, true);
+            float top = r.yMax - 24 - rows * (bh + gap) + gap;
+            for (int i = 0; i < n; i++)
+            {
+                var (lbl, act) = G.dialogueButtons[i];
+                int row = i / cols, col = i % cols;
+                bool primary = lbl.StartsWith("ACCEPT") || lbl.StartsWith("COMPLETE") || lbl.StartsWith("FIGHT") || lbl.StartsWith("LANTERN");
+                if (Button(new Rect(r.x + 30 + col * (bw + gap), top + row * (bh + gap), bw, bh), lbl, primary)) { act(); break; }
+            }
+        }
+
+        static readonly string[] SAT_TABS = { "SATCHEL", "SKILLS", "CRAFTING" }, CRAFT_SKILLS = { "crafting", "construction" };
+        void Satchel()
+        {
+            var D = G.save; var r = new Rect(W / 2 - 430, H / 2 - 380, 860, 760);
+            Panel(r);
+            for (int i = 0; i < 3; i++) if (Button(new Rect(r.x + 24 + i * 180, r.y + 20, 170, 46), SAT_TABS[i], G.satTab == i)) { G.satTab = i; G.satSel = -1; }
+            if (Button(new Rect(r.xMax - 70, r.y + 20, 46, 46), "✕")) G.ui = null;
+            var body = new Rect(r.x + 24, r.y + 86, r.width - 48, r.height - 110);
+            if (G.satTab == 0)
+            {
+                for (int i = 0; i < Crafting.INV_SLOTS; i++)
+                {
+                    int cx = i % 7, cy = i / 7;
+                    var s = new Rect(body.x + cx * 116, body.y + cy * 108, 104, 98);
+                    Tex(s, G.satSel == i ? slotSelT : slotT, Color.white);
+                    if (i < D.inv.Count && Crafting.ITEMS.TryGetValue(D.inv[i].id, out var it))
+                    {
+                        Text(new Rect(s.x, s.y + 6, s.width, 56), it.icon, 38, it.col, TextAnchor.MiddleCenter, true);
+                        Text(new Rect(s.x + 6, s.y + 62, s.width - 12, 30), it.name, 12, TEXT, TextAnchor.UpperCenter, false, true, true);
+                        if (D.inv[i].n > 1) Text(new Rect(s.x, s.y + 4, s.width - 8, 20), D.inv[i].n.ToString(), 15, GOLD, TextAnchor.UpperRight, true);
+                        if (GUI.Button(s, GUIContent.none, GUIStyle.none)) G.satSel = G.satSel == i ? -1 : i;
+                    }
+                }
+                var sel = G.satSel >= 0 && G.satSel < D.inv.Count ? D.inv[G.satSel] : null;
+                var info = new Rect(body.x, body.y + 446, body.width, 120);
+                Panel(info, true, false);
+                if (sel != null && Crafting.ITEMS.TryGetValue(sel.id, out var si))
+                    Text(new Rect(info.x + 18, info.y + 14, info.width - 36, 100), "<b><color=#" + ColorUtility.ToHtmlStringRGB(si.col) + ">" + si.name + (sel.n > 1 ? " ×" + sel.n : "") + "</color></b>\n" + si.desc, 17, TEXT, TextAnchor.UpperLeft, false, false, true);
+                else Text(new Rect(info.x + 18, info.y + 14, info.width - 36, 100), "Click an item to read about it.", 16, DIM);
+                Text(new Rect(body.x, body.y + 580, body.width, 60), D.inv.Count + " / " + Crafting.INV_SLOTS + " slots. Gather at rocks, trees and wrecks out in the districts (E). Build at your Homestead, south-west of the city, with H.", 14, DIM, TextAnchor.UpperLeft, false, false, true);
+            }
+            else if (G.satTab == 1)
+            {
+                Text(new Rect(body.x, body.y, body.width, 30), "TOTAL LEVEL  <b>" + Crafting.TotalLv(D) + "</b> / " + Crafting.SKILL_IDS.Length * 99, 20, GOLD);
+                float y = body.y + 50;
+                foreach (var sk in Crafting.SKILLS)
+                {
+                    int x = Crafting.SkillXp(D, sk.id), L = Crafting.LvForXp(x), lo = Crafting.XP_TABLE[L], hi = L < 99 ? Crafting.XP_TABLE[L + 1] : lo;
+                    var row = new Rect(body.x, y, body.width, 92);
+                    Tex(row, slotT, Color.white);
+                    Text(new Rect(row.x + 20, row.y + 14, 60, 60), sk.icon, 40, sk.col, TextAnchor.MiddleCenter, true);
+                    Text(new Rect(row.x + 96, row.y + 14, 400, 26), sk.name.ToUpperInvariant(), 19, TEXT, TextAnchor.UpperLeft, true);
+                    Text(new Rect(row.xMax - 220, row.y + 14, 200, 26), L + " / 99", 19, GOLD, TextAnchor.UpperRight, true);
+                    Bar(new Rect(row.x + 96, row.y + 48, row.width - 116, 14), L < 99 ? (x - lo) / (float)Mathf.Max(1, hi - lo) : 1, sk.col);
+                    Text(new Rect(row.x + 96, row.y + 66, row.width - 116, 20), x.ToString("N0") + " xp" + (L < 99 ? "  ·  " + (hi - x).ToString("N0") + " to level " + (L + 1) : ""), 13, DIM);
+                    y += 104;
+                }
+            }
+            else
+            {
+                var view = body;
+                uiRects.Add(view);
+                float rowH = 74, total = 0;
+                foreach (var sk in CRAFT_SKILLS) { total += 44; foreach (var rc in Crafting.RECIPES) if (rc.skill == sk) total += rowH + 8; }
+                craftScroll = GUI.BeginScrollView(view, craftScroll, new Rect(0, 0, view.width - 22, total));
+                float y = 0;
+                foreach (var sk in CRAFT_SKILLS)
+                {
+                    var sd = Crafting.SkillDef(sk); if (sd == null) continue;
+                    Text(new Rect(0, y + 8, 600, 30), sd.icon + "  " + sd.name.ToUpperInvariant() + "   <size=15><color=#a8a8a8>LEVEL " + Crafting.SkillLv(D, sk) + "</color></size>", 20, GOLD, TextAnchor.UpperLeft, true);
+                    y += 44;
+                    foreach (var rc in Crafting.RECIPES)
+                    {
+                        if (rc.skill != sk || !Crafting.ITEMS.TryGetValue(rc.outId, out var it)) continue;
+                        bool lvOk = Crafting.SkillLv(D, sk) >= rc.level, ok = Crafting.CanCraft(D, rc);
+                        var row = new Rect(0, y, view.width - 26, rowH);
+                        Tex(row, slotT, ok ? Color.white : new Color(1, 1, 1, 0.6f));
+                        Text(new Rect(row.x + 12, row.y + 10, 50, 50), it.icon, 32, it.col, TextAnchor.MiddleCenter, true);
+                        Text(new Rect(row.x + 72, row.y + 10, 450, 26), "<b>" + it.name + (rc.outN > 1 ? " ×" + rc.outN : "") + "</b>", 17, TEXT);
+                        string ins = (lvOk ? "" : "<color=#ff6a6a>") + "Lv " + rc.level + (lvOk ? "" : "</color>");
+                        foreach (var (id, nn) in rc.inp)
+                        {
+                            bool have = Crafting.Count(D, id) >= nn;
+                            string nm = Crafting.ITEMS.TryGetValue(id, out var ii) ? ii.name : id;
+                            ins += "  ·  " + (have ? "" : "<color=#ff6a6a>") + nn + " " + nm + (have ? "" : "</color>");
+                        }
+                        Text(new Rect(row.x + 72, row.y + 38, 520, 24), ins + "  ·  " + rc.xp + " xp", 13, DIM);
+                        if (GUI.Button(new Rect(row.xMax - 210, row.y + 14, 100, 46), "MAKE", ok ? btnGold : btn)) G.Craft(rc, 1);
+                        if (GUI.Button(new Rect(row.xMax - 102, row.y + 14, 90, 46), "ALL", btn)) G.Craft(rc, 999);
+                        y += rowH + 8;
+                    }
+                }
+                GUI.EndScrollView();
+            }
+        }
+
+        void Map(Player P)
+        {
+            float size = Mathf.Min(H - 120, W - 120);
+            var r = new Rect(W / 2 - size / 2, H / 2 - size / 2, size, size);
+            Panel(r);
+            var inner = new Rect(r.x + 10, r.y + 10, size - 20, size - 20);
+            if (G.places != null && G.places.mapTex) GUI.DrawTexture(inner, G.places.mapTex);
+            Vector2 ToMap(Vector3 wp) { var uv = Places.MapUV(wp); return new Vector2(inner.x + uv.x * inner.width, inner.yMax - uv.y * inner.height); }
+            foreach (var z in G.world.zones)
+            {
+                if (z.id == "city" || z.id == "lantern") continue;
+                var p = ToMap(z.c);
+                Text(new Rect(p.x - 120, p.y - 12, 240, 22), z.name, 14, z.pl >= 4 ? new Color(1, 0.5f, 0.45f) : z.pl > 0 ? new Color(1, 0.85f, 0.6f) : Color.white, TextAnchor.MiddleCenter, true);
+                if (z.pl > 0) Text(new Rect(p.x - 120, p.y + 8, 240, 18), "◆" + z.pl, 13, z.pl - G.PlayerPL >= 2 ? RED : GOLD, TextAnchor.MiddleCenter, true);
+            }
+            foreach (var b in G.world.beacons) { var p = ToMap(b.pos); Tex(new Rect(p.x - 5, p.y - 5, 10, 10), fillT, CYAN); }
+            if (G.places != null)
+                foreach (var t in G.places.trams)
+                {
+                    var p = ToMap(t.pos); bool known = G.save.trams.Contains(t.id);
+                    Tex(new Rect(p.x - 6, p.y - 6, 12, 12), fillT, known ? new Color(0.5f, 0.8f, 1f) : new Color(1, 1, 1, 0.25f));
+                }
+            var q = QuestTarget(); if (q.HasValue) { var p = ToMap(q.Value); Tex(new Rect(p.x - 9, p.y - 9, 18, 18), fillT, new Color(1, 0.85f, 0.3f)); }
+            { var p = ToMap(Homestead.Centre); Text(new Rect(p.x - 70, p.y - 10, 140, 20), "⌂ HOMESTEAD", 12, CYAN, TextAnchor.MiddleCenter, true); }
+            var me = ToMap(P.pos);
+            var o = GUI.matrix;
+            GUIUtility.RotateAroundPivot(P.yaw * Mathf.Rad2Deg, me * S);
+            Tex(new Rect(me.x - 5, me.y - 12, 10, 18), fillT, Color.white);
+            Tex(new Rect(me.x - 9, me.y + 2, 18, 6), fillT, Color.white);
+            GUI.matrix = o;
+            Text(new Rect(r.x + 24, r.yMax - 44, size - 48, 24), "<color=#3ee6ff>■</color> Beacons   <color=#80ccff>■</color> Tram stops (yours bright)   <color=#ffd84a>■</color> Quest   ·   M or Esc to close", 14, TEXT);
+        }
+
+        void Sheet(Player P)
+        {
+            var r = new Rect(24, 230, 440, 420);
+            Panel(r);
+            var c = P.cls; var D = G.save;
+            Text(new Rect(r.x + 24, r.y + 20, 400, 30), D.name.ToUpperInvariant(), 24, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(r.x + 24, r.y + 56, 400, 340),
+                c.icon + " " + c.name + "  ·  " + c.role + "\n\n" +
+                "Level " + D.level + "   <color=#a8a8a8>" + D.xp + " / " + Data.XpNext(D.level) + " xp</color>\n" +
+                "Power level ◆" + G.PlayerPL + "  ·  " + Armour(G.PlayerPL) + "\n" +
+                "Health " + P.MaxHp + "   Energy " + P.MaxEn + "   Stamina " + P.MaxSt + "\n" +
+                "Damage ×" + P.DmgScale.ToString("0.00") + "   Critical " + Mathf.RoundToInt(c.crit * 100) + "%\n" +
+                "Total skill level " + Crafting.TotalLv(D) + "\n\n" +
+                "Remnants destroyed " + D.kills + "   Deaths " + D.deaths + "\n" +
+                "Credits " + D.credits.ToString("N0") + "\n" +
+                "Time played " + Mathf.FloorToInt(D.played / 3600) + "h " + Mathf.FloorToInt(D.played % 3600 / 60) + "m\n\n" +
+                "<color=#888888>C to close</color>", 16, TEXT, TextAnchor.UpperLeft, false, false, true);
+        }
+
+        static readonly string[,] HELP = {
+            { "W A S D", "Move (Shift to sprint; costs stamina)" }, { "Space", "Jump; again in the air for a flip; hold on the way down to glide" },
+            { "Q", "Slide when moving fast (hold), dodge roll when slow" }, { "Q + Space", "Bullet jump" },
+            { "Mouse drag / wheel", "Turn the camera / zoom" }, { "Left click", "Light attack (click again to chain); hold for a heavy attack" },
+            { "Right mouse", "Block. Raise it as a blow lands to parry, then light attack to riposte" },
+            { "Tab  /  Z", "Lock on (Tab again to switch)  /  let go" }, { "1 – 2  ·  3", "Class abilities  ·  Concord Flask" },
+            { "E", "Talk, rest at a beacon, ride the tram, gather, read the plaque" },
+            { "I  ·  K", "Satchel, skills and crafting  ·  straight to crafting" }, { "M", "Map of Ad-Nostra" }, { "H", "Build at your Homestead" },
+            { "C  ·  G", "Character  ·  dance" }, { "Enter", "Chat (/help, /who, /party, /dismiss, /wave, /salute, /loc)" }, { "Esc", "Close a window, or the menu" } };
+
+        void Help()
+        {
+            var r = new Rect(W / 2 - 420, H / 2 - 400, 840, 800);
+            Panel(r);
+            Text(new Rect(r.x + 30, r.y + 22, 780, 30), "CONTROLS", 26, GOLD, TextAnchor.UpperLeft, true);
+            for (int i = 0; i < HELP.GetLength(0); i++)
+            {
+                Text(new Rect(r.x + 30, r.y + 72 + i * 32, 230, 28), HELP[i, 0], 16, GOLD, TextAnchor.UpperLeft, true);
+                Text(new Rect(r.x + 270, r.y + 72 + i * 32, 540, 28), HELP[i, 1], 16, TEXT);
+            }
+            Text(new Rect(r.x + 30, r.y + 600, 780, 180), "<color=#e8c46a><b>COMBAT</b></color>   Stamina pays for attacks, rolls, sprinting and blocked blows, and comes back once you stop. Remnants telegraph every blow with a red glint: roll through it, block it or parry it. Strike one that's turned away for a backstab. Something two power levels above you hits far harder and shrugs off your blows: Ilse Varn in the plaza sells stronger armour. Rest at a Concord Beacon to refill your flasks.", 15, TEXT, TextAnchor.UpperLeft, false, false, true);
+        }
+
+        void Death()
+        {
+            Fill(new Rect(0, 0, W, H), new Color(0.15f, 0, 0.02f, 0.55f));
+            Text(new Rect(0, H * 0.36f, W, 80), "YOU HAVE FALLEN", 58, new Color(1, 0.35f, 0.4f), TextAnchor.MiddleCenter, true);
+            Text(new Rect(0, H * 0.36f + 80, W, 30), "The Concord medics will carry you back to the beacon.", 19, TEXT, TextAnchor.MiddleCenter);
+            var b = G.world.BeaconById(G.save.rest);
+            if (Button(new Rect(W / 2 - 260, H * 0.36f + 140, 520, 62), "RISE AT THE BEACON · " + (b != null ? b.name.ToUpperInvariant() : "PLAZA"), true)) G.Respawn();
+        }
+
+        void Pause()
+        {
+            Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.6f));
+            if (pauseSettings)
+            {
+                Settings(new Rect(W / 2 - 300, 160, 600, 680));
+                if (Button(new Rect(W / 2 - 100, 860, 200, 52), "BACK")) pauseSettings = false;
+                return;
+            }
+            if (codexInPause) { Codex(); return; }
+            Text(new Rect(0, H * 0.22f, W, 70), "PAUSED", 56, GOLD, TextAnchor.MiddleCenter, true);
+            float y = H * 0.22f + 110;
+            if (Button(new Rect(W / 2 - 220, y, 440, 56), "RESUME", true)) { G.paused = false; Time.timeScale = 1; }
+            if (Button(new Rect(W / 2 - 220, y + 68, 440, 56), "SETTINGS")) pauseSettings = true;
+            if (Button(new Rect(W / 2 - 220, y + 136, 440, 56), "CONTROLS")) G.helpOpen = !G.helpOpen;
+            if (Button(new Rect(W / 2 - 220, y + 204, 440, 56), "CODEX")) codexInPause = true;
+            if (Button(new Rect(W / 2 - 220, y + 272, 440, 56), "SAVE AND QUIT TO TITLE")) { G.QuitToTitle(); page = "main"; }
+        }
+
+        void Codex()
+        {
+            var cx = Data.D.codex; if (cx == null || cx.Length == 0) { page = "main"; codexInPause = false; return; }
+            var r = new Rect(W / 2 - 620, 70, 1240, 920);
+            Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.5f));
+            Panel(r);
+            Text(new Rect(r.x + 30, r.y + 22, 600, 40), "THE CODEX", 30, GOLD, TextAnchor.UpperLeft, true);
+            for (int i = 0; i < cx.Length; i++)
+            {
+                var br = new Rect(r.x + 24, r.y + 76 + i * 34, 340, 30);
+                if (br.yMax > r.yMax - 80) break;
+                if (i == codexIndex) Tex(br, slotSelT, Color.white);
+                Text(new Rect(br.x + 12, br.y, br.width - 12, br.height), cx[i].title, 15, i == codexIndex ? GOLD : TEXT, TextAnchor.MiddleLeft);
+                uiRects.Add(br);
+                if (GUI.Button(br, GUIContent.none, GUIStyle.none)) { codexIndex = i; codexScroll = Vector2.zero; }
+            }
+            var e = cx[Mathf.Clamp(codexIndex, 0, cx.Length - 1)];
+            var view = new Rect(r.x + 390, r.y + 76, 820, 740);
+            float h = TextH(e.body, 18, 790) + 90;
+            codexScroll = GUI.BeginScrollView(view, codexScroll, new Rect(0, 0, 800, h));
+            Text(new Rect(0, 0, 790, 22), e.tag, 14, DIM, TextAnchor.UpperLeft, true, false);
+            Text(new Rect(0, 24, 790, 40), e.title, 28, TEXT, TextAnchor.UpperLeft, true, false);
+            Text(new Rect(0, 76, 790, h), e.body, 18, TEXT, TextAnchor.UpperLeft, false, false, true);
+            GUI.EndScrollView();
+            if (Button(new Rect(r.xMax - 200, r.yMax - 70, 170, 50), "CLOSE")) { page = "main"; codexInPause = false; }
+        }
+    }
+}
