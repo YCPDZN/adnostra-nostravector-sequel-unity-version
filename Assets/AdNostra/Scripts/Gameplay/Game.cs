@@ -16,6 +16,7 @@ namespace AdNostra
         public float loadProgress; public string loadWhat = "";
 
         [System.NonSerialized] public World world;
+        TitleStage stage;   // the title screen's backdrop: Croxian Mascar with his scythe
         [System.NonSerialized] public Life life;
         public Fx fx;
         public SoundBoard sound;
@@ -87,6 +88,7 @@ namespace AdNostra
             places.RenderMap(cam);
             loadProgress = 1;
             SpawnZuri();
+            stage = new TitleStage();
             yield return null;
             mode = Mode.Menu;
             save = SaveData.Exists ? SaveData.Load() : null;
@@ -106,6 +108,7 @@ namespace AdNostra
             if (save == null) save = SaveData.Load() ?? new SaveData();
             var start = save.rest == "plaza" || world.beacons.Count == 0 ? world.spawn : world.BeaconById(save.rest).pos + new Vector3(0, 0, 2.2f);
             Crafting.Ensure(save);
+            stage?.Leave(cam);
             player = new Player(this, save, start);
             EnterSystems();
             player.yaw = 0; camYaw = Mathf.PI; camPitch = 0.2f;
@@ -281,6 +284,7 @@ namespace AdNostra
 
         void MenuCamera(float dt)
         {
+            if (stage != null) { stage.Frame(cam, time); return; }
             float a = time * 0.05f + 2.6f;
             var target = world != null ? world.daisPos + new Vector3(0, 4.5f, 6) : Vector3.up * 4;
             cam.transform.position = target + new Vector3(Mathf.Sin(a) * 26, 6 + Mathf.Sin(time * 0.1f) * 2, -Mathf.Cos(a) * 26);

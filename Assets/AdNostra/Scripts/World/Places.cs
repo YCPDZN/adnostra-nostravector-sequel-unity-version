@@ -207,6 +207,7 @@ namespace AdNostra
         {
             var go = new GameObject("map camera"); var cam = go.AddComponent<Camera>();
             cam.orthographic = true; cam.orthographicSize = MAP_HALF; cam.aspect = 1;
+            cam.cullingMask = ~(1 << TitleStage.LAYER);
             go.transform.position = MAP_C + Vector3.up * 600; go.transform.rotation = Quaternion.Euler(90, 0, 0);
             cam.nearClipPlane = 1; cam.farClipPlane = 1200; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.12f, 0.3f, 0.36f);
             bool fog = RenderSettings.fog; RenderSettings.fog = false;

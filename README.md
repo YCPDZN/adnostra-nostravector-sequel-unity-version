@@ -28,7 +28,7 @@ No packages are downloaded: the project only uses Unity's built-in modules, the 
 The browser's world is right-handed and Unity's left-handed, so the loader mirrors X. The animation poses are still written in the browser's numbers and converted when applied (`SoldierRig.FromThree`), so they can be tuned side by side with `soldier.js`.
 
 ## What's in the game
-- Title screen with **Continue**, **New Ascendant**, your **Ascendants** roster, **Codex** and **Settings**
+- An "Establishing uplink" loading screen, then a title screen with Croxian Mascar and his scythe on a dark stage: **Continue**, **New Ascendant**, your **Ascendants** roster, **Codex** and **Settings**
 - Three classes, the full movement set and Souls combat (stamina, block, parry, riposte, backstab, lock-on, flasks, beacons)
 - The Governor's quest line from *The Turned* to *The Last Remnant*
 - The Legends (Orion, Malia, Nico, James, Darius, Josiah, Tama), bot Ascendants, the party, chat commands and the Salt Lantern
