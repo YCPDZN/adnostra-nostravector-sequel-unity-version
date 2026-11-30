@@ -230,5 +230,75 @@ namespace AdNostra
             r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             return go;
         }
+
+        // ---------------------------------------------------------------- simplification (vertex clustering)
+        // A cheaper copy of a dense mesh for slow machines: vertices are merged on a grid (divisions across the mesh's
+        // largest side), keeping UV islands apart so textures don't smear; triangles that collapse or repeat are dropped.
+        // Every vertex in a grid cell takes the same position, so merged UV islands meet without cracks. Bone weights and
+        // bind poses carry over, so skinned meshes still animate.
+        public static Mesh Simplify(Mesh src, int divisions = 60, int uvBuckets = 8)
+        {
+            var v = src.vertices; var n = src.normals; var uv = src.uv; var col = src.colors; var bw = src.boneWeights; var tris = src.triangles;
+            bool hasN = n.Length == v.Length, hasUV = uv.Length == v.Length, hasC = col.Length == v.Length, hasW = bw.Length == v.Length;
+            var b = src.bounds;
+            float cell = Mathf.Max(1e-5f, Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)) / divisions);
+            var cellOf = new Dictionary<long, int>(); var cellSum = new List<Vector3>(); var cellN = new List<int>();
+            var clusterOf = new Dictionary<(int, int, int), int>();
+            var map = new int[v.Length];
+            var cCell = new List<int>(); var cNorm = new List<Vector3>(); var cUV = new List<Vector2>(); var cCol = new List<Color>(); var cRep = new List<int>(); var cCount = new List<int>();
+            for (int i = 0; i < v.Length; i++)
+            {
+                var p = v[i] - b.min;
+                long ck = ((long)Mathf.FloorToInt(p.x / cell) << 40) | ((long)Mathf.FloorToInt(p.y / cell) << 20) | (long)Mathf.FloorToInt(p.z / cell);
+                if (!cellOf.TryGetValue(ck, out int ci)) { ci = cellSum.Count; cellOf[ck] = ci; cellSum.Add(Vector3.zero); cellN.Add(0); }
+                cellSum[ci] += v[i]; cellN[ci]++;
+                int qu = hasUV ? Mathf.FloorToInt(uv[i].x * uvBuckets) : 0, qv = hasUV ? Mathf.FloorToInt(uv[i].y * uvBuckets) : 0;
+                var key = (ci, qu, qv);
+                if (!clusterOf.TryGetValue(key, out int k))
+                {
+                    k = cCell.Count; clusterOf[key] = k;
+                    cCell.Add(ci); cNorm.Add(Vector3.zero); cUV.Add(Vector2.zero); cCol.Add(new Color(0, 0, 0, 0)); cRep.Add(i); cCount.Add(0);
+                }
+                if (hasN) cNorm[k] += n[i];
+                if (hasUV) cUV[k] += uv[i];
+                if (hasC) cCol[k] += col[i];
+                cCount[k]++;
+                map[i] = k;
+            }
+            int m = cCell.Count;
+            var nv = new Vector3[m]; var nn = new Vector3[m]; var nuv = new Vector2[m]; var nc = new Color[m]; var nw = new BoneWeight[m];
+            for (int k = 0; k < m; k++)
+            {
+                nv[k] = cellSum[cCell[k]] / cellN[cCell[k]];
+                int c = cCount[k];
+                var nk = cNorm[k];
+                nn[k] = nk.sqrMagnitude > 1e-12f ? nk.normalized : (hasN ? n[cRep[k]] : Vector3.up);
+                if (hasUV) nuv[k] = cUV[k] / c;
+                if (hasC) nc[k] = cCol[k] / c;
+                if (hasW) nw[k] = bw[cRep[k]];
+            }
+            var nt = new List<int>(tris.Length / 4);
+            var seen = new HashSet<(int, int, int)>();
+            for (int i = 0; i + 2 < tris.Length; i += 3)
+            {
+                int a = map[tris[i]], c1 = map[tris[i + 1]], c2 = map[tris[i + 2]];
+                if (a == c1 || c1 == c2 || a == c2) continue;
+                // the same triangle (any rotation, same winding) only once
+                int lo = Mathf.Min(a, Mathf.Min(c1, c2));
+                var key = lo == a ? (a, c1, c2) : lo == c1 ? (c1, c2, a) : (c2, a, c1);
+                if (!seen.Add(key)) continue;
+                nt.Add(a); nt.Add(c1); nt.Add(c2);
+            }
+            var mesh = new Mesh { name = src.name + " (simplified)", indexFormat = m > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            mesh.vertices = nv;
+            if (hasN) mesh.normals = nn;
+            if (hasUV) mesh.uv = nuv;
+            if (hasC) mesh.colors = nc;
+            if (hasW) { mesh.boneWeights = nw; mesh.bindposes = src.bindposes; }
+            mesh.SetTriangles(nt, 0);
+            if (!hasN) mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
     }
 }

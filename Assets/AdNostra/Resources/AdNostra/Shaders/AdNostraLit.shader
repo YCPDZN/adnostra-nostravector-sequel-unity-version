@@ -31,6 +31,7 @@ Shader "AdNostra/Lit"
         sampler2D _MainTex, _BumpMap, _MetallicGlossMap, _EmissionMap;
         fixed4 _Color;
         half _Metallic, _Glossiness, _BumpScale, _VColor, _Detail;
+        half _AdDetail;   // global, set by Quality: 0 on Potato and Low skips the procedural detail
         half4 _EmissionColor;
         struct Input { float2 uv_MainTex; float4 color : COLOR; float3 worldPos; float3 wNormal; };
 
@@ -73,18 +74,19 @@ Shader "AdNostra/Lit"
             fixed4 mg = tex2D(_MetallicGlossMap, uv);
             half smooth = mg.a * _Glossiness;
             half ao = 1;
-            if (_Detail > 0.001)
+            half detail = _Detail * _AdDetail;
+            if (detail > 0.001)
             {
                 float3 wp = IN.worldPos;
                 float fine = Noise3(wp * 3.7) * 0.4 + Noise3(wp * 0.9) * 0.6;     // grain
                 float broad = Noise3(wp * 0.07);                                   // tonal patches across a wall or a field
-                half grain = lerp(1, 0.8 + 0.4 * fine, _Detail) * lerp(1, 0.88 + 0.24 * broad, _Detail);
+                half grain = lerp(1, 0.8 + 0.4 * fine, detail) * lerp(1, 0.88 + 0.24 * broad, detail);
                 // weathering: darker, rougher at the foot of vertical surfaces
                 half vertical = 1 - abs(normalize(IN.wNormal).y);
                 half foot = saturate(wp.y * 0.55 + 0.25);
-                ao = lerp(1, lerp(0.72, 1, foot), vertical * _Detail);
+                ao = lerp(1, lerp(0.72, 1, foot), vertical * detail);
                 c.rgb *= grain * ao;
-                smooth *= lerp(1, 0.65 + 0.7 * fine, _Detail) * lerp(1, foot, vertical * _Detail * 0.5);
+                smooth *= lerp(1, 0.65 + 0.7 * fine, detail) * lerp(1, foot, vertical * detail * 0.5);
             }
             o.Albedo = c.rgb;
             o.Normal = UnpackAdNostra(tex2D(_BumpMap, uv), _BumpScale);

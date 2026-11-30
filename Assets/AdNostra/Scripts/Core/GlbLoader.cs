@@ -17,8 +17,14 @@ namespace AdNostra
     {
         public class Options
         {
-            public bool skipLod = true;          // leave out the "_lod" distant copies
+            public bool skipLod = true;          // leave out the "_lod" distant copies (when they can't be used)
             public bool castShadows = true;
+            // A skinned mesh "x" with a static "x_lod" beside it (the Legends and the soldier): the _lod copy is skinned
+            // to the same bones (weights taken from the nearest full-detail vertex), and the two are put on a LODGroup.
+            public bool useLods = true;
+            public bool lodOnly;                 // build only the low-poly copy: no full mesh, no textures (Potato)
+            public int maxTexture = 2048;        // larger textures are halved until they fit
+            public bool compress = true;         // DXT/BC (or the platform's) compression on load: about 1/4 to 1/8 the memory
         }
 
         public static GameObject LoadFile(string path, Options opt = null)
@@ -77,12 +83,47 @@ namespace AdNostra
                 int si = j.I("scene", 0);
                 var sceneNodes = ((Dictionary<string, object>)scenes[si]).A("nodes");
                 foreach (var sn in sceneNodes) nodes[(int)(double)sn].SetParent(root.transform, false);
+                // pair each skinned mesh with its "_lod" copy, if it has one
+                var lodFor = new Dictionary<int, int>();   // main node -> lod node
+                var isLod = new HashSet<int>();
+                for (int i = 0; i < jn.Count; i++)
+                {
+                    var n = (Dictionary<string, object>)jn[i];
+                    if (n.I("mesh") < 0 || !nodes[i].name.EndsWith("_lod")) continue;
+                    isLod.Add(i);
+                    string mainName = nodes[i].name.Substring(0, nodes[i].name.Length - 4);
+                    for (int k = 0; k < jn.Count; k++)
+                    {
+                        var nk = (Dictionary<string, object>)jn[k];
+                        if (k != i && nodes[k].name == mainName && nk.I("mesh") >= 0 && nk.I("skin") >= 0) { lodFor[k] = i; break; }
+                    }
+                }
                 for (int i = 0; i < jn.Count; i++)
                 {
                     var n = (Dictionary<string, object>)jn[i];
                     int mi = n.I("mesh");
                     if (mi < 0) continue;
-                    if (opt.skipLod && nodes[i].name.EndsWith("_lod")) { nodes[i].gameObject.SetActive(false); continue; }
+                    if (isLod.Contains(i)) { if (!lodFor.ContainsValue(i) || !opt.useLods) nodes[i].gameObject.SetActive(false); continue; }
+                    if (opt.useLods && lodFor.TryGetValue(i, out int li))
+                    {
+                        var lodNode = (Dictionary<string, object>)jn[li];
+                        var src = SkinSource(n.I("mesh"), n.I("skin"));
+                        if (src == null) { nodes[li].gameObject.SetActive(false); BuildMesh(nodes[i], mi, n.I("skin")); continue; }
+                        var low = BuildMesh(nodes[li], lodNode.I("mesh"), -1, src, nodes[i]);
+                        if (opt.lodOnly) continue;
+                        var high = BuildMesh(nodes[i], mi, n.I("skin"));
+                        var lg = root.AddComponent<LODGroup>();
+                        lg.fadeMode = LODFadeMode.None;
+                        // full detail while the character fills more than 8% of the screen's height (about 20 m away at
+                        // the default field of view, scaled by the tier's LOD bias), the low-poly copy beyond
+                        lg.SetLODs(new[] { new LOD(0.08f, high.ToArray()), new LOD(0.002f, low.ToArray()) });
+                        // sized from the bind pose (the prototypes sit under an inactive holder, so renderer bounds aren't ready)
+                        var mb = new Bounds(src.pos[0], Vector3.zero);
+                        foreach (var q in src.pos) mb.Encapsulate(q);
+                        lg.localReferencePoint = root.transform.InverseTransformPoint(nodes[i].TransformPoint(mb.center));
+                        lg.size = Mathf.Max(mb.size.x, Mathf.Max(mb.size.y, mb.size.z));
+                        continue;
+                    }
                     BuildMesh(nodes[i], mi, n.I("skin"));
                 }
                 // drop unparented nodes (not part of the scene)
@@ -171,8 +212,88 @@ namespace AdNostra
             }
 
             // ---------------------------------------------------------------- meshes
-            void BuildMesh(Transform node, int meshIndex, int skinIndex)
+            // Bone weights to copy onto a low-poly copy: the full mesh's bind-pose positions (in its node's space) and
+            // weights, bucketed in a grid for nearest-vertex lookups.
+            class Skin
             {
+                public int skinIndex;
+                public Vector3[] pos; public BoneWeight[] w;
+                public float cell; public Dictionary<long, List<int>> grid;
+                static long Key(int x, int y, int z) => ((long)(x + 4096) << 26) | ((long)(y + 4096) << 13) | (long)(z + 4096);
+                public void Index()
+                {
+                    var b = new Bounds(pos[0], Vector3.zero);
+                    foreach (var p in pos) b.Encapsulate(p);
+                    cell = Mathf.Max(1e-4f, Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)) / 64);
+                    grid = new Dictionary<long, List<int>>();
+                    for (int i = 0; i < pos.Length; i++)
+                    {
+                        long k = Key(Mathf.FloorToInt(pos[i].x / cell), Mathf.FloorToInt(pos[i].y / cell), Mathf.FloorToInt(pos[i].z / cell));
+                        if (!grid.TryGetValue(k, out var l)) grid[k] = l = new List<int>();
+                        l.Add(i);
+                    }
+                }
+                public BoneWeight Nearest(Vector3 p)
+                {
+                    int cx = Mathf.FloorToInt(p.x / cell), cy = Mathf.FloorToInt(p.y / cell), cz = Mathf.FloorToInt(p.z / cell);
+                    int best = -1; float bd = float.MaxValue;
+                    for (int r = 0; r <= 6 && best < 0; r++)
+                        for (int x = cx - r; x <= cx + r; x++)
+                            for (int y = cy - r; y <= cy + r; y++)
+                                for (int z = cz - r; z <= cz + r; z++)
+                                {
+                                    if (Mathf.Max(Mathf.Abs(x - cx), Mathf.Max(Mathf.Abs(y - cy), Mathf.Abs(z - cz))) != r) continue;   // this ring's shell only
+                                    if (!grid.TryGetValue(Key(x, y, z), out var l)) continue;
+                                    foreach (int i in l) { float d = (pos[i] - p).sqrMagnitude; if (d < bd) { bd = d; best = i; } }
+                                }
+                    if (best < 0) for (int i = 0; i < pos.Length; i++) { float d = (pos[i] - p).sqrMagnitude; if (d < bd) { bd = d; best = i; } }
+                    return w[best];
+                }
+            }
+
+            Skin SkinSource(int meshIndex, int skinIndex)
+            {
+                var prims = ((Dictionary<string, object>)j.A("meshes")[meshIndex]).A("primitives");
+                var pos = new List<Vector3>(); var w = new List<BoneWeight>();
+                foreach (var po in prims)
+                {
+                    var attrs = ((Dictionary<string, object>)po).O("attributes");
+                    if (attrs.I("JOINTS_0") < 0 || attrs.I("WEIGHTS_0") < 0) continue;
+                    var ps = ReadF(attrs.I("POSITION"), out _);
+                    var jo = ReadF(attrs.I("JOINTS_0"), out _);
+                    var we = ReadF(attrs.I("WEIGHTS_0"), out _);
+                    for (int i = 0; i < ps.Length / 3; i++)
+                    {
+                        pos.Add(new Vector3(-ps[i * 3], ps[i * 3 + 1], ps[i * 3 + 2]));
+                        w.Add(Weights(jo, we, i));
+                    }
+                }
+                if (pos.Count == 0) return null;
+                var s = new Skin { skinIndex = skinIndex, pos = pos.ToArray(), w = w.ToArray() };
+                s.Index();
+                return s;
+            }
+
+            static BoneWeight Weights(float[] jo, float[] we, int i)
+            {
+                float w0 = we[i * 4], w1 = we[i * 4 + 1], w2 = we[i * 4 + 2], w3 = we[i * 4 + 3], s = w0 + w1 + w2 + w3;
+                if (s <= 0) { w0 = 1; s = 1; }
+                return new BoneWeight
+                {
+                    boneIndex0 = (int)jo[i * 4], weight0 = w0 / s,
+                    boneIndex1 = (int)jo[i * 4 + 1], weight1 = w1 / s,
+                    boneIndex2 = (int)jo[i * 4 + 2], weight2 = w2 / s,
+                    boneIndex3 = (int)jo[i * 4 + 3], weight3 = w3 / s,
+                };
+            }
+
+            // builds a node's mesh; with transfer, a static mesh is skinned with the weights of the nearest vertices of
+            // the full mesh on skinOwner (its positions are first brought into skinOwner's space)
+            List<Renderer> BuildMesh(Transform node, int meshIndex, int skinIndex, Skin transfer = null, Transform skinOwner = null)
+            {
+                var made = new List<Renderer>();
+                if (transfer != null) skinIndex = transfer.skinIndex;
+                var toOwner = transfer != null && skinOwner ? skinOwner.worldToLocalMatrix * node.localToWorldMatrix : Matrix4x4.identity;
                 var jm = (Dictionary<string, object>)j.A("meshes")[meshIndex];
                 var prims = jm.A("primitives");
                 for (int pi = 0; pi < prims.Count; pi++)
@@ -185,7 +306,7 @@ namespace AdNostra
                     int vc = pos.Length / 3;
                     if (vc > 65535) mesh.indexFormat = IndexFormat.UInt32;
                     var v = new Vector3[vc];
-                    for (int i = 0; i < vc; i++) v[i] = new Vector3(-pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+                    for (int i = 0; i < vc; i++) v[i] = toOwner.MultiplyPoint3x4(new Vector3(-pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]));
                     mesh.vertices = v;
                     int[] idx;
                     if (p.I("indices") >= 0) idx = ReadIndices(p.I("indices"));
@@ -211,32 +332,28 @@ namespace AdNostra
                     {
                         var nr = ReadF(attrs.I("NORMAL"), out _);
                         var n = new Vector3[vc];
-                        for (int i = 0; i < vc; i++) n[i] = new Vector3(-nr[i * 3], nr[i * 3 + 1], nr[i * 3 + 2]);
+                        for (int i = 0; i < vc; i++) n[i] = toOwner.MultiplyVector(new Vector3(-nr[i * 3], nr[i * 3 + 1], nr[i * 3 + 2])).normalized;
                         mesh.normals = n;
                         FixNormals(mesh);
                     }
                     else mesh.RecalculateNormals();
-                    bool skinned = skinIndex >= 0 && attrs.I("JOINTS_0") >= 0 && attrs.I("WEIGHTS_0") >= 0;
-                    if (skinned)
+                    bool skinned = transfer != null || (skinIndex >= 0 && attrs.I("JOINTS_0") >= 0 && attrs.I("WEIGHTS_0") >= 0);
+                    if (transfer != null)
+                    {
+                        var bw = new BoneWeight[vc];
+                        for (int i = 0; i < vc; i++) bw[i] = transfer.Nearest(v[i]);
+                        mesh.boneWeights = bw;
+                    }
+                    else if (skinned)
                     {
                         var jo = ReadF(attrs.I("JOINTS_0"), out _);
                         var we = ReadF(attrs.I("WEIGHTS_0"), out _);
                         var bw = new BoneWeight[vc];
-                        for (int i = 0; i < vc; i++)
-                        {
-                            float w0 = we[i * 4], w1 = we[i * 4 + 1], w2 = we[i * 4 + 2], w3 = we[i * 4 + 3], s = w0 + w1 + w2 + w3;
-                            if (s <= 0) { w0 = 1; s = 1; }
-                            bw[i] = new BoneWeight
-                            {
-                                boneIndex0 = (int)jo[i * 4], weight0 = w0 / s,
-                                boneIndex1 = (int)jo[i * 4 + 1], weight1 = w1 / s,
-                                boneIndex2 = (int)jo[i * 4 + 2], weight2 = w2 / s,
-                                boneIndex3 = (int)jo[i * 4 + 3], weight3 = w3 / s,
-                            };
-                        }
+                        for (int i = 0; i < vc; i++) bw[i] = Weights(jo, we, i);
                         mesh.boneWeights = bw;
                     }
                     var mat = MaterialFor(p.I("material"), hasColour);
+                    if (transfer != null && !mat.GetTexture("_EmissionMap")) { mat = new Material(mat) { name = mat.name }; mat.SetTexture("_EmissionMap", Texture2D.blackTexture); }   // a rig's energy colour lights only real emissive masks
                     if (mat.GetFloat("_BumpScale") > 0 && mesh.uv != null && mesh.uv.Length == vc) mesh.RecalculateTangents();
                     mesh.RecalculateBounds();
 
@@ -274,6 +391,7 @@ namespace AdNostra
                         smr.localBounds = new Bounds(Vector3.zero, Vector3.one * 4.5f); // posed silhouettes reach past the bind pose
                         smr.sharedMaterial = mat;
                         smr.shadowCastingMode = opt.castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                        made.Add(smr);
                     }
                     else
                     {
@@ -281,8 +399,10 @@ namespace AdNostra
                         var mr = host.AddComponent<MeshRenderer>();
                         mr.sharedMaterial = mat;
                         mr.shadowCastingMode = opt.castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                        made.Add(mr);
                     }
                 }
+                return made;
             }
 
             // A few vertices of the soldier export have zero-length normals; give each the normal of the surface around it.
@@ -368,8 +488,35 @@ namespace AdNostra
                 var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true, linear) { name = name + "_tex" + texIndex };
                 tex.LoadImage(bytes, false);
                 ApplySampler(tex, s);
-                tex.Apply(true, true);
+                tex = Finish(tex, linear);
                 texCache[key] = tex;
+                return tex;
+            }
+
+            // halve until it fits the tier's limit, build the mips, compress, upload, and free the CPU copy
+            Texture2D Finish(Texture2D tex, bool linear)
+            {
+                while (tex.width > opt.maxTexture && tex.width >= 8 && tex.height >= 8)
+                {
+                    int w = tex.width / 2, h = tex.height / 2;
+                    var a = tex.GetPixels32(); var b = new Color32[w * h];
+                    int W = tex.width;
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                        {
+                            Color32 p0 = a[(y * 2) * W + x * 2], p1 = a[(y * 2) * W + x * 2 + 1], p2 = a[(y * 2 + 1) * W + x * 2], p3 = a[(y * 2 + 1) * W + x * 2 + 1];
+                            b[y * w + x] = new Color32((byte)((p0.r + p1.r + p2.r + p3.r + 2) >> 2), (byte)((p0.g + p1.g + p2.g + p3.g + 2) >> 2), (byte)((p0.b + p1.b + p2.b + p3.b + 2) >> 2), (byte)((p0.a + p1.a + p2.a + p3.a + 2) >> 2));
+                        }
+                    var half = new Texture2D(w, h, TextureFormat.RGBA32, true, linear) { name = tex.name, wrapMode = tex.wrapMode, filterMode = tex.filterMode, anisoLevel = tex.anisoLevel };
+                    half.SetPixels32(b);
+                    UnityEngine.Object.Destroy(tex);
+                    tex = half;
+                }
+                bool canCompress = opt.compress && tex.width % 4 == 0 && tex.height % 4 == 0;
+                if (!canCompress) { tex.Apply(true, true); return tex; }
+                tex.Apply(true, false);      // mips first, so every level is compressed
+                tex.Compress(false);
+                tex.Apply(false, true);
                 return tex;
             }
 
@@ -390,7 +537,7 @@ namespace AdNostra
                 var tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, true, true) { name = name + "_metalgloss" + texIndex };
                 tex.SetPixels32(px);
                 ApplySampler(tex, s);
-                tex.Apply(true, true);
+                tex = Finish(tex, true);
                 UnityEngine.Object.Destroy(src);
                 mrCache[key] = tex;
                 return tex;

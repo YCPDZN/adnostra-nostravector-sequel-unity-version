@@ -320,7 +320,7 @@ namespace AdNostra
 
         void SpawnPeople()
         {
-            int crowd = Quality.tier == Quality.Tier.Low ? 32 : 64;
+            int crowd = Quality.tier == Quality.Tier.Potato ? 18 : Quality.tier == Quality.Tier.Low ? 32 : 64;
             for (int i = 0; i < crowd; i++)
             {
                 int area = i < crowd * 34 / 64 ? 0 : i < crowd * 50 / 64 ? 1 : 2;
@@ -373,7 +373,7 @@ namespace AdNostra
                     lanes.Add(new Car { fx = true, c = k + dir * 3.6f, dir = dir, y = dir > 0 ? 36 : 40, half = 500 });
                     lanes.Add(new Car { fx = false, c = k + 150 - dir * 3.6f, dir = dir, y = dir > 0 ? 47 : 51, half = 500 });
                 }
-            for (int i = 0; i < (Quality.tier == Quality.Tier.Low ? 20 : 44); i++)
+            for (int i = 0; i < (Quality.tier == Quality.Tier.Potato ? 8 : Quality.tier == Quality.Tier.Low ? 20 : 44); i++)
             {
                 var L = lanes[i % lanes.Count];
                 var c = new Car { fx = L.fx, c = L.c, dir = L.dir, y = L.y, half = L.half, s = Random.Range(-L.half, L.half), v = Random.Range(20f, 32f), ph = Random.Range(0, 6.28f) };

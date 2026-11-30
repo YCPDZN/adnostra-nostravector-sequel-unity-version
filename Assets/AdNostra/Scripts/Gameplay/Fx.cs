@@ -26,7 +26,7 @@ namespace AdNostra
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = Quality.tier == Quality.Tier.Low ? 1500 : 4000;
+            main.maxParticles = Quality.tier == Quality.Tier.Potato ? 700 : Quality.tier == Quality.Tier.Low ? 1500 : 4000;
             main.loop = true;
             main.playOnAwake = false;
             main.gravityModifier = 0.55f;

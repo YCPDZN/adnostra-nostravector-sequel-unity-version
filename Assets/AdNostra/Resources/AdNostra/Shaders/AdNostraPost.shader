@@ -107,5 +107,22 @@ Shader "Hidden/AdNostra/Post"
             }
             ENDCG
         }
+        Pass // 4: lite (Potato): tonemap, grade and vignette from one texture read
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            half4 frag (v2f i) : SV_Target
+            {
+                half3 c = Safe(tex2D(_MainTex, i.uv).rgb);
+                c *= _Exposure * _Tint.rgb;
+                c = ACES(c);
+                half l = dot(c, half3(0.2126, 0.7152, 0.0722));
+                c = lerp(l.xxx, c, _Saturation);
+                float2 dc = i.uv - 0.5; c *= 1 - _Vignette * dot(dc, dc) * 1.6;
+                return half4(c, 1);
+            }
+            ENDCG
+        }
     }
 }

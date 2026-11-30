@@ -179,7 +179,8 @@ namespace AdNostra
             c.allowHDR = true; c.allowMSAA = false;
             c.nearClipPlane = 0.1f; c.farClipPlane = 10;
             go.transform.position = new Vector3(0, 2, 0);
-            var rt = new RenderTexture(128, 128, 16, RenderTextureFormat.ARGBHalf)
+            int size = Quality.IsLow ? 32 : 128;
+            var rt = new RenderTexture(size, size, 16, RenderTextureFormat.ARGBHalf)
             {
                 dimension = TextureDimension.Cube, useMipMap = true, autoGenerateMips = true,
                 filterMode = FilterMode.Trilinear, name = "Ad-Nostra sky reflection"

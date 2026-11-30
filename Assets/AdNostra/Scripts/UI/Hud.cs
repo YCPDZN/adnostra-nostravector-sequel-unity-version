@@ -329,9 +329,9 @@ namespace AdNostra
             float y = p.y + 84;
             Text(new Rect(p.x + 30, y, 300, 24), "GRAPHICS", 15, GOLD, TextAnchor.UpperLeft, true);
             y += 30;
-            string[] opts = { "Auto", "Low", "Medium", "High", "Ultra" };
-            float bw = (p.width - 60 - 4 * 8) / 5;
-            for (int i = 0; i < 5; i++)
+            string[] opts = { "Auto", "Potato", "Low", "Medium", "High", "Ultra" };
+            float bw = (p.width - 60 - (opts.Length - 1) * 8) / opts.Length;
+            for (int i = 0; i < opts.Length; i++)
             {
                 bool on = Quality.choice == i - 1;
                 if (Button(new Rect(p.x + 30 + i * (bw + 8), y, bw, 46), opts[i], on))
@@ -341,7 +341,7 @@ namespace AdNostra
                 }
             }
             y += 56;
-            Text(new Rect(p.x + 30, y, p.width - 60, 40), "In force: <color=#e8c46a>" + Quality.NAMES[(int)Quality.tier] + "</color>" + (Quality.choice < 0 ? " (picked for your " + SystemInfo.graphicsDeviceName + ")" : "") + ". Grass and crowds change on the next start.", 14, DIM, TextAnchor.UpperLeft, false, false, true);
+            Text(new Rect(p.x + 30, y, p.width - 60, 40), "In force: <color=#e8c46a>" + Quality.NAMES[(int)Quality.tier] + "</color>" + (Quality.choice < 0 ? " (picked for your " + SystemInfo.graphicsDeviceName + ")" : "") + ". Grass, crowds and character models change on the next start.", 14, DIM, TextAnchor.UpperLeft, false, false, true);
             y += 50;
             y = Toggle(p, y, "Bloom", ref Quality.bloom);
             y = Toggle(p, y, "Show frame rate", ref Quality.showFps);

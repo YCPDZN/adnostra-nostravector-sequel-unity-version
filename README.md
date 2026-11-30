@@ -40,7 +40,9 @@ The browser's world is right-handed and Unity's left-handed, so the loader mirro
 - **Several Ascendants**, and **Residents**: retire an Ascendant and they live in the city as an ally who levels up
 
 ## Graphics and performance
-- Quality tiers (Low / Medium / High / Ultra), picked automatically from your graphics card, and stepped down on their own if the frame rate stays under 30
+- Quality tiers (Potato / Low / Medium / High / Ultra), picked automatically from your graphics card, memory and CPU, and stepped down on their own if the frame rate stays under 30
+- **Potato** is for old laptops with 4 GB of RAM and basic integrated graphics: the Legends use their low-poly models (about 2.6k triangles instead of 110k), no shadows, a 720p render scaled up to fill a fullscreen display, small compressed textures, a thinner crowd and a one-pass finish. A machine with under 6 GB of RAM is put on Potato automatically
+- Every tier: characters switch to their low-poly copies at a distance (LOD), model textures are compressed when loaded (about 194 MB down to 30–50 MB, under 10 MB on Potato), and the dragons get simplified meshes on Low and Potato
 - Bloom, ACES tonemapping, colour grading, contrast, adaptive sharpening, a faint lens fringe, vignette and fine grain (`Post.cs`)
 - A golden-hour sky with drifting, sun-lit clouds; a sea with rolling swell, sky reflections and a sun glitter path
 - Grass that glows when the sun is behind it, with gusts rolling across the savannah

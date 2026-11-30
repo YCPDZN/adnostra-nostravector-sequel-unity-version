@@ -27,7 +27,8 @@ namespace AdNostra
             }
             var names = Lines.List("BOT_NAMES");
             for (int i = 0; i < names.Count; i++) { int j = Random.Range(i, names.Count); (names[i], names[j]) = (names[j], names[i]); }
-            for (int i = 0; i < Mathf.Min(14, names.Count); i++) npcs.Add(Npc.Bot(this, names[i]));
+            int bots = Quality.tier == Quality.Tier.Potato ? 6 : Quality.tier == Quality.Tier.Low ? 10 : 14;   // other Ascendants walking about
+            for (int i = 0; i < Mathf.Min(bots, names.Count); i++) npcs.Add(Npc.Bot(this, names[i]));
             onlineCount = Random.Range(900, 1600);
             SpawnResidents();
         }
