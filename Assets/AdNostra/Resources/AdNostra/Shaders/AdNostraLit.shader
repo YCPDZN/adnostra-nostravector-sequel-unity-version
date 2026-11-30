@@ -31,7 +31,7 @@ Shader "AdNostra/Lit"
         sampler2D _MainTex, _BumpMap, _MetallicGlossMap, _EmissionMap;
         fixed4 _Color;
         half _Metallic, _Glossiness, _BumpScale, _VColor, _Detail;
-        half _AdDetail;   // global, set by Quality: 0 on Potato and Low skips the procedural detail
+        half _AdDetail;   // global, set by Quality: 0 on Low and Medium skips the procedural detail
         half4 _EmissionColor;
         struct Input { float2 uv_MainTex; float4 color : COLOR; float3 worldPos; float3 wNormal; };
 

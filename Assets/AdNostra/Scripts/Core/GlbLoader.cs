@@ -22,7 +22,8 @@ namespace AdNostra
             // A skinned mesh "x" with a static "x_lod" beside it (the Legends and the soldier): the _lod copy is skinned
             // to the same bones (weights taken from the nearest full-detail vertex), and the two are put on a LODGroup.
             public bool useLods = true;
-            public bool lodOnly;                 // build only the low-poly copy: no full mesh, no textures (Potato)
+            public int simplify;                 // > 0: the full mesh of a model with a _lod copy is replaced by a vertex-clustered
+                                                 // one (MeshKit.Simplify, this many grid divisions): ~110k triangles to 10-22k
             public int maxTexture = 2048;        // larger textures are halved until they fit
             public bool compress = true;         // DXT/BC (or the platform's) compression on load: about 1/4 to 1/8 the memory
         }
@@ -110,8 +111,15 @@ namespace AdNostra
                         var src = SkinSource(n.I("mesh"), n.I("skin"));
                         if (src == null) { nodes[li].gameObject.SetActive(false); BuildMesh(nodes[i], mi, n.I("skin")); continue; }
                         var low = BuildMesh(nodes[li], lodNode.I("mesh"), -1, src, nodes[i]);
-                        if (opt.lodOnly) continue;
                         var high = BuildMesh(nodes[i], mi, n.I("skin"));
+                        if (opt.simplify > 0)
+                            foreach (var r in high)
+                                if (r is SkinnedMeshRenderer smr && smr.sharedMesh)
+                                {
+                                    var full = smr.sharedMesh;
+                                    smr.sharedMesh = MeshKit.Simplify(full, opt.simplify, 8);
+                                    UnityEngine.Object.Destroy(full);   // the 110k-triangle original is never drawn, so it isn't kept
+                                }
                         var lg = root.AddComponent<LODGroup>();
                         lg.fadeMode = LODFadeMode.None;
                         // full detail while the character fills more than 8% of the screen's height (about 20 m away at

@@ -61,16 +61,16 @@ namespace AdNostra
                         else
                         {
                             GameObject go = null;
-                            // On Potato the Legends are built from their low-poly copies alone (no full mesh, no textures);
-                            // the soldier keeps its full mesh, since the player wears it up close.
+                            // On every tier the Legends' 110k-triangle sculpts are simplified to 10-22k (their textures kept),
+                            // with the shipped low-poly copy beyond ~20 m. The soldier is already light (16k) and kept as is.
                             var opt = new GlbLoader.Options
                             {
-                                maxTexture = Quality.MaxTexture,
-                                lodOnly = Quality.tier == Quality.Tier.Potato && kv.Key != "soldier",
+                                maxTexture = Quality.maxTexture,
+                                simplify = kv.Key == "soldier" ? 0 : 70,
                             };
                             try { go = GlbLoader.Load(req.downloadHandler.data, kv.Key, opt); }
                             catch (System.Exception ex) { error = kv.Value + ": " + ex.Message; Debug.LogException(ex); }
-                            if (go && Quality.IsLow && (kv.Key == "tuldran" || kv.Key == "taiman"))
+                            if (go && (kv.Key == "tuldran" || kv.Key == "taiman"))
                             {   // the dragons have no low-poly copy: make one (about 80k triangles down to 15k)
                                 foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                                     smr.sharedMesh = MeshKit.Simplify(smr.sharedMesh, 60, 8);

@@ -28,7 +28,7 @@ Shader "AdNostra/Sky"
             fixed4 _Top, _Horizon, _Ground, _SunColor, _CloudLit, _CloudShade;
             float4 _SunDir;
             float _CloudCover, _CloudSpeed;
-            float _AdCloudOctaves;   // global, set by Quality: 2 on Potato, 3 on Low, 5 above
+            float _AdCloudOctaves;   // global, set by Quality: 2 on Low up to 5 on Ultra
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert (appdata_base v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.dir = v.vertex.xyz; return o; }
 

@@ -107,7 +107,7 @@ Shader "Hidden/AdNostra/Post"
             }
             ENDCG
         }
-        Pass // 4: lite (Potato): tonemap, grade and vignette from one texture read
+        Pass // 4: lite (Low tier): tonemap, grade and vignette from one texture read
         {
             CGPROGRAM
             #pragma vertex vert

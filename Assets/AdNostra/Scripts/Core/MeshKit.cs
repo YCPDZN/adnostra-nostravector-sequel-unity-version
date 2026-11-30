@@ -297,6 +297,7 @@ namespace AdNostra
             if (hasW) { mesh.boneWeights = nw; mesh.bindposes = src.bindposes; }
             mesh.SetTriangles(nt, 0);
             if (!hasN) mesh.RecalculateNormals();
+            if (hasUV && src.tangents.Length == v.Length) mesh.RecalculateTangents();   // keeps normal maps working
             mesh.RecalculateBounds();
             return mesh;
         }

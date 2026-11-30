@@ -179,7 +179,7 @@ namespace AdNostra
             c.allowHDR = true; c.allowMSAA = false;
             c.nearClipPlane = 0.1f; c.farClipPlane = 10;
             go.transform.position = new Vector3(0, 2, 0);
-            int size = Quality.IsLow ? 32 : 128;
+            int size = 64;
             var rt = new RenderTexture(size, size, 16, RenderTextureFormat.ARGBHalf)
             {
                 dimension = TextureDimension.Cube, useMipMap = true, autoGenerateMips = true,

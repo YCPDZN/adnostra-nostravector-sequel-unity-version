@@ -329,7 +329,7 @@ namespace AdNostra
             float y = p.y + 84;
             Text(new Rect(p.x + 30, y, 300, 24), "GRAPHICS", 15, GOLD, TextAnchor.UpperLeft, true);
             y += 30;
-            string[] opts = { "Auto", "Potato", "Low", "Medium", "High", "Ultra" };
+            string[] opts = { "Auto", "Low", "Medium", "High", "Ultra" };
             float bw = (p.width - 60 - (opts.Length - 1) * 8) / opts.Length;
             for (int i = 0; i < opts.Length; i++)
             {

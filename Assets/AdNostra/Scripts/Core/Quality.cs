@@ -2,16 +2,17 @@ using UnityEngine;
 
 namespace AdNostra
 {
-    // Graphics quality, so the game runs well on anything from integrated graphics to a big GPU. On first run it picks a
-    // tier from the hardware (Auto); while on Auto it watches the frame rate and steps down a tier if frames run long.
-    // Every setting is kept in PlayerPrefs and can be changed in Settings.
+    // Graphics quality. Every tier, Ultra included, is built to run on a 4 GB laptop with basic integrated graphics:
+    // the expensive things are gone everywhere (110k-triangle characters, uncompressed textures, 4K rendering,
+    // multi-sample HDR, long soft-shadow cascades), and the tiers differ only in extras that stay cheap: how far you
+    // see grass and people, shadows, bloom, surface grain, cloud detail and the size of the crowd.
+    //
+    // On first run it picks a tier from the hardware (Auto); while on Auto it watches the frame rate and steps down a
+    // tier if frames run long. Every setting is kept in PlayerPrefs and can be changed in Settings.
     public static class Quality
     {
-        // Potato: old laptops, 4 GB of RAM, basic integrated graphics. Low-poly characters only, no shadows, a lower
-        // render resolution in fullscreen, small compressed textures, a thinner crowd and the cheap post pass.
-        public enum Tier { Potato, Low, Medium, High, Ultra }
-        public static readonly string[] NAMES = { "Potato", "Low", "Medium", "High", "Ultra" };
-        public static bool IsLow => tier <= Tier.Low;
+        public enum Tier { Low, Medium, High, Ultra }
+        public static readonly string[] NAMES = { "Low", "Medium", "High", "Ultra" };
 
         public static int choice = -1;          // -1 Auto, else a Tier
         public static Tier tier = Tier.High;    // what's in force
@@ -19,16 +20,14 @@ namespace AdNostra
         public static float music = 0.6f, sensitivity = 1, fov = 60;
 
         // what the world reads (set by Apply)
-        public static float grassDist = 175, grassDensity = 1, charDist = 100, lifeDist = 150, fogEnd = 1500;
-        public static int msaa = 4;
+        public static float grassDist = 120, grassDensity = 0.7f, charDist = 80, lifeDist = 110, fogEnd = 1100;
+        public static int msaa, renderHeight, crowd, bots, traffic, particles, maxTexture;
 
         public static string Device => SystemInfo.graphicsDeviceName + " · " + SystemInfo.graphicsMemorySize + " MB";
 
         public static void Load()
         {
-            // v2 added Potato as tier 0; a choice saved before that is shifted up by one
-            if (PlayerPrefs.HasKey("adnostra.q.choice2")) choice = PlayerPrefs.GetInt("adnostra.q.choice2", -1);
-            else { int old = PlayerPrefs.GetInt("adnostra.q.choice", -1); choice = old >= 0 ? Mathf.Min(old + 1, (int)Tier.Ultra) : -1; }
+            choice = Mathf.Clamp(PlayerPrefs.GetInt("adnostra.q.choice", -1), -1, (int)Tier.Ultra);
             showFps = PlayerPrefs.GetInt("adnostra.q.fps", 0) == 1;
             bloom = PlayerPrefs.GetInt("adnostra.q.bloom", 1) == 1;
             invertY = PlayerPrefs.GetInt("adnostra.q.invy", 0) == 1;
@@ -41,7 +40,7 @@ namespace AdNostra
 
         public static void Save()
         {
-            PlayerPrefs.SetInt("adnostra.q.choice2", choice);
+            PlayerPrefs.SetInt("adnostra.q.choice", choice);
             PlayerPrefs.SetInt("adnostra.q.fps", showFps ? 1 : 0);
             PlayerPrefs.SetInt("adnostra.q.bloom", bloom ? 1 : 0);
             PlayerPrefs.SetInt("adnostra.q.invy", invertY ? 1 : 0);
@@ -51,46 +50,49 @@ namespace AdNostra
             PlayerPrefs.Save();
         }
 
-        // A guess from the hardware. System memory matters as much as the GPU: a 4 GB laptop gets Potato whatever its
-        // graphics, basic integrated graphics get Low (Potato if short of memory or cores), big GPUs Ultra.
+        // A guess from the hardware. Since every tier is light, this mostly decides how much of the extras to add:
+        // software renderers and very weak machines get Low, most laptops High, dedicated graphics cards Ultra.
         public static Tier Detect()
         {
             string n = SystemInfo.graphicsDeviceName.ToLowerInvariant();
             int vram = SystemInfo.graphicsMemorySize, ram = SystemInfo.systemMemorySize, cores = SystemInfo.processorCount;
-            bool integrated = n.Contains("intel") || n.Contains("uhd") || n.Contains("iris") || n.Contains("radeon(tm) graphics") || n.Contains("vega") || n.Contains("adreno") || n.Contains("mali") || n.Contains("apple m1");
-            bool basicIntegrated = integrated && !n.Contains("iris xe") && !n.Contains("arc") && !n.Contains("apple") && !n.Contains("780m") && !n.Contains("680m");
+            bool integrated = n.Contains("intel") || n.Contains("uhd") || n.Contains("iris") || n.Contains("radeon(tm) graphics") || n.Contains("vega") || n.Contains("adreno") || n.Contains("mali") || n.Contains("apple");
             bool software = n.Contains("llvmpipe") || n.Contains("swiftshader") || n.Contains("microsoft basic") || n.Contains("lavapipe");
-            if (software || ram < 6000 || cores <= 2 || SystemInfo.graphicsShaderLevel < 45 || vram < 1000) return Tier.Potato;
-            if (SystemInfo.deviceType == DeviceType.Handheld) return Tier.Low;
-            if (basicIntegrated) return ram < 7000 || cores <= 4 ? Tier.Potato : Tier.Low;
-            if (integrated) return ram < 12000 ? Tier.Low : Tier.Medium;
-            if (vram < 2500) return Tier.Low;
-            if (vram >= 7500 && cores >= 8 && ram >= 16000) return Tier.Ultra;
-            if (vram >= 3500) return Tier.High;
-            return Tier.Medium;
+            if (software || cores <= 2 || ram < 3500 || SystemInfo.graphicsShaderLevel < 35) return Tier.Low;
+            if (ram < 6000 || SystemInfo.deviceType == DeviceType.Handheld) return Tier.Medium;
+            if (integrated || vram < 3000) return Tier.High;
+            return Tier.Ultra;
         }
 
         static void Settings()
         {
             switch (tier)
             {
-                case Tier.Potato: grassDist = 55; grassDensity = 0.25f; charDist = 45; lifeDist = 65; fogEnd = 520; msaa = 0; renderHeight = 720; break;
-                case Tier.Low: grassDist = 85; grassDensity = 0.45f; charDist = 60; lifeDist = 90; fogEnd = 750; msaa = 0; renderHeight = 900; break;
-                case Tier.Medium: grassDist = 130; grassDensity = 0.75f; charDist = 80; lifeDist = 120; fogEnd = 1100; msaa = 2; renderHeight = 0; break;
-                case Tier.High: grassDist = 175; grassDensity = 1; charDist = 100; lifeDist = 150; fogEnd = 1500; msaa = 4; renderHeight = 0; break;
-                default: grassDist = 220; grassDensity = 1.25f; charDist = 130; lifeDist = 190; fogEnd = 1700; msaa = 8; renderHeight = 0; break;
+                case Tier.Low:
+                    grassDist = 55; grassDensity = 0.3f; charDist = 50; lifeDist = 70; fogEnd = 600;
+                    renderHeight = 720; crowd = 20; bots = 6; traffic = 8; particles = 800; maxTexture = 512; break;
+                case Tier.Medium:
+                    grassDist = 90; grassDensity = 0.5f; charDist = 65; lifeDist = 90; fogEnd = 850;
+                    renderHeight = 900; crowd = 32; bots = 8; traffic = 16; particles = 1500; maxTexture = 512; break;
+                case Tier.High:
+                    grassDist = 120; grassDensity = 0.7f; charDist = 80; lifeDist = 110; fogEnd = 1100;
+                    renderHeight = 1080; crowd = 44; bots = 10; traffic = 24; particles = 2500; maxTexture = 1024; break;
+                default:
+                    grassDist = 150; grassDensity = 0.9f; charDist = 100; lifeDist = 140; fogEnd = 1400;
+                    renderHeight = 1080; crowd = 56; bots = 12; traffic = 32; particles = 3500; maxTexture = 1024; break;
             }
+            msaa = 0;   // with HDR, MSAA costs more than the whole frame on integrated graphics; the post pass sharpens instead
         }
 
-        // the most pixels a tier renders in fullscreen (0 = the display's own); the image is scaled up to fill the screen
-        public static int renderHeight;
+        // In fullscreen, never render more than renderHeight lines (a 4K screen gets a 1080p image scaled up, which is
+        // what keeps the frame cheap on a high-resolution laptop panel). Windows keep their size.
         static int nativeW, nativeH;
 
         static void ApplyResolution()
         {
             if (Application.isEditor) return;
             var mode = Screen.fullScreenMode;
-            if (mode != FullScreenMode.FullScreenWindow && mode != FullScreenMode.ExclusiveFullScreen) return;   // windows keep their size
+            if (mode != FullScreenMode.FullScreenWindow && mode != FullScreenMode.ExclusiveFullScreen) return;
             if (nativeW == 0) { nativeW = Display.main.systemWidth; nativeH = Display.main.systemHeight; }
             if (nativeW <= 0 || nativeH <= 0) return;
             int h = renderHeight > 0 && nativeH > renderHeight ? renderHeight : nativeH;
@@ -98,38 +100,35 @@ namespace AdNostra
             if (Screen.width != w || Screen.height != h) Screen.SetResolution(w, h, mode);
         }
 
-        // textures: largest size kept (the models' 1024 maps are halved on the low tiers) and compressed on load
-        public static int MaxTexture => tier <= Tier.Low ? 512 : 2048;
-
-        // put the tier into force: shadows, anti-aliasing, texture filtering, draw distances
+        // put the tier into force
         public static void Apply(Camera cam)
         {
             Settings();
-            bool potato = tier == Tier.Potato, low = tier == Tier.Low;
+            bool low = tier == Tier.Low, ultra = tier == Tier.Ultra;
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = tier <= Tier.Low ? 60 : 120;
+            Application.targetFrameRate = 60;
             QualitySettings.antiAliasing = msaa;
-            QualitySettings.pixelLightCount = tier <= Tier.Low ? 0 : 1;
-            QualitySettings.anisotropicFiltering = tier <= Tier.Low ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
-            QualitySettings.globalTextureMipmapLimit = potato ? 1 : 0;
-            // characters switch to their low-poly copies (the models' own _lod meshes) sooner on the low tiers
-            QualitySettings.lodBias = potato ? 0.35f : low ? 0.6f : tier == Tier.Ultra ? 2 : 1.2f;
+            QualitySettings.pixelLightCount = 0;     // the sun is the only per-pixel light; the glows are emissive
+            QualitySettings.anisotropicFiltering = low ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
+            QualitySettings.globalTextureMipmapLimit = 0;
+            // characters switch from their simplified model to the shipped low-poly copy at a distance
+            QualitySettings.lodBias = low ? 0.5f : tier == Tier.Medium ? 0.7f : ultra ? 1.3f : 1;
             QualitySettings.maximumLODLevel = 0;
-            QualitySettings.shadows = potato ? ShadowQuality.Disable : low ? ShadowQuality.HardOnly : ShadowQuality.All;
-            QualitySettings.shadowResolution = tier <= Tier.Low ? ShadowResolution.Low : tier == Tier.Medium ? ShadowResolution.Medium : tier == Tier.High ? ShadowResolution.High : ShadowResolution.VeryHigh;
-            QualitySettings.shadowDistance = potato ? 0 : low ? 35 : tier == Tier.Medium ? 75 : tier == Tier.High ? 110 : 160;
-            QualitySettings.shadowCascades = tier <= Tier.Low ? 1 : tier == Tier.Ultra ? 4 : 2;
+            // shadows: none on Low, one hard cascade on Medium, soft from High; short distances throughout
+            QualitySettings.shadows = low ? ShadowQuality.Disable : tier == Tier.Medium ? ShadowQuality.HardOnly : ShadowQuality.All;
+            QualitySettings.shadowResolution = ultra ? ShadowResolution.Medium : ShadowResolution.Low;
+            QualitySettings.shadowDistance = low ? 0 : tier == Tier.Medium ? 35 : ultra ? 70 : 50;
+            QualitySettings.shadowCascades = ultra ? 2 : 1;
             QualitySettings.shadowProjection = ShadowProjection.StableFit;
             QualitySettings.softParticles = false;
             QualitySettings.realtimeReflectionProbes = false;
-            QualitySettings.billboardsFaceCameraPosition = false;
-            QualitySettings.skinWeights = tier <= Tier.Low ? SkinWeights.TwoBones : SkinWeights.FourBones;
-            QualitySettings.particleRaycastBudget = potato ? 16 : 256;
+            QualitySettings.skinWeights = ultra ? SkinWeights.FourBones : SkinWeights.TwoBones;
+            QualitySettings.particleRaycastBudget = 64;
             RenderSettings.fogEndDistance = fogEnd;
             RenderSettings.fogStartDistance = Mathf.Min(110, fogEnd * 0.2f);
-            // shader work that only pays off on a capable GPU: surface grain, cloud detail
-            Shader.SetGlobalFloat("_AdDetail", tier <= Tier.Low ? 0 : 1);
-            Shader.SetGlobalFloat("_AdCloudOctaves", potato ? 2 : low ? 3 : 5);
+            // shader extras: surface grain from High, cloud detail by tier
+            Shader.SetGlobalFloat("_AdDetail", tier >= Tier.High ? 1 : 0);
+            Shader.SetGlobalFloat("_AdCloudOctaves", low ? 2 : tier == Tier.Medium ? 3 : ultra ? 5 : 4);
             ApplyResolution();
             if (cam)
             {
@@ -137,7 +136,8 @@ namespace AdNostra
                 cam.allowMSAA = msaa > 0;
                 cam.allowHDR = true;
                 var post = cam.GetComponent<Post>();
-                if (post) { post.bloom = bloom && tier > Tier.Low; post.halfRes = tier <= Tier.Medium; post.lite = potato; }
+                // bloom always at quarter resolution; Low uses the single-pass finish (no bloom or sharpen)
+                if (post) { post.bloom = bloom && !low; post.halfRes = true; post.lite = low; }
             }
         }
 
@@ -150,7 +150,7 @@ namespace AdNostra
         {
             acc += unscaledDt; frames++;
             if (acc >= 0.5f) { fps = frames / acc; window += acc; acc = 0; frames = 0; }
-            if (choice >= 0 || tier == Tier.Potato) return null;
+            if (choice >= 0 || tier == Tier.Low) return null;
             if ((settle -= unscaledDt) > 0) { window = 0; slowFor = 0; return null; }
             if (fps < 30) slowFor += unscaledDt; else slowFor = Mathf.Max(0, slowFor - unscaledDt * 2);
             if (slowFor > 6)
