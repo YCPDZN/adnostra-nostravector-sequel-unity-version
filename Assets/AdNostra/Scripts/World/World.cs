@@ -268,6 +268,7 @@ namespace AdNostra
                         var p = new Vector3(x, 0, z);
                         if (Flat(p) < RING_R + 6 || Flat(p - RESV) < 58 || Flat(p - CRATER) < 74 || Flat(p - TENE) < 64 || Flat(p - RAIL) < 62 || Flat(p - MARKET) < 22) continue;
                         if (Mathf.Abs(x) < 6 && z > 0 && z < 330) continue;            // the north road
+                        if (Flat(p - TitleStage.AT) < 2.4f) continue;                   // under the title screen's pedestal
                         if (Homestead.InArea(p, 4) || Mathf.Abs(x) < 6 && z < 0) continue;   // the Homestead and the Harbour Road
                         if (Mathf.Abs(z - 5) < 6 && x < 0 && x > -125) continue;      // the west road
                         float dens = Mathf.PerlinNoise(x * 0.03f, z * 0.03f);
@@ -821,6 +822,7 @@ namespace AdNostra
         bool Clear(Vector3 p, float pad)
         {
             if (Flat(p) < RING_R + 10 + pad) return false;
+            if (Flat(p - TitleStage.AT) < 5 + pad) return false;                       // the title screen's clearing
             foreach (var z in zones) if (z.id != "city" && Flat(p - z.c) < z.r + pad) return false;
             if (Mathf.Abs(p.x) < 10 && p.z > 0 && p.z < CRATER.z) return false;
             if (Mathf.Abs(p.x) < 10 && p.z < 0) return false;                       // the Harbour Road
