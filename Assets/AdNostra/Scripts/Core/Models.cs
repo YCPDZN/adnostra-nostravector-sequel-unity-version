@@ -61,12 +61,16 @@ namespace AdNostra
                         else
                         {
                             GameObject go = null;
-                            // On every tier the Legends' 110k-triangle sculpts are simplified to 10-22k (their textures kept),
-                            // with the shipped low-poly copy beyond ~20 m. The soldier is already light (16k) and kept as is.
+                            // The named characters' 110k-triangle sculpts are simplified by tier: coarse on Low (about 10k
+                            // triangles), finer on Medium and High, and kept whole on Ultra; the shipped low-poly copy takes
+                            // over beyond ~20 m whatever the tier. Their textures get one step more resolution than the
+                            // world's. The soldier is already light (16k) and kept as is.
+                            bool named = Named(kv.Key);
+                            var tier = Quality.tier;
                             var opt = new GlbLoader.Options
                             {
-                                maxTexture = Quality.maxTexture,
-                                simplify = kv.Key == "soldier" ? 0 : 70,
+                                maxTexture = named ? (tier == Quality.Tier.Low ? 512 : tier == Quality.Tier.Medium ? 1024 : 2048) : Quality.maxTexture,
+                                simplify = kv.Key == "soldier" ? 0 : tier == Quality.Tier.Low ? 60 : tier == Quality.Tier.Medium ? 85 : tier == Quality.Tier.High ? 130 : 0,
                             };
                             try { go = GlbLoader.Load(req.downloadHandler.data, kv.Key, opt); }
                             catch (System.Exception ex) { error = kv.Value + ": " + ex.Message; Debug.LogException(ex); }
@@ -81,6 +85,7 @@ namespace AdNostra
                                 var b = Measure(go);
                                 heights[kv.Key] = b.size.y;
                                 if (kv.Key == "croxian") Weapons.Scythe().SetParent(go.transform, false);
+                                if (named) Enhance(go);
                                 protos[kv.Key] = go;
                             }
                         }
@@ -94,6 +99,29 @@ namespace AdNostra
             yield return Resources.UnloadUnusedAssets();
             System.GC.Collect();
             progress(1, "done");
+        }
+
+        // the named characters (everyone but the Ascendant armour and the dragons)
+        public static bool Named(string id) => id != "soldier" && id != "tuldran" && id != "taiman";
+
+        // A named character's finish: a soft rim of light around the silhouette so they stand out from the scene (it
+        // follows the time of day: warm and bright by day, a faint cool edge at night), the normal maps at full
+        // strength, and shadows cast and received.
+        static void Enhance(GameObject go)
+        {
+            var done = new HashSet<Material>();
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; r.receiveShadows = true;
+                if (r is SkinnedMeshRenderer smr) { smr.quality = SkinQuality.Bone4; smr.updateWhenOffscreen = false; }
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (!m || !done.Add(m) || m.name == "Glow" || !m.HasProperty("_Rim")) continue;
+                    m.SetFloat("_Rim", 0.55f);
+                    m.SetColor("_RimColor", new Color(0.85f, 0.9f, 1f));
+                    if (m.GetFloat("_BumpScale") > 0) m.SetFloat("_BumpScale", Mathf.Max(1, m.GetFloat("_BumpScale")));
+                }
+            }
         }
 
         static Bounds Measure(GameObject go)

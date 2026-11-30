@@ -534,7 +534,7 @@ namespace AdNostra
             if (!alive) { t.position = new Vector3(pos.x, 0.3f, pos.z); t.rotation = Quaternion.Euler(0, shownYaw * Mathf.Rad2Deg, 0) * Quaternion.Euler(-90, 0, 0); }
             else { t.position = pos; t.rotation = Quaternion.Euler(0, shownYaw * Mathf.Rad2Deg, 0); }
             if (rig.group.activeSelf != visible) rig.group.SetActive(visible);
-            ri.pos = pos; ri.yaw = shownYaw; ri.dead = !alive; ri.combat = target != null && target.alive;
+            ri.pos = pos; ri.yaw = shownYaw; ri.dead = !alive; ri.combat = target != null && target.alive; ri.crossArms = deputy != null;
             if (visible) rig.Animate(ri, dt, G.time);
         }
 

@@ -18,6 +18,7 @@ namespace AdNostra
         public string actHint;         // which act (consumed)
         public float windK;            // 0..1: a Remnant winding up a blow (arms raised)
         public float slow = 1;         // a Hollowed's sluggish, dragging gait
+        public bool crossArms;         // standing with arms folded across the chest (a deputy on the dais)
     }
 
     // The rigged Ascendant model and its procedural animation: a C# port of src/soldier.js. Any model with the
@@ -66,7 +67,7 @@ namespace AdNostra
         int[] hold;
 
         // animation state (soldier.js's rig.st)
-        float lx, lz, ly, lyaw, yawRate, spd, vy, phase, seed, air, slide, glideW, combatW, blk, actT, lastAtk;
+        float lx, lz, ly, lyaw, yawRate, spd, vy, phase, seed, air, slide, glideW, combatW, blk, actT, lastAtk, cross;
         bool started;
         int combo;
         SoldierActs.Act act;
@@ -197,36 +198,68 @@ namespace AdNostra
             R(p, L ? "shinL" : "shinR", knee, 0, 0, w);
             R(p, L ? "footL" : "footR", 0.35f * Mathf.Max(0, -sn) * (A > 0.6f ? 1 : 0.4f) - 0.1f * knee * 0.3f, 0, 0, w);
         }
+        // Walking, running and sprinting, grounded and weighty (Dark Souls / RuneScape / Warframe rather than the old
+        // arms-back "ninja" sprint): a moderate lean that grows with speed, the hips and shoulders counter-turning, the
+        // free arm swinging against the legs (relaxed at a walk, pumping with bent elbows at a sprint), and the weapon
+        // carried the way it would be: a sword low at the side, a greatsword, staff or scythe braced and heavy, a rifle
+        // at low ready in both hands.
         static void PoseGait(float[] p, float w, float ph, float k, string weapon)
         {
             float run = Clamp(k, 0, 1), spr = Clamp(k - 1, 0, 1);
-            float A = 0.42f + 0.4f * run + 0.22f * spr, B = 0.55f + 0.95f * run + 0.4f * spr, Bmin = 0.06f + 0.2f * run + 0.05f * spr;
-            float bas = 0.06f * run + 0.14f * spr, lean = 0.04f + 0.16f * run + 0.32f * spr;
-            float sL = Sin(ph);
+            bool heavy = weapon == "greatsword" || weapon == "staff" || weapon == "scythe";
+            float A = 0.40f + 0.36f * run + 0.14f * spr, B = 0.52f + 0.85f * run + 0.3f * spr, Bmin = 0.06f + 0.18f * run + 0.04f * spr;
+            if (heavy) { A *= 0.92f; B *= 0.95f; }
+            float bas = 0.05f * run + 0.08f * spr, lean = 0.05f + 0.11f * run + 0.13f * spr + (heavy ? 0.03f : 0);
+            float sL = Sin(ph), cL = Cos(ph);
             GaitLeg(p, "L", ph, A, B, Bmin, bas, w); GaitLeg(p, "R", ph + Mathf.PI, A, B, Bmin, bas, w);
-            float bob = (0.025f - 0.08f * run - 0.01f * spr) * Cos(2 * ph);
-            S(p, "hipsY", bob - 0.02f * run - 0.04f * spr, w);
-            S(p, "hips.y", -0.13f * sL * (1 - 0.4f * spr), w); S(p, "chest.y", 0.26f * sL * (1 - 0.5f * spr), w);
-            S(p, "hips.z", 0.04f * Cos(ph) * (1 - run), w);
-            S(p, "spine.x", lean * 0.55f, w); S(p, "chest.x", lean * 0.45f, w); S(p, "neck.x", -lean * 0.5f, w); S(p, "head.x", -lean * 0.3f, w);
-            float ninja = (weapon == "blade" || weapon == "greatsword" || weapon == "daggers" || weapon == "none") ? spr : 0;
-            float armA = (0.3f + 0.6f * run) * (1 - ninja), elbow = 0.25f + 1.1f * run;
-            if (weapon == "scythe")
+            // weight: the body drops onto each step and rises between them, heavier with a big weapon
+            float bob = (0.022f - 0.06f * run - 0.008f * spr) * Cos(2 * ph) * (heavy ? 1.15f : 1);
+            S(p, "hipsY", bob - 0.02f * run - 0.03f * spr, w);
+            S(p, "hips.y", -0.12f * sL * (1 - 0.3f * spr), w); S(p, "chest.y", 0.20f * sL * (1 - 0.35f * spr), w);
+            S(p, "hips.z", 0.035f * cL * (1 - run * 0.7f), w);
+            S(p, "spine.x", lean * 0.55f, w); S(p, "chest.x", lean * 0.45f, w); S(p, "neck.x", -lean * 0.65f, w); S(p, "head.x", -lean * 0.35f, w);
+            M(p, "clav", 0, 0, -0.04f * run, w);   // shoulders settle a little at speed
+
+            // the free (left) arm: swings opposite the left leg; elbows bend more the faster you go
+            float swing = (0.26f + 0.40f * run + 0.16f * spr) * (heavy ? 0.6f : 1);
+            float elbow = 0.28f + 0.75f * run + 0.45f * spr;
+            void FreeArm(bool left, float s, float zOut)
             {
-                R(p, "uarmL", 0.05f * sL, 0, 0, w);
-                R(p, "uarmR", -0.08f * sL - 0.25f * run, 0, 0.05f, w); R(p, "farmR", 0.15f - 0.3f * run, 0, 0, w); R(p, "handR", 0.25f * run, 0, 0, w);
-                return;
+                R(p, left ? "uarmL" : "uarmR", swing * s, 0, zOut + (left ? 0.04f : -0.04f) * run, w);
+                R(p, left ? "farmL" : "farmR", -elbow - 0.22f * Mathf.Max(0, -s) * run, 0, 0, w);   // the forearm comes up as the arm swings forward
+                R(p, left ? "handL" : "handR", 0.1f * run, 0, 0, w);
             }
-            R(p, "uarmL", armA * sL, 0, 0.1f + 0.05f * run, w); R(p, "farmL", -elbow - 0.25f * Mathf.Max(0, -sL) * run, 0, 0, w);
-            if (weapon == "staff" && spr > 0)
+
+            switch (weapon)
             {
-                R(p, "uarmR", armA * -sL * (1 - spr) + 0.85f * spr, 0, -0.1f - 0.15f * spr, w); R(p, "farmR", -elbow * (1 - spr) - 0.35f * spr, 0, 0, w);
-            }
-            else { R(p, "uarmR", -armA * sL, 0, -0.1f - 0.05f * run, w); R(p, "farmR", -elbow - 0.25f * Mathf.Max(0, sL) * run, 0, 0, w); }
-            if (ninja > 0)
-            {
-                M(p, "uarm", 1.2f + 0.06f * Sin(ph * 2), 0, 0.32f, w * ninja); M(p, "farm", elbow - 0.2f, 0, 0, w * ninja);
-                S(p, "chest.x", 0.08f, w * ninja); M(p, "clav", 0, 0.12f, 0, w * ninja);
+                case "scythe":   // the scythe trailed in the right hand, blade low behind; the left arm swings
+                    FreeArm(true, sL, 0.1f);
+                    R(p, "uarmR", -0.08f * sL * (1 - run) - 0.22f * run, 0, -0.05f, w); R(p, "farmR", 0.12f - 0.35f * run, 0, 0, w); R(p, "handR", 0.2f * run, 0, 0, w);
+                    break;
+                case "greatsword":   // carried low and across, braced: little swing on either side
+                case "staff":
+                    FreeArm(true, sL, 0.1f);
+                    R(p, "uarmR", -0.18f - 0.18f * run - 0.04f * sL, 0, -0.12f, w);
+                    R(p, "farmR", -0.55f - 0.25f * run, weapon == "staff" ? -0.15f : 0, 0, w);
+                    R(p, "handR", weapon == "staff" ? 0.6f : 0.35f + 0.1f * run, 0, 0, w);
+                    break;
+                case "gun":   // rifle at low ready, both hands on it, barely moving with the stride
+                    R(p, "uarmR", -0.45f - 0.1f * run + 0.03f * sL, -0.15f, -0.08f, w); R(p, "farmR", -1.15f, 0, 0, w); R(p, "handR", 0.15f, 0, 0, w);
+                    R(p, "uarmL", -0.55f - 0.1f * run - 0.03f * sL, 0.25f, 0.18f, w); R(p, "farmL", -1.35f, 0, 0, w);
+                    S(p, "chest.y", 0.12f, w);
+                    break;
+                case "daggers":   // a blade in each hand, both arms swinging close, blades back along the forearms
+                    FreeArm(true, sL, 0.08f); FreeArm(false, -sL, -0.08f);
+                    break;
+                case "none":
+                    FreeArm(true, sL, 0.1f); FreeArm(false, -sL, -0.1f);
+                    break;
+                default:   // a sword or sabre held low at the side, point back and down; a shorter swing on that side
+                    FreeArm(true, sL, 0.1f);
+                    R(p, "uarmR", -swing * 0.55f * sL - 0.05f * run, 0, -0.1f - 0.04f * run, w);
+                    R(p, "farmR", -0.35f - 0.45f * run - 0.25f * spr, 0, 0, w);
+                    R(p, "handR", 1.57f + 0.45f * run + 0.25f * spr, 0, 0, w);   // wrist turned against the elbow so the blade points back and down at any speed
+                    break;
             }
         }
         static void PoseAir(float[] p, float w, float vy, float spd)
@@ -378,6 +411,10 @@ namespace AdNostra
                     O("uarmL.x", -1.0f, w); O("uarmL.z", -0.3f, w); O("farmL.x", -1.8f, w); O("chest.y", 0.15f, w);
                     k = Mathf.Max(k, 22);
                 }
+                // ---- arms folded across the chest (deputies on duty); fades out if they move, block or fight
+                bool folding = e.crossArms && !e.block && !e.combat && wMove < 0.5f && grounded;
+                cross += ((folding ? 1 : 0) - cross) * (1 - Mathf.Exp(-dt * 6));
+                if (cross > 0.01f) { PoseCrossArms(cross); k = Mathf.Max(k, 12); }
                 // ---- a Remnant winding up a blow: both arms drawn back overhead
                 if (e.windK > 0.001f) { O("uarmR.x", -2.6f, e.windK); O("uarmL.x", -2.6f, e.windK); O("farmR.x", -0.4f, e.windK); O("farmL.x", -0.4f, e.windK); O("spine.x", -0.15f, e.windK); k = Mathf.Max(k, 18); }
                 // ---- act overlay (only its own channels)
@@ -414,11 +451,30 @@ namespace AdNostra
                 if (act != null && act.name == "spin") C[PIVY] = T[PIVY];
             }
             // ---- apply
-            if (hold != null) foreach (int i in hold) if (i >= 0) C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = 0;
+            bool armed = cross < 0.5f;   // weapons are put away while the arms are folded
+            if (weaponR && weaponR.gameObject.activeSelf != armed) weaponR.gameObject.SetActive(armed);
+            if (weaponL && weaponL.gameObject.activeSelf != armed) weaponL.gameObject.SetActive(armed);
+            if (hold != null && cross < 0.5f) foreach (int i in hold) if (i >= 0) C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = 0;
             for (int i = 0; i < bones.Length; i++) bones[i].localRotation = FromThree(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]);
             bones[0].localPosition = new Vector3(hipsRest.x, hipsRest.y + C[HIPSY], hipsRest.z);
             pivot.localPosition = new Vector3(0, 1 + C[PIVDY], 0);
             pivot.localRotation = FromThree(C[PIVX], C[PIVY], C[PIVZ]);
+        }
+
+        // Arms folded across the chest: upper arms hang a little forward, rotated inward so the bent forearms
+        // lie across the body, right forearm over the left. (three.js space like the other poses; tune here.)
+        public static float CrossUpX = -0.30f, CrossUpZ = 0.10f, CrossTwist = -1.15f, CrossElbow = -1.95f;
+        void PoseCrossArms(float w)
+        {
+            O("clavL.x", 0, w); O("clavL.y", 0.05f, w); O("clavL.z", 0, w);
+            O("clavR.x", 0, w); O("clavR.y", -0.05f, w); O("clavR.z", 0, w);
+            O("uarmL.x", CrossUpX + 0.05f, w); O("uarmL.y", CrossTwist, w); O("uarmL.z", CrossUpZ, w);
+            O("uarmR.x", CrossUpX - 0.05f, w); O("uarmR.y", -CrossTwist, w); O("uarmR.z", -CrossUpZ, w);
+            O("farmL.x", CrossElbow, w); O("farmL.y", 0, w); O("farmL.z", 0, w);
+            O("farmR.x", CrossElbow + 0.12f, w); O("farmR.y", 0, w); O("farmR.z", 0, w);
+            O("handL.x", 0.1f, w); O("handL.y", 0, w); O("handL.z", 0.15f, w);
+            O("handR.x", 0.1f, w); O("handR.y", 0, w); O("handR.z", -0.15f, w);
+            O("chest.x", -0.03f, w); O("chest.y", 0, w); O("chest.z", 0, w); O("hips.z", 0, w);
         }
 
         // override a channel toward v by weight w

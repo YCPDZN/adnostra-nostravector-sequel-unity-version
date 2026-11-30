@@ -24,7 +24,7 @@ namespace AdNostra
         static readonly Color RED = new Color(0.86f, 0.2f, 0.27f), GREEN = new Color(0.32f, 0.86f, 0.5f), INK = new Color(0.03f, 0.04f, 0.055f, 0.84f);
 
         Font font;
-        Texture2D panelT, softT, btnT, btnHoverT, btnDownT, goldT, goldHoverT, trackT, fillT, pillT, vignetteT, keyT, slotT, slotSelT, uplinkT, shadeT, fadeLineT, dotT;
+        Texture2D panelT, softT, btnT, btnHoverT, btnDownT, goldT, goldHoverT, trackT, fillT, pillT, vignetteT, keyT, slotT, slotSelT, uplinkT, shadeT, fadeLineT, dotT, glowT, sigilT, shadowT, sweepT;
         GUIStyle txt, btn, btnGold, field, area;
         bool ready;
 
@@ -42,18 +42,19 @@ namespace AdNostra
             if (ready) return;
             ready = true;
             font = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Segoe UI", "Segoe UI Symbol", "Arial" }, 16);
-            panelT = Round(32, 10, INK, new Color(GOLD.r, GOLD.g, GOLD.b, 0.28f), 1.2f);
+            // panels and buttons: glass that is a shade lighter at the top, a fine gold edge, a highlight along the top
+            panelT = Round(32, 10, new Color(0.06f, 0.07f, 0.09f, 0.86f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.30f), 1.2f, new Color(0.02f, 0.025f, 0.035f, 0.9f));
             softT = Round(32, 10, new Color(0.02f, 0.025f, 0.035f, 0.55f), new Color(1, 1, 1, 0.06f), 1);
-            btnT = Round(32, 8, new Color(0.07f, 0.08f, 0.1f, 0.92f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.4f), 1.2f);
-            btnHoverT = Round(32, 8, new Color(0.16f, 0.13f, 0.07f, 0.96f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.95f), 1.4f);
-            btnDownT = Round(32, 8, new Color(0.3f, 0.23f, 0.1f, 1), GOLD, 1.6f);
-            goldT = Round(32, 8, new Color(0.6f, 0.47f, 0.18f, 0.95f), new Color(1, 0.88f, 0.55f, 0.9f), 1.2f);
-            goldHoverT = Round(32, 8, new Color(0.75f, 0.6f, 0.25f, 1), new Color(1, 0.93f, 0.7f, 1), 1.4f);
+            btnT = Round(32, 8, new Color(0.11f, 0.12f, 0.15f, 0.94f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.42f), 1.2f, new Color(0.05f, 0.055f, 0.07f, 0.94f));
+            btnHoverT = Round(32, 8, new Color(0.24f, 0.19f, 0.10f, 0.97f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.95f), 1.4f, new Color(0.12f, 0.095f, 0.05f, 0.97f));
+            btnDownT = Round(32, 8, new Color(0.22f, 0.17f, 0.08f, 1), GOLD, 1.6f, new Color(0.34f, 0.26f, 0.11f, 1));
+            goldT = Round(32, 8, new Color(0.80f, 0.65f, 0.30f, 0.97f), new Color(1, 0.9f, 0.6f, 0.95f), 1.2f, new Color(0.52f, 0.40f, 0.15f, 0.97f));
+            goldHoverT = Round(32, 8, new Color(0.92f, 0.78f, 0.42f, 1), new Color(1, 0.95f, 0.75f, 1), 1.4f, new Color(0.66f, 0.52f, 0.22f, 1));
             trackT = Round(16, 4, new Color(0, 0, 0, 0.62f), new Color(1, 1, 1, 0.08f), 1);
             fillT = Round(16, 4, Color.white, Color.white, 0);
             pillT = Round(32, 15, new Color(0.03f, 0.04f, 0.055f, 0.78f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.5f), 1.2f);
             keyT = Round(16, 4, new Color(0.9f, 0.82f, 0.6f, 1), new Color(1, 1, 1, 0.5f), 1);
-            slotT = Round(32, 6, new Color(0.08f, 0.09f, 0.11f, 0.9f), new Color(1, 1, 1, 0.08f), 1);
+            slotT = Round(32, 6, new Color(0.10f, 0.11f, 0.13f, 0.92f), new Color(1, 1, 1, 0.10f), 1, new Color(0.05f, 0.055f, 0.065f, 0.92f));
             slotSelT = Round(32, 6, new Color(0.16f, 0.13f, 0.07f, 0.95f), GOLD, 1.5f);
             vignetteT = new Texture2D(64, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) { float dx = (x + 0.5f) / 32 - 1, dy = (y + 0.5f) / 32 - 1; vignetteT.SetPixel(x, y, new Color(1, 0.08f, 0.2f, Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - 0.55f) / 0.6f))); }
@@ -75,6 +76,28 @@ namespace AdNostra
             for (int x = 0; x < 128; x++) fadeLineT.SetPixel(x, 0, new Color(1, 1, 1, Mathf.SmoothStep(0, 1, x / 127f)));
             fadeLineT.Apply();
             dotT = Round(32, 16, Color.white, Color.white, 0);
+            // a soft elliptical glow, drawn once behind glowing text (instead of the text repeated in rings)
+            glowT = new Texture2D(128, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++)
+            {
+                float dx = (x + 0.5f) / 64 - 1, dy = (y + 0.5f) / 32 - 1, d = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01(1 - d); glowT.SetPixel(x, y, new Color(1, 1, 1, a * a * (3 - 2 * a)));
+            }
+            glowT.Apply();
+            sigilT = SigilTexture(512);
+            // a soft drop shadow (a rounded rectangle with a wide feathered edge) to lift panels off the scene
+            shadowT = new Texture2D(64, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++)
+            {
+                float cx2 = Mathf.Clamp(x + 0.5f, 24, 40), cy2 = Mathf.Clamp(y + 0.5f, 24, 40);
+                float d = Mathf.Sqrt((x + 0.5f - cx2) * (x + 0.5f - cx2) + (y + 0.5f - cy2) * (y + 0.5f - cy2));
+                float a = Mathf.Clamp01(1 - d / 24); shadowT.SetPixel(x, y, new Color(0, 0, 0, a * a * 0.55f));
+            }
+            shadowT.Apply();
+            // a bar of light, bright on the left and fading to the right (menu highlights)
+            sweepT = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int x = 0; x < 128; x++) { float k2 = x / 127f; sweepT.SetPixel(x, 0, new Color(1, 1, 1, (1 - k2) * (1 - k2))); }
+            sweepT.Apply();
             txt = new GUIStyle { font = font, richText = true, wordWrap = false, clipping = TextClipping.Overflow };
             btn = new GUIStyle { font = font, fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, richText = true, border = new RectOffset(10, 10, 10, 10), padding = new RectOffset(10, 10, 4, 4) };
             btn.normal.background = btnT; btn.hover.background = btnHoverT; btn.active.background = btnDownT;
@@ -87,9 +110,47 @@ namespace AdNostra
             area = new GUIStyle { border = new RectOffset(10, 10, 10, 10) };
         }
 
-        // a rounded rectangle, for 9-slicing
-        static Texture2D Round(int size, float r, Color fill, Color edge, float edgeW)
+        // The Ad-Nostra sigil, as on the title stage: an outer ring, a fainter inner ring, and two crossed triangles,
+        // drawn as anti-aliased white lines (tinted when drawn)
+        static Texture2D SigilTexture(int n)
         {
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+            var px = new Color32[n * n];
+            var tri = new Vector2[6];
+            for (int k = 0; k < 6; k++) { float a = Mathf.PI / 2 + k * Mathf.PI / 3; tri[k] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.40f; }
+            float line = 1.6f / n;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    var p = new Vector2((x + 0.5f) / n - 0.5f, (y + 0.5f) / n - 0.5f) * 1;
+                    float r = p.magnitude, a = 0;
+                    a = Mathf.Max(a, Mathf.Clamp01(1 - Mathf.Abs(r - 0.47f) / line));               // outer ring
+                    a = Mathf.Max(a, 0.45f * Mathf.Clamp01(1 - Mathf.Abs(r - 0.43f) / (line * 0.7f)));   // fine second ring
+                    a = Mathf.Max(a, 0.35f * Mathf.Clamp01(1 - Mathf.Abs(r - 0.18f) / (line * 0.7f)));   // inner ring
+                    for (int k = 0; k < 6; k++)
+                    {   // triangle edges: vertices 0-2-4 and 1-3-5
+                        Vector2 v0 = tri[k], v1 = tri[(k + 2) % 6];
+                        Vector2 e = v1 - v0; float h = Mathf.Clamp01(Vector2.Dot(p - v0, e) / e.sqrMagnitude);
+                        float d = (p - (v0 + e * h)).magnitude;
+                        a = Mathf.Max(a, 0.8f * Mathf.Clamp01(1 - d / line));
+                    }
+                    // tick marks around the outer ring
+                    float ang = Mathf.Atan2(p.y, p.x) / (Mathf.PI * 2) * 72;
+                    if (r > 0.485f && r < 0.5f && Mathf.Abs(ang - Mathf.Round(ang)) < 0.08f) a = Mathf.Max(a, 0.6f);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                }
+            t.SetPixels32(px); t.Apply(true, true);
+            return t;
+        }
+
+        // a rounded rectangle, for 9-slicing
+        static Texture2D Round(int size, float r, Color fill, Color edge, float edgeW) => Round(size, r, fill, edge, edgeW, fill);
+
+        // with fillBottom different from fill, the fill shades from fill at the top to fillBottom at the bottom, and a
+        // faint highlight runs just inside the top edge
+        static Texture2D Round(int size, float r, Color fill, Color edge, float edgeW, Color fillBottom)
+        {
+            bool grad = fill != fillBottom; var top = fill;
             var t = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new Color[size * size];
             for (int y = 0; y < size; y++)
@@ -98,6 +159,12 @@ namespace AdNostra
                     float cx = Mathf.Clamp(x + 0.5f, r, size - r), cy = Mathf.Clamp(y + 0.5f, r, size - r);
                     float d = r - Mathf.Sqrt((x + 0.5f - cx) * (x + 0.5f - cx) + (y + 0.5f - cy) * (y + 0.5f - cy));
                     float a = Mathf.Clamp01(d + 0.5f);
+                    if (grad)
+                    {
+                        float v = (y + 0.5f) / size;   // 0 at the bottom row, 1 at the top
+                        fill = Color.Lerp(fillBottom, top, Mathf.SmoothStep(0, 1, v));
+                        if (y >= size - edgeW - 3 && y < size - edgeW - 1) fill = Color.Lerp(fill, new Color(1, 1, 1, fill.a), 0.07f);
+                    }
                     var c = edgeW > 0 && d < edgeW ? Color.Lerp(edge, fill, Mathf.Clamp01(d - edgeW + 1)) : fill;
                     c.a *= a; px[y * size + x] = c;
                 }
@@ -128,6 +195,7 @@ namespace AdNostra
 
         void Panel(Rect r, bool soft = false, bool block = true)
         {
+            if (!soft && Event.current.type == EventType.Repaint) GUI.DrawTexture(new Rect(r.x - 14, r.y - 8, r.width + 28, r.height + 30), shadowT, ScaleMode.StretchToFill);
             area.normal.background = soft ? softT : panelT;
             GUI.Box(r, GUIContent.none, area);
             if (block) uiRects.Add(r);
@@ -153,6 +221,7 @@ namespace AdNostra
         {
             uiRects.Add(r);
             var old = GUI.enabled; GUI.enabled = enabled;
+            if (Event.current.type == EventType.Repaint) GUI.DrawTexture(new Rect(r.x - 6, r.y - 2, r.width + 12, r.height + 12), shadowT, ScaleMode.StretchToFill);
             bool b = GUI.Button(r, label, gold ? btnGold : btn);
             GUI.enabled = old;
             return b;
@@ -162,6 +231,19 @@ namespace AdNostra
         {
             Tex(r, keyT, Color.white);
             Text(r, k, 13, new Color(0.08f, 0.06f, 0.03f), TextAnchor.MiddleCenter, true, false);
+        }
+
+        // a map marker: a round dot with a dark outline (and a soft glow when lit), centred on p
+        void Pin(Vector2 p, float s, Color c, bool lit = true)
+        {
+            // drawn whole (not 9-sliced like the panels, which squares off small circles)
+            if (Event.current.type != EventType.Repaint) return;
+            var o = GUI.color;
+            if (lit) { GUI.color = new Color(c.r, c.g, c.b, 0.22f * c.a); GUI.DrawTexture(new Rect(p.x - s, p.y - s, s * 2, s * 2), glowT, ScaleMode.StretchToFill); }
+            GUI.color = new Color(0.03f, 0.03f, 0.04f, 0.85f * c.a); GUI.DrawTexture(new Rect(p.x - s / 2 - 2, p.y - s / 2 - 2, s + 4, s + 4), dotT, ScaleMode.StretchToFill);
+            GUI.color = c; GUI.DrawTexture(new Rect(p.x - s / 2, p.y - s / 2, s, s), dotT, ScaleMode.StretchToFill);
+            GUI.color = new Color(1, 1, 1, 0.45f * c.a); GUI.DrawTexture(new Rect(p.x - s * 0.22f, p.y - s * 0.32f, s * 0.3f, s * 0.3f), dotT, ScaleMode.StretchToFill);   // a small highlight
+            GUI.color = o;
         }
 
         Vector2? ToGui(Vector3 world)
@@ -208,26 +290,104 @@ namespace AdNostra
         static readonly Color ICE = new Color(0.9f, 0.96f, 1f), STEEL = new Color(0.5f, 0.64f, 0.76f), UPLINK = new Color(0.2f, 0.84f, 1f);
         float menuFade = 1;
 
+        // stars drifting slowly up the loading screen (positions 0..1, speed, size, twinkle phase), made once
+        static Vector4[] stars; float loadStart = -1;
+
         void Loading()
         {
             menuFade = 1;
+            if (loadStart < 0) loadStart = Time.unscaledTime;
+            float t = Time.unscaledTime - loadStart, now = Time.unscaledTime;
+            float intro = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / 1.6f));   // everything eases in over the first moments
             GUI.DrawTexture(new Rect(0, 0, W, H), uplinkT, ScaleMode.StretchToFill);
             float cx = W / 2, y = H * 0.38f;
-            Spaced(cx, y, "AD-NOSTRA", 120, ICE, true, 0.2f, TextAnchor.MiddleCenter, UPLINK);
-            Spaced(cx, y + 100, "ANNO DOMINI 2137", 19, STEEL, false, 0.55f, TextAnchor.MiddleCenter);
-            // the hairline, which is also the progress bar
-            float lw = 600, ly = y + 192;
-            Fill(new Rect(cx - lw / 2, ly, lw, 1.5f), new Color(0.14f, 0.3f, 0.36f, 0.9f));
-            float k = Mathf.Clamp01(G.loadProgress);
-            if (k > 0.001f)
+            var o = GUI.color;
+
+            // drifting stars
+            if (stars == null)
             {
-                Fill(new Rect(cx - lw / 2, ly - 0.5f, lw * k, 2.5f), new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.9f));
-                Tex(new Rect(cx - lw / 2 + lw * k - 14, ly - 6, 28, 13), fillT, new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.22f));   // the leading spark
+                var rnd = new System.Random(2137); stars = new Vector4[140];
+                for (int i = 0; i < stars.Length; i++) stars[i] = new Vector4((float)rnd.NextDouble(), (float)rnd.NextDouble(), 0.004f + 0.012f * (float)rnd.NextDouble(), (float)rnd.NextDouble() * 6.28f);
             }
-            float breathe = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 2.2f);
-            Spaced(cx, ly + 36, "ESTABLISHING UPLINK TO AD-NOSTRA", 17, new Color(STEEL.r, STEEL.g, STEEL.b, breathe), false, 0.42f, TextAnchor.MiddleCenter);
+            foreach (var st in stars)
+            {
+                float sy = Mathf.Repeat(st.y - now * st.z, 1), sz = 1.5f + st.z * 160;
+                float a = (0.25f + 0.35f * Mathf.Sin(now * 1.3f + st.w)) * intro * Mathf.SmoothStep(0, 1, Mathf.Clamp01(sy / 0.15f)) * Mathf.SmoothStep(0, 1, Mathf.Clamp01((1 - sy) / 0.15f));
+                if (a <= 0.01f) continue;
+                GUI.color = new Color(0.7f, 0.9f, 1f, a);
+                GUI.DrawTexture(new Rect(st.x * W - sz / 2, sy * H - sz / 2, sz, sz), dotT);
+            }
+
+            // the sigil, large and faint, turning slowly behind the name; a second copy turning the other way
+            float sig = 760, px = GUI.matrix.m00;
+            var keep = GUI.matrix;
+            GUIUtility.RotateAroundPivot(now * 4f, new Vector2(cx, y + 20) * px);
+            GUI.color = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.10f * intro);
+            GUI.DrawTexture(new Rect(cx - sig / 2, y + 20 - sig / 2, sig, sig), sigilT);
+            GUI.matrix = keep;
+            GUIUtility.RotateAroundPivot(-now * 2.5f, new Vector2(cx, y + 20) * px);
+            GUI.color = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.05f * intro);
+            GUI.DrawTexture(new Rect(cx - sig * 0.68f, y + 20 - sig * 0.68f, sig * 1.36f, sig * 1.36f), sigilT);
+            GUI.matrix = keep;
+
+            // a soft glow behind the name, breathing
+            float breatheG = 0.85f + 0.15f * Mathf.Sin(now * 1.1f);
+            GUI.color = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.22f * intro * breatheG);
+            GUI.DrawTexture(new Rect(cx - 620, y - 190, 1240, 380), glowT);
+            GUI.color = o;
+
+            // the name rises a little into place as it fades in, then a light sweeps across it every few seconds
+            float rise = (1 - intro) * 18;
+            Spaced(cx, y + rise, "AD-NOSTRA", 120, new Color(ICE.r, ICE.g, ICE.b, intro), true, 0.2f, TextAnchor.MiddleCenter, UPLINK);
+            float sweep = Mathf.Repeat(t - 1.2f, 5f) / 1.4f;
+            if (t > 1.2f && sweep < 1)
+            {
+                float sx = Mathf.Lerp(cx - 760, cx + 760, sweep), fade = Mathf.Sin(sweep * Mathf.PI);
+                GUI.color = new Color(1, 1, 1, 0.16f * fade);
+                GUI.DrawTexture(new Rect(sx - 70, y - 85, 140, 170), glowT);
+                GUI.color = o;
+            }
+            Spaced(cx, y + 100 + rise * 0.6f, "ANNO DOMINI 2137", 19, new Color(STEEL.r, STEEL.g, STEEL.b, intro), false, 0.55f, TextAnchor.MiddleCenter);
+
+            // the progress bar: a track, the fill with a bright leading spark, the percentage and what is loading
+            float lw = 640, ly = y + 192;
+            float k = Mathf.Clamp01(G.loadProgress);
+            if (Event.current.type == EventType.Repaint) shownProgress = Mathf.MoveTowards(shownProgress, k, Time.unscaledDeltaTime * 0.9f);
+            Fill(new Rect(cx - lw / 2, ly, lw, 1.5f), new Color(0.14f, 0.3f, 0.36f, 0.9f * intro));
+            Fill(new Rect(cx - lw / 2 - 1, ly - 4, 1.5f, 9.5f), new Color(0.3f, 0.6f, 0.7f, 0.8f * intro));
+            Fill(new Rect(cx + lw / 2 - 0.5f, ly - 4, 1.5f, 9.5f), new Color(0.3f, 0.6f, 0.7f, 0.8f * intro));
+            if (shownProgress > 0.001f)
+            {
+                float fx = cx - lw / 2 + lw * shownProgress;
+                Fill(new Rect(cx - lw / 2, ly - 0.5f, lw * shownProgress, 2.5f), new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.95f));
+                GUI.color = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.5f);
+                GUI.DrawTexture(new Rect(fx - 40, ly - 14, 80, 30), glowT);
+                GUI.color = o;
+                Tex(new Rect(fx - 3, ly - 2, 6, 6), dotT, Color.white);
+            }
+            string what = string.IsNullOrEmpty(G.loadWhat) ? "" : ("LOADING " + G.loadWhat.Replace('_', ' ')).ToUpperInvariant();
+            if (what.Length > 0) Spaced(cx - lw / 2, ly + 22, what, 13, new Color(STEEL.r, STEEL.g, STEEL.b, 0.8f * intro), false, 0.35f, TextAnchor.MiddleLeft);
+            Spaced(cx + lw / 2, ly + 22, Mathf.RoundToInt(shownProgress * 100) + "%", 13, new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.9f * intro), false, 0.25f, TextAnchor.MiddleRight);
+            float breathe = 0.72f + 0.28f * Mathf.Sin(now * 2.2f);
+            Spaced(cx, ly + 66, "ESTABLISHING UPLINK TO AD-NOSTRA", 17, new Color(STEEL.r, STEEL.g, STEEL.b, breathe * intro), false, 0.42f, TextAnchor.MiddleCenter);
+
+            // fine corner brackets framing the screen, and quiet status lines in the corners
+            var fc = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.45f * intro);
+            const float M = 48, L = 46;
+            Fill(new Rect(M, M, L, 1.5f), fc); Fill(new Rect(M, M, 1.5f, L), fc);
+            Fill(new Rect(W - M - L, M, L, 1.5f), fc); Fill(new Rect(W - M - 1.5f, M, 1.5f, L), fc);
+            Fill(new Rect(M, H - M - 1.5f, L, 1.5f), fc); Fill(new Rect(M, H - M - L, 1.5f, L), fc);
+            Fill(new Rect(W - M - L, H - M - 1.5f, L, 1.5f), fc); Fill(new Rect(W - M - 1.5f, H - M - L, 1.5f, L), fc);
+            var dim = new Color(STEEL.r, STEEL.g, STEEL.b, 0.55f * intro);
+            Spaced(M + 14, M + 24, "CONCORD NETWORK  ·  NODE 07", 12, dim, false, 0.35f, TextAnchor.MiddleLeft);
+            Spaced(W - M - 14, M + 24, "SIGNAL " + (92 + Mathf.RoundToInt(4 * Mathf.Sin(now * 0.7f))) + "%", 12, dim, false, 0.35f, TextAnchor.MiddleRight);
+            Spaced(M + 14, H - M - 24, "AFTER THE CATHARSIS", 12, dim, false, 0.35f, TextAnchor.MiddleLeft);
+            Spaced(W - M - 14, H - M - 24, "CONCORD BUILD 2137.05", 12, dim, false, 0.35f, TextAnchor.MiddleRight);
+            GUI.color = o;
+
             if (Models.error != null) Text(new Rect(W / 2 - 400, H * 0.8f, 800, 60), "<color=#ff8a8a>" + Models.error + "</color>\nThe game will use stand-ins for missing models.", 15, TEXT, TextAnchor.UpperCenter, false, true, true);
         }
+        float shownProgress;
 
         // Text with wide letter spacing (spacing in ems), centred or left-aligned on x, vertically centred on y. With a
         // glow colour it is drawn first as a soft halo (the text repeated in rings around itself, faint). A '-' becomes
@@ -245,17 +405,12 @@ namespace AdNostra
             }
             float x0 = anchor == TextAnchor.MiddleCenter ? x - total / 2 : anchor == TextAnchor.MiddleRight ? x - total : x, h = size * 1.5f;
             if (glow.HasValue)
-            {
-                var g = glow.Value;
-                for (int ringI = 0; ringI < 3; ringI++)
-                {
-                    float r = size * (ringI == 0 ? 0.03f : ringI == 1 ? 0.07f : 0.12f), a = ringI == 0 ? 0.07f : ringI == 1 ? 0.035f : 0.016f;
-                    for (int d = 0; d < 16; d++)
-                    {
-                        float ang = (d + ringI * 0.5f) / 16f * Mathf.PI * 2, ox = Mathf.Cos(ang) * r, oy = Mathf.Sin(ang) * r;
-                        DrawGlyphs(x0 + ox, y + oy, s, h, gap, dash, new Color(g.r, g.g, g.b, a * c.a), g, true);
-                    }
-                }
+            {   // one soft glow behind the whole word, and a faint single-pixel shadow under it for crisp edges
+                var g = glow.Value; var o = GUI.color;
+                GUI.color = new Color(g.r, g.g, g.b, 0.16f * c.a);
+                GUI.DrawTexture(new Rect(x0 - size * 0.6f, y - size * 0.95f, total + size * 1.2f, size * 1.9f), glowT, ScaleMode.StretchToFill);
+                GUI.color = o;
+                DrawGlyphs(x0 + 1, y + 2, s, h, gap, dash, new Color(0, 0, 0, 0.35f * c.a), new Color(0, 0, 0, 0.35f * c.a), true);
             }
             DrawGlyphs(x0, y, s, h, gap, dash, c, glow ?? c, glow.HasValue);
             return total;
@@ -264,15 +419,18 @@ namespace AdNostra
         void DrawGlyphs(float x, float y, string s, float h, float gap, float dash, Color c, Color barC, bool bars)
         {
             txt.normal.textColor = c;
+            float px = Mathf.Max(0.0001f, GUI.matrix.m00);   // GUI units -> screen pixels: snap each letter to a whole pixel
+            float Snap(float v) => Mathf.Round(v * px) / px;
+            y = Snap(y);
             for (int i = 0; i < s.Length; i++)
             {
-                float w = glyphW[i];
+                float w = glyphW[i]; float sx = Snap(x);
                 if (bars && s[i] == '-')
                 {
                     float bh = txt.fontSize * 0.13f;
-                    Tex(new Rect(x, y - bh / 2 + txt.fontSize * 0.04f, w, bh), fillT, new Color(barC.r, barC.g, barC.b, c.a < 0.5f ? c.a : 1));
+                    Tex(new Rect(sx, Snap(y - bh / 2 + txt.fontSize * 0.04f), w, bh), fillT, new Color(barC.r, barC.g, barC.b, c.a < 0.5f ? c.a : 1));
                 }
-                else GUI.Label(new Rect(x, y - h / 2, w + 8, h), s[i].ToString(), txt);
+                else GUI.Label(new Rect(sx, Snap(y - h / 2), w + 8, h), s[i].ToString(), txt);
                 x += w + gap;
             }
         }
@@ -283,6 +441,7 @@ namespace AdNostra
         // the build line bottom left and how many Ascendants are online bottom right. The stage (TitleStage) is behind.
         static readonly Color MENU = new Color(0.93f, 0.95f, 0.97f), MENU_HOT = new Color(0.45f, 0.9f, 1f), FAINT = new Color(0.62f, 0.67f, 0.72f, 0.75f);
         int menuOnline; float onlineT;
+        readonly Dictionary<string, float> hoverK = new Dictionary<string, float>();
 
         void Title()
         {
@@ -293,8 +452,15 @@ namespace AdNostra
             var keepM = GUI.matrix; float keepW = W, keepH = H;
             if (k < 1) { GUI.matrix = Matrix4x4.Scale(new Vector3(S * k, S * k, 1)); W /= k; H /= k; }
             GUI.DrawTexture(new Rect(0, 0, 1300, H), shadeT, ScaleMode.StretchToFill);
+            float now = Time.unscaledTime;
+            if (page != lastPage || menuFade > 0) { lastPage = page; pageT = now; }
+            TitleAtmosphere(now);
             Spaced(240, 140, "AD-NOSTRA", 136, ICE, false, 0.14f, TextAnchor.MiddleLeft, new Color(0.5f, 0.82f, 1f));
             Fill(new Rect(247, 259, 112, 2), new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.95f));
+            {   // a glint running along the short rule under the name every few seconds
+                float g = Mathf.Repeat(now, 4.5f) / 0.9f;
+                if (g < 1) { var o2 = GUI.color; GUI.color = new Color(1, 1, 1, Mathf.Sin(g * Mathf.PI) * 0.9f); GUI.DrawTexture(new Rect(247 + 112 * g - 14, 252, 28, 16), glowT); GUI.color = o2; }
+            }
             Spaced(385, 259, "ANNO DOMINI 2137  ·  AFTER THE CATHARSIS", 24, new Color(0.78f, 0.82f, 0.86f, 0.85f), false, 0.42f, TextAnchor.MiddleLeft);
             switch (page)
             {
@@ -315,21 +481,77 @@ namespace AdNostra
             GUI.matrix = keepM; W = keepW; H = keepH;
         }
 
-        // one line of the menu: spaced capitals that turn cyan, with a small bar, under the mouse
+        string lastPage; float pageT; int menuIndex;
+
+        // the title screen's atmosphere over the 3D stage: warm dust drifting in the low sun, a fine vertical rule
+        // beside the menu, and corner brackets framing the screen
+        static Vector4[] motes;
+        void TitleAtmosphere(float now)
+        {
+            if (motes == null)
+            {
+                var rnd = new System.Random(7); motes = new Vector4[70];
+                for (int i = 0; i < motes.Length; i++) motes[i] = new Vector4((float)rnd.NextDouble(), (float)rnd.NextDouble(), 0.004f + 0.01f * (float)rnd.NextDouble(), (float)rnd.NextDouble() * 6.28f);
+            }
+            var o = GUI.color;
+            // warm dust by day, golden at sunset, pale fireflies at night
+            float e = G.world != null && G.world.day != null ? G.world.day.SunElevation : 20;
+            float day = Mathf.SmoothStep(0, 1, Mathf.Clamp01((e + 8) / 12f)), gold = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((e - 18) / 20f));
+            var moteC = Color.Lerp(new Color(0.75f, 1f, 0.6f, 1.6f), Color.Lerp(new Color(1f, 0.95f, 0.85f, 0.8f), new Color(1f, 0.85f, 0.6f, 1), gold), day);
+            foreach (var m in motes)
+            {
+                float mx = Mathf.Repeat(m.x + now * m.z * 0.6f + 0.02f * Mathf.Sin(now * 0.3f + m.w), 1), my = Mathf.Repeat(m.y - now * m.z * 0.25f, 1);
+                float sz = 2 + m.z * 300, a = (0.10f + 0.12f * Mathf.Sin(now * 0.8f + m.w)) * Mathf.SmoothStep(0, 1, Mathf.Clamp01(my / 0.2f));
+                if (a <= 0.01f) continue;
+                GUI.color = new Color(moteC.r, moteC.g, moteC.b, a * moteC.a);
+                GUI.DrawTexture(new Rect(mx * W - sz / 2, my * H - sz / 2, sz, sz), dotT);
+            }
+            // the rule beside the menu, fading out at both ends
+            GUI.color = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.35f);
+            GUI.DrawTexture(new Rect(214, 330, 1.5f, 160), Texture2D.whiteTexture);
+            GUI.color = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.12f);
+            GUI.DrawTexture(new Rect(214, 490, 1.5f, 340), Texture2D.whiteTexture);
+            GUI.color = o;
+            var fc = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.4f);
+            const float M = 44, L = 40;
+            Fill(new Rect(M, M, L, 1.5f), fc); Fill(new Rect(M, M, 1.5f, L), fc);
+            Fill(new Rect(W - M - L, M, L, 1.5f), fc); Fill(new Rect(W - M - 1.5f, M, 1.5f, L), fc);
+            Fill(new Rect(M, H - M - 1.5f, L, 1.5f), fc); Fill(new Rect(M, H - M - L, 1.5f, L), fc);
+            Fill(new Rect(W - M - L, H - M - 1.5f, L, 1.5f), fc); Fill(new Rect(W - M - 1.5f, H - M - L, 1.5f, L), fc);
+        }
+
+        // one line of the menu: spaced capitals that turn cyan, with a bar of light, under the mouse. The items slide
+        // in one after another when the menu appears.
         bool MenuItem(float y, string label, string note = null)
         {
-            const float x = 290;
-            var r = new Rect(x - 40, y - 34, 640, 68);
+            const float x0 = 290;
+            float appear = Mathf.Clamp01((Time.unscaledTime - pageT - 0.08f * menuIndex++) / 0.45f);
+            appear = 1 - (1 - appear) * (1 - appear) * (1 - appear);   // ease out
+            float x = x0 - 28 * (1 - appear);
+            var r = new Rect(x0 - 40, y - 34, 640, 68);
             uiRects.Add(r);
-            bool hot = r.Contains(Event.current.mousePosition);
-            if (hot) Fill(new Rect(x - 30, y - 15, 4, 30), MENU_HOT);
-            float w = Spaced(x + (hot ? 6 : 0), y, label, 36, hot ? MENU_HOT : MENU, true, 0.3f, TextAnchor.MiddleLeft);
-            if (note != null) Spaced(x + w + 34, y + 2, note, 16, FAINT, false, 0.25f, TextAnchor.MiddleLeft);
+            bool hot = r.Contains(Event.current.mousePosition) && appear > 0.6f;
+            // ease in and out of the hover instead of jumping
+            hoverK.TryGetValue(label, out float hk);
+            if (Event.current.type == EventType.Repaint) { hk = Mathf.MoveTowards(hk, hot ? 1 : 0, Time.unscaledDeltaTime * 7); hoverK[label] = hk; }
+            float e = hk * hk * (3 - 2 * hk);
+            if (e > 0.01f)
+            {
+                var o = GUI.color; GUI.color = new Color(MENU_HOT.r, MENU_HOT.g, MENU_HOT.b, 0.16f * e);
+                GUI.DrawTexture(new Rect(x - 34, y - 28, 560 * e, 56), sweepT, ScaleMode.StretchToFill);
+                GUI.color = o;
+                Fill(new Rect(x - 34, y - 18 * e, 3, 36 * e), new Color(MENU_HOT.r, MENU_HOT.g, MENU_HOT.b, e));
+                GUI.color = new Color(MENU_HOT.r, MENU_HOT.g, MENU_HOT.b, 0.6f * e); GUI.DrawTexture(new Rect(x - 46, y - 10, 28, 20), glowT); GUI.color = o;
+            }
+            var lc = Color.Lerp(MENU, MENU_HOT, e); lc.a *= appear;
+            float w = Spaced(x + 10 * e, y, label, 36, lc, true, 0.3f, TextAnchor.MiddleLeft);
+            if (note != null) { var nc = FAINT; nc.a *= appear; Spaced(x + w + 34 + 10 * e, y + 2, note, 16, nc, false, 0.25f, TextAnchor.MiddleLeft); }
             return GUI.Button(r, GUIContent.none, GUIStyle.none);
         }
 
         void MainMenu()
         {
+            menuIndex = 0;
             float y = 348;
             const float STEP = 97;
             var cur = Roster.Current;
@@ -356,12 +578,15 @@ namespace AdNostra
             var o = GUI.color; GUI.color = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.9f);
             GUI.DrawTexture(new Rect(rx - 470, 253, 470, 2), fadeLineT, ScaleMode.StretchToFill);
             GUI.color = o;
+            // the hour over Ad-Nostra (the scene behind follows it)
+            float se = G.world != null && G.world.day != null ? G.world.day.SunElevation : 20;
+            Spaced(rx, 288, DayCycle.Clock + "  ·  " + DayCycle.Phase(se) + " OVER THE SAVANNAH", 18, FAINT, false, 0.35f, TextAnchor.MiddleRight);
 
             // the footer
             float fy = H - 95;
             Spaced(245, fy, ("CONCORD BUILD 2137.05  ·  UNITY EDITION  ·  " + Quality.NAMES[(int)Quality.tier] + " GRAPHICS").ToUpperInvariant(), 20, FAINT, false, 0.3f, TextAnchor.MiddleLeft);
             if (menuOnline == 0) menuOnline = Random.Range(3900, 5200);
-            if ((onlineT -= Time.unscaledDeltaTime) <= 0) { onlineT = Random.Range(3f, 7f); menuOnline += Random.Range(-14, 19); }
+            if (Event.current.type == EventType.Repaint && (onlineT -= Time.unscaledDeltaTime) <= 0) { onlineT = Random.Range(3f, 7f); menuOnline += Random.Range(-14, 19); }
             float ow = Spaced(rx, fy, menuOnline.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " ASCENDANTS ONLINE", 20, FAINT, false, 0.3f, TextAnchor.MiddleRight);
             float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 2.4f);
             Tex(new Rect(rx - ow - 36, fy - 9, 18, 18), dotT, new Color(GREEN.r, GREEN.g, GREEN.b, pulse));
@@ -705,14 +930,16 @@ namespace AdNostra
             {
                 var p = c + new Vector2(wp.x - P.pos.x, -(wp.z - P.pos.z)) / SPAN * inner.width;
                 if (!inner.Contains(p)) { if (!clamp) return; p.x = Mathf.Clamp(p.x, inner.x + 4, inner.xMax - 4); p.y = Mathf.Clamp(p.y, inner.y + 4, inner.yMax - 4); }
-                Tex(new Rect(p.x - s / 2, p.y - s / 2, s, s), fillT, col);
+                Pin(p, s, col);
             }
-            foreach (var e in G.enemies) if (e.alive && (e.pos - P.pos).sqrMagnitude < SPAN * SPAN) Dot(e.pos, e.dragon || e.isBoss ? new Color(1, 0.3f, 0.2f) : RED, e.dragon || e.isBoss ? 9 : 5, false);
-            foreach (var n in G.npcs) if (n.alive) Dot(n.pos, n.party ? GREEN : n.legend ? GOLD : new Color(0.85f, 0.9f, 1, 0.85f), n.legend || n.party ? 6 : 4, false);
+            // only bosses and dragons among the enemies (the ordinary Remnants cluttered it); companions on top
+            foreach (var e in G.enemies) if (e.alive && (e.dragon || e.isBoss) && (e.pos - P.pos).sqrMagnitude < SPAN * SPAN) Dot(e.pos, new Color(1, 0.35f, 0.25f), 10, false);
             foreach (var b in G.world.beacons) Dot(b.pos, CYAN, 8, false);
-            if (G.places != null) foreach (var t in G.places.trams) if (G.save.trams.Contains(t.id)) Dot(t.pos, new Color(0.5f, 0.8f, 1f), 6, false);
+            if (G.places != null) foreach (var t in G.places.trams) if (G.save.trams.Contains(t.id)) Dot(t.pos, new Color(0.55f, 0.8f, 1f), 7, false);
             Dot(G.world.daisPos, GOLD, 10, true);
-            var tgt = QuestTarget(); if (tgt.HasValue) Dot(tgt.Value, new Color(1, 0.85f, 0.3f), 10, true);
+            var tgt = QuestTarget(); if (tgt.HasValue) Dot(tgt.Value, new Color(1, 0.85f, 0.3f), 11, true);
+            foreach (var n in G.npcs) if (n.alive && n.legend && !n.party) Dot(n.pos, GOLD, 7, false);   // the named characters
+            foreach (var n in G.npcs) if (n.alive && n.party) Dot(n.pos, GREEN, 9, true);   // companions stay on the edge when far
             // you: an arrow along your facing
             var o = GUI.matrix;
             GUIUtility.RotateAroundPivot(P.yaw * Mathf.Rad2Deg, c * S);
@@ -942,14 +1169,27 @@ namespace AdNostra
                 Text(new Rect(p.x - 120, p.y - 12, 240, 22), z.name, 14, z.pl >= 4 ? new Color(1, 0.5f, 0.45f) : z.pl > 0 ? new Color(1, 0.85f, 0.6f) : Color.white, TextAnchor.MiddleCenter, true);
                 if (z.pl > 0) Text(new Rect(p.x - 120, p.y + 8, 240, 18), "◆" + z.pl, 13, z.pl - G.PlayerPL >= 2 ? RED : GOLD, TextAnchor.MiddleCenter, true);
             }
-            foreach (var b in G.world.beacons) { var p = ToMap(b.pos); Tex(new Rect(p.x - 5, p.y - 5, 10, 10), fillT, CYAN); }
+            foreach (var b in G.world.beacons) Pin(ToMap(b.pos), 11, CYAN);
             if (G.places != null)
                 foreach (var t in G.places.trams)
                 {
-                    var p = ToMap(t.pos); bool known = G.save.trams.Contains(t.id);
-                    Tex(new Rect(p.x - 6, p.y - 6, 12, 12), fillT, known ? new Color(0.5f, 0.8f, 1f) : new Color(1, 1, 1, 0.25f));
+                    bool known = G.save.trams.Contains(t.id);
+                    Pin(ToMap(t.pos), 11, known ? new Color(0.55f, 0.8f, 1f) : new Color(1, 1, 1, 0.35f), known);
                 }
-            var q = QuestTarget(); if (q.HasValue) { var p = ToMap(q.Value); Tex(new Rect(p.x - 9, p.y - 9, 18, 18), fillT, new Color(1, 0.85f, 0.3f)); }
+            {   // the Governor's dais, with today's Governor (Croxian, or the deputy standing in)
+                var p = ToMap(G.world.daisPos); Pin(p, 13, GOLD);
+                Text(new Rect(p.x - 110, p.y + 9, 220, 18), G.GovernorName, 13, GOLD, TextAnchor.UpperCenter, true);
+            }
+            var q = QuestTarget(); if (q.HasValue) { var p = ToMap(q.Value); float pulse = 1 + 0.25f * Mathf.Sin(Time.unscaledTime * 4); Pin(p, 16 * pulse, new Color(1, 0.85f, 0.3f)); }
+            // the named characters where they are now, with their names (your companions in green; the deputy on the
+            // dais is already named there)
+            foreach (var n in G.npcs)
+                if (n.alive && n.legend && n.deputy == null)
+                {
+                    var p = ToMap(n.pos); var col = n.party ? GREEN : new Color(1f, 0.86f, 0.55f);
+                    Pin(p, n.party ? 13 : 10, col);
+                    Text(new Rect(p.x - 90, p.y + 8, 180, 18), n.name, n.party ? 13 : 12, col, TextAnchor.UpperCenter, true);
+                }
             { var p = ToMap(Homestead.Centre); Text(new Rect(p.x - 70, p.y - 10, 140, 20), "⌂ HOMESTEAD", 12, CYAN, TextAnchor.MiddleCenter, true); }
             var me = ToMap(P.pos);
             var o = GUI.matrix;
@@ -957,7 +1197,9 @@ namespace AdNostra
             Tex(new Rect(me.x - 5, me.y - 12, 10, 18), fillT, Color.white);
             Tex(new Rect(me.x - 9, me.y + 2, 18, 6), fillT, Color.white);
             GUI.matrix = o;
-            Text(new Rect(r.x + 24, r.yMax - 44, size - 48, 24), "<color=#3ee6ff>■</color> Beacons   <color=#80ccff>■</color> Tram stops (yours bright)   <color=#ffd84a>■</color> Quest   ·   M or Esc to close", 14, TEXT);
+            var lg = new Rect(r.x + 20, r.yMax - 52, size - 40, 32);
+            Tex(lg, pillT, Color.white);
+            Text(lg, "<color=#3ee6ff>●</color> Beacons     <color=#8cccff>●</color> Tram stops (yours bright)     <color=#e8c46a>●</color> Governor     <color=#ffd84a>●</color> Quest     <color=#ffdb8c>●</color> Named characters     <color=#52db80>●</color> Companions     ·     M or Esc to close", 14, TEXT, TextAnchor.MiddleCenter);
         }
 
         void Sheet(Player P)

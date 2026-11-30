@@ -14,7 +14,8 @@ namespace AdNostra
 
         class Anim { public float t, life; public Action<float> step; public Action end; public GameObject go; }
         readonly List<Anim> anims = new List<Anim>();
-        ParticleSystem ps;
+        ParticleSystem ps, air;
+        float airT;
         readonly List<Renderer> rends = new List<Renderer>();
 
         void Awake()
@@ -44,6 +45,56 @@ namespace AdNostra
             r.material = new Material(Shader.Find("AdNostra/Particle")) { mainTexture = Mats.Dot };
             r.renderMode = ParticleSystemRenderMode.Billboard;
             ps.Play();
+            MakeAir();
+        }
+
+        // Dust drifting in the air around the camera, catching the light: lit by the sun of the hour (warm at the golden
+        // hour, faint at night). How many depends on the tier (a few dozen on Low).
+        void MakeAir()
+        {
+            var go = new GameObject("Air");
+            go.transform.SetParent(transform, false);
+            air = go.AddComponent<ParticleSystem>();
+            air.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = air.main;
+            int n = Quality.tier == Quality.Tier.Low ? 40 : Quality.tier == Quality.Tier.Medium ? 90 : Quality.tier == Quality.Tier.High ? 150 : 220;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = n; main.loop = true; main.playOnAwake = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(7, 13);
+            main.startSpeed = 0; main.gravityModifier = -0.004f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.07f);
+            main.startColor = new Color(1, 0.92f, 0.78f, 0.5f);
+            var em = air.emission; em.rateOverTime = n / 10f;
+            var shp = air.shape; shp.enabled = true; shp.shapeType = ParticleSystemShapeType.Box; shp.scale = new Vector3(26, 9, 26);
+            var vel = air.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+            vel.x = new ParticleSystem.MinMaxCurve(-0.15f, 0.25f); vel.y = new ParticleSystem.MinMaxCurve(-0.05f, 0.08f); vel.z = new ParticleSystem.MinMaxCurve(-0.15f, 0.2f);
+            var col = air.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.25f), new GradientAlphaKey(1, 0.75f), new GradientAlphaKey(0, 1) });
+            col.color = g;
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.material = new Material(Shader.Find("AdNostra/Particle")) { mainTexture = Mats.Dot, name = "Air" };
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+            air.Play();
+        }
+
+        void LateUpdate()
+        {
+            if (!air) return;
+            var G = Game.I;
+            bool on = G != null && G.mode == Game.Mode.World && G.cam;
+            if (air.gameObject.activeSelf != on) air.gameObject.SetActive(on);
+            if (!on) return;
+            air.transform.position = G.cam.transform.position + G.cam.transform.forward * 6;
+            if ((airT -= Time.deltaTime) > 0) return;
+            airT = 2;
+            // tint and strength from the light of the hour
+            Color sc = Shader.GetGlobalColor("_AdSunColor");
+            float k = Mathf.Clamp01(sc.maxColorComponent / 1.3f);
+            var tint = sc.maxColorComponent > 0.001f ? sc / sc.maxColorComponent : Color.white;
+            var main = air.main;
+            main.startColor = new Color(Mathf.Lerp(1, tint.r, 0.5f), Mathf.Lerp(0.95f, tint.g, 0.5f), Mathf.Lerp(0.85f, tint.b, 0.5f), 0.12f + 0.38f * k);
         }
 
         void Update()

@@ -21,11 +21,12 @@ namespace AdNostra
         readonly Vector3 govScale;
         Post post; float postExposure = -1, postVignette;
 
-        // the title's own sunset whatever the time: the sun low behind the Governor and to his right, as in the browser
-        // version; the real time of day (DayCycle) takes over again when the world is entered
+        // the title follows the real time of day (DayCycle.ApplyTitle), with the sun or the moon kept in the shot,
+        // low behind the Governor and to his right, as in the browser version; re-lit every half minute
         static readonly Vector3 TITLE_SUN = new Vector3(-0.945f, 0.113f, 0.307f).normalized;
         readonly World world;
-        bool sunSet;
+        bool sunSet; float sunT;
+        Light keyL, rimL, edgeL; float titleExposure = 0.68f;
 
         // on a deputy's day the deputy stands on the pedestal instead (Deputy.cs), idling with their own weapon
         SoldierRig depRig; string depId; readonly RigInput depIn = new RigInput();
@@ -95,9 +96,9 @@ namespace AdNostra
 
             // light for the stage alone: a warm key on his face from the camera side, a cyan glow up from the rim, and a
             // cold edge light from behind against the sunset
-            Lamp("key", new Vector3(4.2f, 3.4f, -1.8f), new Color(1f, 0.86f, 0.7f), 2.2f, 12);
-            Lamp("rim glow", new Vector3(1.1f, PED_H + 0.15f, 0), CYAN, 0.5f, 1.6f);
-            Lamp("edge", new Vector3(-2.2f, 2.8f, 1.4f), new Color(0.55f, 0.8f, 1f), 2.2f, 6);
+            keyL = Lamp("key", new Vector3(4.2f, 3.4f, -1.8f), new Color(1f, 0.86f, 0.7f), 2.2f, 12);
+            rimL = Lamp("rim glow", new Vector3(1.1f, PED_H + 0.15f, 0), CYAN, 0.5f, 1.6f);
+            edgeL = Lamp("edge", new Vector3(-2.2f, 2.8f, 1.4f), new Color(0.55f, 0.8f, 1f), 2.2f, 6);
 
             SetLayer(root, LAYER);
             root.gameObject.SetActive(false);
@@ -124,7 +125,7 @@ namespace AdNostra
             return go.transform;
         }
 
-        void Lamp(string name, Vector3 p, Color c, float intensity, float range)
+        Light Lamp(string name, Vector3 p, Color c, float intensity, float range)
         {
             var go = new GameObject(name);
             go.transform.SetParent(root, false);
@@ -133,6 +134,7 @@ namespace AdNostra
             l.type = LightType.Point; l.color = c; l.intensity = intensity; l.range = range;
             l.shadows = LightShadows.None;
             l.renderMode = LightRenderMode.ForcePixel;   // per-pixel even though the quality tiers allow no extra pixel lights
+            return l;
             l.cullingMask = 1 << LAYER;
         }
 
@@ -217,11 +219,23 @@ namespace AdNostra
         public void Frame(Camera cam, float t)
         {
             if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
-            if (!sunSet && world != null && world.day != null) { sunSet = true; world.day.ApplyTitle(TITLE_SUN); }
+            if (world != null && world.day != null && (!sunSet || Time.unscaledTime > sunT))
+            {
+                sunSet = true; sunT = Time.unscaledTime + 30; world.day.ApplyTitle(TITLE_SUN);
+                // the stage lights follow the hour: a warm key by day and at sunset, cool moonlight at night, and the
+                // cyan rim glowing brighter in the dark
+                float e = world.day.SunElevation, day = Mathf.SmoothStep(0, 1, Mathf.Clamp01((e + 10) / 14f)), noon = Mathf.SmoothStep(0, 1, Mathf.Clamp01((e - 20) / 20f));
+                keyL.color = Color.Lerp(new Color(0.55f, 0.65f, 0.95f), Color.Lerp(new Color(1f, 0.86f, 0.7f), new Color(1f, 0.97f, 0.92f), noon), day);
+                keyL.intensity = Mathf.Lerp(1.3f, 2.2f, day);
+                rimL.intensity = Mathf.Lerp(0.9f, 0.5f, day);
+                edgeL.color = Color.Lerp(new Color(0.45f, 0.6f, 1f), new Color(0.55f, 0.8f, 1f), day);
+                edgeL.intensity = Mathf.Lerp(2.6f, 2.2f, day) * (1 - 0.4f * noon);
+                titleExposure = Mathf.Lerp(0.95f, 0.68f, day) * (1 + 0.08f * noon);
+            }
             SetOccupant(Game.I != null ? Game.I.GovernorToday() : null);
             if (depRig != null)
             {
-                depIn.pos = depRig.group.transform.position; depIn.yaw = 100 * Mathf.Deg2Rad;
+                depIn.pos = depRig.group.transform.position; depIn.yaw = 100 * Mathf.Deg2Rad; depIn.crossArms = true;
                 depRig.Animate(depIn, Time.deltaTime, t);
             }
             cam.cullingMask = ~0;
@@ -235,7 +249,8 @@ namespace AdNostra
             cam.transform.rotation = Quaternion.LookRotation(look - pos);
             // the title is graded darker than the game, with a heavier vignette
             if (!post) post = cam.GetComponent<Post>();
-            if (post && postExposure < 0) { postExposure = post.exposure; postVignette = post.vignette; post.exposure = 0.68f; post.vignette = 0.85f; }
+            if (post && postExposure < 0) { postExposure = post.exposure; postVignette = post.vignette; post.vignette = 0.85f; }
+            if (post) post.exposure = Mathf.MoveTowards(post.exposure, titleExposure, Time.unscaledDeltaTime * 0.5f);   // brighter at night, so it reads
             // he breathes; the sigil turns; the rim and the rings pulse
             governor.localScale = new Vector3(govScale.x, govScale.y * (1 + Mathf.Sin(t * 1.1f) * 0.004f), govScale.z);
             sigil.localRotation = Quaternion.Euler(90, 0, 0) * Quaternion.Euler(0, t * 4, 0);

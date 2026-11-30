@@ -116,9 +116,9 @@ namespace AdNostra
             QualitySettings.maximumLODLevel = 0;
             // shadows: none on Low, one hard cascade on Medium, soft from High; short distances throughout
             QualitySettings.shadows = low ? ShadowQuality.Disable : tier == Tier.Medium ? ShadowQuality.HardOnly : ShadowQuality.All;
-            QualitySettings.shadowResolution = ultra ? ShadowResolution.Medium : ShadowResolution.Low;
+            QualitySettings.shadowResolution = ultra ? ShadowResolution.High : tier == Tier.High ? ShadowResolution.Medium : ShadowResolution.Low;
             QualitySettings.shadowDistance = low ? 0 : tier == Tier.Medium ? 35 : ultra ? 70 : 50;
-            QualitySettings.shadowCascades = ultra ? 2 : 1;
+            QualitySettings.shadowCascades = ultra ? 4 : tier == Tier.High ? 2 : 1;
             QualitySettings.shadowProjection = ShadowProjection.StableFit;
             QualitySettings.softParticles = false;
             QualitySettings.realtimeReflectionProbes = false;
@@ -129,6 +129,7 @@ namespace AdNostra
             // shader extras: surface grain from High, cloud detail by tier
             Shader.SetGlobalFloat("_AdDetail", tier >= Tier.High ? 1 : 0);
             Shader.SetGlobalFloat("_AdCloudOctaves", low ? 2 : tier == Tier.Medium ? 3 : ultra ? 5 : 4);
+            Shader.SetGlobalFloat("_AdCloudShadow", low ? 0 : 1);   // cloud shadows over the land from Medium
             ApplyResolution();
             if (cam)
             {
@@ -137,7 +138,7 @@ namespace AdNostra
                 cam.allowHDR = true;
                 var post = cam.GetComponent<Post>();
                 // bloom always at quarter resolution; Low uses the single-pass finish (no bloom or sharpen)
-                if (post) { post.bloom = bloom && !low; post.halfRes = true; post.lite = low; }
+                if (post) { post.bloom = bloom && !low; post.halfRes = true; post.lite = low; post.shafts = tier >= Tier.High; }
             }
         }
 
