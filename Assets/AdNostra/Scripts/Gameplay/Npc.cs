@@ -581,7 +581,14 @@ namespace AdNostra
         public static void Save(List<Npc> all)
         {
             var sb = new System.Text.StringBuilder();
-            foreach (var n in all) if (n.legend) sb.Append(n.id).Append(':').Append(n.level).Append(':').Append(n.xp).Append(';');
+            var written = new HashSet<string>();
+            foreach (var n in all) if (n.legend) { sb.Append(n.id).Append(':').Append(n.level).Append(':').Append(n.xp).Append(';'); written.Add(n.id); }
+            // keep what's stored for legends not in the list (a deputy at home resting is out of the city for the day)
+            foreach (var part in PlayerPrefs.GetString(KEY, "").Split(';'))
+            {
+                var f = part.Split(':');
+                if (f.Length == 3 && !written.Contains(f[0])) { sb.Append(part).Append(';'); written.Add(f[0]); }
+            }
             PlayerPrefs.SetString(KEY, sb.ToString());
         }
     }

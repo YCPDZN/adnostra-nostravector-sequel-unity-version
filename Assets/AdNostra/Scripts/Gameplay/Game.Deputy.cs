@@ -25,17 +25,51 @@ namespace AdNostra
             return deputy;
         }
 
-        // put today's Governor on the dais: Croxian, or the deputy (taken from the people walking the city)
+        // The day after their stint, the deputy takes the day off to recover: they are out of the city (taken off the
+        // list of people, so they're not on the map, in fights or in your party) and back the day after.
+        public Deputy.Info offDuty;   // yesterday's deputy, resting today
+        Npc restingNpc;
+        DateTime seatedDate;
+
+        // put today's Governor on the dais (Croxian, or the deputy taken from the people walking the city), and send
+        // yesterday's deputy home to rest
         void SeatGovernor(bool announce)
         {
+            var before = deputyNpc != null ? deputyNpc.deputy : null;
+            string restingBefore = restingNpc != null ? restingNpc.id : null;
             var d = GovernorToday();
+            seatedDate = governorDate;
+            offDuty = Deputy.OffOn(governorDate);
+            string who = save != null ? save.name : null;
+
+            // yesterday's deputy steps down first, so they can be the one who goes home to rest
             if (deputyNpc != null && (d == null || deputyNpc.deputy != d)) { deputyNpc.SetDeputy(null, Vector3.zero); deputyNpc = null; }
+            // whoever rested yesterday comes back to the city
+            if (restingNpc != null && (offDuty == null || restingNpc.id != offDuty.id))
+            {
+                restingNpc.pos = world.PlazaPoint(); restingNpc.idleT = UnityEngine.Random.Range(4f, 10f);
+                npcs.Add(restingNpc); restingNpc = null;   // their rig shows again on their next update
+            }
+            if (offDuty != null && restingNpc == null)
+            {
+                var r = npcs.Find(x => x.id == offDuty.id);
+                if (r != null)
+                {
+                    bool wasWithYou = r.party;
+                    if (r.party) r.LeaveParty();
+                    npcs.Remove(r);
+                    if (r.rig != null && r.rig.group) r.rig.group.SetActive(false);
+                    restingNpc = r;
+                    if (wasWithYou && mode == Mode.World) Chat(r.name + ": " + Deputy.Line(offDuty, "rest", who), SAY);
+                }
+            }
+
             Npc n = d != null ? npcs.Find(x => x.id == d.id) : null;
             if (n != null && deputyNpc != n)
             {
                 bool wasWithYou = n.party;
                 n.SetDeputy(d, DaisSpot); deputyNpc = n;
-                if (wasWithYou && mode == Mode.World) Chat(n.name + ": " + Deputy.Line(d, "party", save != null ? save.name : null), SAY);
+                if (wasWithYou && mode == Mode.World) Chat(n.name + ": " + Deputy.Line(d, "party", who), SAY);
             }
             // Croxian stays home on a deputy's day (if the deputy's model is missing, he governs after all)
             bool croxianIn = d == null || n == null;
@@ -43,12 +77,16 @@ namespace AdNostra
             if (world.governor && world.governor.activeSelf != croxianIn) world.governor.SetActive(croxianIn);
             if (announce && mode == Mode.World)
             {
-                if (deputy != null)
+                if (deputy != before)
                 {
-                    Chat(Deputy.Line(deputy, "announce"), GOV);
-                    Banner("DEPUTY GOVERNOR", deputy.name.ToUpperInvariant(), "STANDING IN FOR CROXIAN MASCAR TODAY");
+                    if (deputy != null)
+                    {
+                        Chat(Deputy.Line(deputy, "announce"), GOV);
+                        Banner("DEPUTY GOVERNOR", deputy.name.ToUpperInvariant(), "STANDING IN FOR CROXIAN MASCAR TODAY");
+                    }
+                    else Chat("[Governor's Office] Governor Croxian Mascar is back on his dais.", GOV);
                 }
-                else Chat("[Governor's Office] Governor Croxian Mascar is back on his dais.", GOV);
+                if (restingNpc != null && restingNpc.id != restingBefore) Chat(Deputy.Line(offDuty, "offday"), GOV);
             }
         }
 
@@ -57,12 +95,7 @@ namespace AdNostra
         {
             if ((governorCheckT -= dt) > 0) return;
             governorCheckT = 60;
-            var before = deputy;
-            if (DateTime.Now.Date != governorDate || deputyNpc == null && deputy != null)
-            {
-                GovernorToday();
-                if (deputy != before) SeatGovernor(true);
-            }
+            if (DateTime.Now.Date != seatedDate || deputyNpc == null && deputy != null) SeatGovernor(true);
         }
 
         // the dialogue on the dais when a deputy holds it: Croxian's orders, in a frame of the deputy's own words
