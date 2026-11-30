@@ -21,30 +21,39 @@ namespace AdNostra
         readonly Vector3 govScale;
         Post post; float postExposure = -1, postVignette;
 
-        // the title's own sunset: the sun sits low behind him and to his right, as in the browser version (the game's
-        // sun stands higher, out of this frame); put back when the world is entered
+        // the title's own sunset whatever the time: the sun low behind the Governor and to his right, as in the browser
+        // version; the real time of day (DayCycle) takes over again when the world is entered
         static readonly Vector3 TITLE_SUN = new Vector3(-0.945f, 0.113f, 0.307f).normalized;
         readonly World world;
-        Quaternion keepSunRot; Vector4 keepSkySun; bool sunSet;
+        bool sunSet;
 
-        void SetSun()
-        {
-            if (sunSet || world == null || !world.sun) return;
-            sunSet = true;
-            keepSunRot = world.sun.transform.rotation;
-            keepSkySun = RenderSettings.skybox ? RenderSettings.skybox.GetVector("_SunDir") : Vector4.zero;
-            world.sun.transform.rotation = Quaternion.LookRotation(-TITLE_SUN);
-            if (RenderSettings.skybox) RenderSettings.skybox.SetVector("_SunDir", TITLE_SUN);
-            Shader.SetGlobalVector("_AdSunDir", TITLE_SUN);
-        }
+        // on a deputy's day the deputy stands on the pedestal instead (Deputy.cs), idling with their own weapon
+        SoldierRig depRig; string depId; readonly RigInput depIn = new RigInput();
 
-        void RestoreSun()
+        void SetOccupant(Deputy.Info d)
         {
-            if (!sunSet) return;
-            sunSet = false;
-            world.sun.transform.rotation = keepSunRot;
-            if (RenderSettings.skybox) RenderSettings.skybox.SetVector("_SunDir", keepSkySun);
-            Shader.SetGlobalVector("_AdSunDir", -world.sun.transform.forward);
+            string want = d != null ? d.id : null;
+            if (want == depId) return;
+            depId = want;
+            if (depRig != null) { Object.Destroy(depRig.group); depRig = null; }
+            if (d != null)
+            {
+                var c = Lines.Characters().Find(x => x.S("id") == d.id);
+                string model = c != null ? c.S("model") : null;
+                if (model != null && Models.Has(model))
+                {
+                    string[] hold = null; var hl = c.A("hold");
+                    if (hl != null) { hold = new string[hl.Count]; for (int i = 0; i < hold.Length; i++) hold[i] = (string)hl[i]; }
+                    depRig = Models.Rig(model, c.S("weapon"), Mats.Hex(c.S("accent", "#8fe6ff")), null, null, hold);
+                    if (c.B("ownWeapon") && depRig.weaponR) Object.Destroy(depRig.weaponR.gameObject);
+                    depRig.group.name = d.name + " (title)";
+                    depRig.group.transform.SetParent(root, false);
+                    depRig.group.transform.localPosition = new Vector3(0, PED_H + 0.02f, 0);
+                    depRig.group.transform.localRotation = Quaternion.Euler(0, 100, 0);
+                    SetLayer(depRig.group.transform, LAYER);
+                }
+            }
+            governor.gameObject.SetActive(depRig == null);   // Croxian, unless a deputy (with a model) holds the day
         }
 
         public TitleStage(World world)
@@ -208,7 +217,13 @@ namespace AdNostra
         public void Frame(Camera cam, float t)
         {
             if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
-            SetSun();
+            if (!sunSet && world != null && world.day != null) { sunSet = true; world.day.ApplyTitle(TITLE_SUN); }
+            SetOccupant(Game.I != null ? Game.I.GovernorToday() : null);
+            if (depRig != null)
+            {
+                depIn.pos = depRig.group.transform.position; depIn.yaw = 100 * Mathf.Deg2Rad;
+                depRig.Animate(depIn, Time.deltaTime, t);
+            }
             cam.cullingMask = ~0;
             cam.clearFlags = CameraClearFlags.Skybox;
             cam.fieldOfView = 40;
@@ -239,7 +254,7 @@ namespace AdNostra
             cam.clearFlags = CameraClearFlags.Skybox;
             cam.fieldOfView = Quality.fov;
             if (post && postExposure >= 0) { post.exposure = postExposure; post.vignette = postVignette; postExposure = -1; }
-            RestoreSun();
+            if (sunSet) { sunSet = false; world.day?.Resume(); }   // the real time of day again
         }
     }
 }

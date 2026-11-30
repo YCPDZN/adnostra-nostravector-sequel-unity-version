@@ -13,6 +13,7 @@ Shader "AdNostra/Sky"
         _CloudShade ("Clouds, shaded", Color) = (0.44,0.42,0.52,1)
         _CloudCover ("Cloud cover", Range(0,1)) = 0.45
         _CloudSpeed ("Cloud drift", Float) = 0.006
+        _Night ("Night (stars)", Range(0,1)) = 0
     }
     SubShader
     {
@@ -27,7 +28,7 @@ Shader "AdNostra/Sky"
             #include "UnityCG.cginc"
             fixed4 _Top, _Horizon, _Ground, _SunColor, _CloudLit, _CloudShade;
             float4 _SunDir;
-            float _CloudCover, _CloudSpeed;
+            float _CloudCover, _CloudSpeed, _Night;
             float _AdCloudOctaves;   // global, set by Quality: 2 on Low up to 5 on Ultra
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert (appdata_base v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.dir = v.vertex.xyz; return o; }
@@ -77,6 +78,18 @@ Shader "AdNostra/Sky"
                 }
 
                 c += _SunColor.rgb * (pow(s, 900) * 8 * (1 - cloud * 0.85) + pow(s, 32) * 0.45 + pow(s, 5) * 0.16);
+                // stars at night (DayCycle sets _Night): one in a few hundred cells of a grid on the sky holds a star,
+                // twinkling a little, hidden by cloud and fading into the horizon haze
+                if (_Night > 0.01 && h > 0)
+                {
+                    float3 sp = d * 260;
+                    float3 cell = floor(sp);
+                    float r = frac(sin(dot(cell, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+                    float3 f = frac(sp) - 0.5;
+                    float star = r > 0.9965 ? saturate(1 - length(f) * 2.6) : 0;
+                    float tw = 0.75 + 0.25 * sin(_Time.y * (2 + r * 5) + r * 40);
+                    c += star * star * tw * (0.6 + 2.2 * frac(r * 913.7)) * _Night * (1 - cloud) * smoothstep(0.02, 0.2, h);
+                }
                 return fixed4(c, 1);
             }
             ENDCG

@@ -31,10 +31,13 @@ namespace AdNostra
             for (int i = 0; i < Mathf.Min(bots, names.Count); i++) npcs.Add(Npc.Bot(this, names[i]));
             onlineCount = Random.Range(900, 1600);
             SpawnResidents();
+            deputyNpc = null;
+            SeatGovernor(false);   // today's deputy (if any) takes the dais before your party is restored
         }
 
         void ClearPeople()
         {
+            if (deputyNpc != null) { deputyNpc = null; if (world != null && world.governor) world.governor.SetActive(true); }
             foreach (var n in npcs) n.Destroy();
             npcs.Clear();
         }
@@ -53,8 +56,11 @@ namespace AdNostra
 
         void SaveParty()
         {
+            // a companion who is Deputy Governor today keeps their place: they rejoin you when they step down
+            bool keepDeputy = deputyNpc != null && save.party != null && save.party.Contains(deputyNpc.id);
             save.party = new List<string>();
             foreach (var n in Party()) save.party.Add(n.id);
+            if (keepDeputy) save.party.Add(deputyNpc.id);
         }
 
         void SpawnZuri()

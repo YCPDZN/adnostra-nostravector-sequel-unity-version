@@ -423,6 +423,93 @@
   "Amara",
   "Tendai"
  ],
+ "DEPUTY_ORION": {
+  "away": [
+   "My son is in bed with a fever, and for once in his life he is doing as he is told. The physician's orders, and mine.",
+   "Croxian has caught whatever the harbour crews brought in on the last ferry. He wanted to govern from his bed. His mother would not have allowed it, so I do not.",
+   "The Governor is unwell. Nothing the Catharsis did; just a man who has not slept properly in ten years. He has the day off whether he likes it or not."
+  ],
+  "intro": [
+   "So today the dais is mine. I did not ask for it and I will not keep it. But the work does not stop because one man is sick.",
+   "Deputy Governor for a day. I commanded a battalion at nineteen; I can stand on three steps for an afternoon."
+  ],
+  "orders": "He left me his orders for you, word for word. I will read them as he wrote them:",
+  "active": [
+   "Still out there, {name}? Good. My son's orders stand until he is back on his feet to change them.",
+   "I walked that ground in the war. Keep your guard up, and come back to this dais when it is done."
+  ],
+  "done": [
+   "Well done, {name}. I will tell him tonight. He will pretend he expected nothing less, and he will be pleased all the same.",
+   "That is the work finished. I will sign for it in his name."
+  ],
+  "none": "Rest, Ascendant. Even my son would tell you there is nothing more today.",
+  "idle": [
+   "Three steps up and the whole plaza wants something from you. I do not know how my son does it every day.",
+   "If anyone asks, the Governor is resting. If anyone argues, they can take it up with me.",
+   "I was a soldier, not a statesman. Thankfully a soldier knows how to follow orders, even his son's.",
+   "He will be back tomorrow. Until then, Ad-Nostra answers to an old man with a greatsword."
+  ],
+  "announce": "[Governor's Office] Governor Croxian Mascar is unwell today. Orion Mascar serves as Deputy Governor until he returns.",
+  "party": "Not today, {name}. Today I stand in for my son on that dais. Ask me again tomorrow."
+ },
+ "DEPUTY_DARIUS": {
+  "away": [
+   "The Governor called in sick at dawn. A fever. He was still trying to dictate memos when the physician took the stylus off him.",
+   "Governor Mascar is off duty today on medical advice. The chain of command put me here. So here I am.",
+   "Croxian is ill. The office does not close for that; public service never does."
+  ],
+  "intro": [
+   "I am Deputy Governor until he is fit to return. I patrol this city every other day; today I keep it from the dais instead.",
+   "One day on the dais. I will hand it back to him the way I found it."
+  ],
+  "orders": "His orders for you are on file. I will read them exactly as written:",
+  "active": [
+   "Your assignment is still open, {name}. Close it out and report back here.",
+   "The district is waiting. I have a patrol rota to keep and so do you."
+  ],
+  "done": [
+   "Assignment complete. Logged in the Governor's name. Good work, {name}.",
+   "Done and done. He will read the report tomorrow. It will be a short one, which is how he likes them."
+  ],
+  "none": "No assignments outstanding. Stand down, Ascendant.",
+  "idle": [
+   "Patroller's habit: I keep looking past the plaza for trouble. Hard to do that standing still.",
+   "The Governor's office runs on paperwork. I run on coffee. Today the two meet.",
+   "Public service is not glamorous. Most days it is just being where you said you would be.",
+   "If the Remnants knew the Governor was sick, they would not care. Neither should we. The work goes on."
+  ],
+  "announce": "[Governor's Office] Governor Croxian Mascar is off duty, unwell. Patroller Darius Ancin serves as Deputy Governor today.",
+  "party": "Negative, {name}. I hold the dais today. I do not leave a post."
+ },
+ "DEPUTY_MALIA": {
+  "away": [
+   "My husband is sick. He swore it was nothing; then he tried to stand up. He is in bed now, under orders, and so the dais is mine.",
+   "Croxian has a fever and a temper to go with it. I left him with tea and a physician who is not afraid of him.",
+   "The Governor is unwell today. Before you ask: yes, he is fine, and no, he is not allowed out."
+  ],
+  "intro": [
+   "I am Deputy Governor until he is better. Ad-Nostra does not wait for anyone to feel well, so neither will I.",
+   "Today the city answers to me. I find most people are very polite about it."
+  ],
+  "orders": "He made me promise to give you his orders exactly as he wrote them. So:",
+  "active": [
+   "Still on his errand, {name}? Go on. And come back in one piece; I have enough patients today.",
+   "The orders stand. Mind your footing out there."
+  ],
+  "done": [
+   "Well done, {name}. I will tell him at supper. It will do him more good than the tea.",
+   "That is finished, then. I will see that the reward is paid. He trusts me with the accounts more than he trusts himself."
+  ],
+  "none": "Nothing more today. Go and rest, Ascendant; somebody in this city should.",
+  "idle": [
+   "Three steps up and you can see the whole plaza. I see why he likes it here.",
+   "He will try to come back tomorrow whether he is well or not. I will be here to stop him.",
+   "The blade stays at my side even up here. A Deputy Governor is still a Mascar.",
+   "Everyone keeps asking after him. Tell them he is resting. Tell them firmly."
+  ],
+  "announce": "[Governor's Office] Governor Croxian Mascar is unwell today. Malia Mascar serves as Deputy Governor in his place.",
+  "party": "Not today, {name}. I hold his dais until he is well. Ask me tomorrow."
+ },
  "CHARACTERS": [
   {
    "id": "orion",
