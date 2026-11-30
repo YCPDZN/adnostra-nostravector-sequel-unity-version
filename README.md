@@ -1,4 +1,4 @@
-# AD-NOSTRA · Unity edition
+# AD-NOSTRA: THE RUINED WAR · Unity edition
 ### Anno Domini 2137 · After the Catharsis
 
 A Unity port of the browser version of Ad-Nostra (the `Ad-Nostra` folder). It now carries the browser version's features, with a new interface and graphics settings that adapt to the PC it runs on.
