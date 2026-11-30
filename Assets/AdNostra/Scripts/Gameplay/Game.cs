@@ -88,7 +88,7 @@ namespace AdNostra
             places.RenderMap(cam);
             loadProgress = 1;
             SpawnZuri();
-            stage = new TitleStage();
+            stage = new TitleStage(world);
             yield return null;
             mode = Mode.Menu;
             save = SaveData.Exists ? SaveData.Load() : null;

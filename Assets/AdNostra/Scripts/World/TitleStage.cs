@@ -14,15 +14,42 @@ namespace AdNostra
         public const int LAYER = 31;
         public static readonly Vector3 AT = new Vector3(-105, 0, 118);   // a clearing in the western savannah (World.Clear keeps it free)
         static readonly Color CYAN = new Color(0.3f, 0.88f, 1f);
-        const float PED_H = 0.72f, PED_R = 1.3f;
+        const float PED_H = 0.55f, PED_R = 1.3f;
 
         readonly Transform root, governor, sigil;
         readonly Material sigilMat, groundRingMat, rimMat, topRingMat;
         readonly Vector3 govScale;
         Post post; float postExposure = -1, postVignette;
 
-        public TitleStage()
+        // the title's own sunset: the sun sits low behind him and to his right, as in the browser version (the game's
+        // sun stands higher, out of this frame); put back when the world is entered
+        static readonly Vector3 TITLE_SUN = new Vector3(-0.945f, 0.113f, 0.307f).normalized;
+        readonly World world;
+        Quaternion keepSunRot; Vector4 keepSkySun; bool sunSet;
+
+        void SetSun()
         {
+            if (sunSet || world == null || !world.sun) return;
+            sunSet = true;
+            keepSunRot = world.sun.transform.rotation;
+            keepSkySun = RenderSettings.skybox ? RenderSettings.skybox.GetVector("_SunDir") : Vector4.zero;
+            world.sun.transform.rotation = Quaternion.LookRotation(-TITLE_SUN);
+            if (RenderSettings.skybox) RenderSettings.skybox.SetVector("_SunDir", TITLE_SUN);
+            Shader.SetGlobalVector("_AdSunDir", TITLE_SUN);
+        }
+
+        void RestoreSun()
+        {
+            if (!sunSet) return;
+            sunSet = false;
+            world.sun.transform.rotation = keepSunRot;
+            if (RenderSettings.skybox) RenderSettings.skybox.SetVector("_SunDir", keepSkySun);
+            Shader.SetGlobalVector("_AdSunDir", -world.sun.transform.forward);
+        }
+
+        public TitleStage(World world)
+        {
+            this.world = world;
             root = new GameObject("Title stage").transform;
             root.position = AT;
 
@@ -51,16 +78,16 @@ namespace AdNostra
             sigilMat = Mats.AddNew(new Color(CYAN.r, CYAN.g, CYAN.b, 0.5f), SigilTex);
             var sg = new GameObject("sigil").transform;
             sg.SetParent(root, false);
-            sg.localPosition = new Vector3(-1.4f, 3.4f, 0.9f);
+            sg.localPosition = new Vector3(-1.0f, 2.5f, 0.7f);   // up and to his right, as in the browser version
             sg.localRotation = Quaternion.Euler(0, 90 - 12, 0);   // facing the camera, turned a little
-            sigil = Quad("sigil quad", sigilMat, Vector3.zero, Quaternion.Euler(90, 0, 0), new Vector3(6.6f, 1, 6.6f));
+            sigil = Quad("sigil quad", sigilMat, Vector3.zero, Quaternion.Euler(90, 0, 0), new Vector3(3.8f, 1, 3.8f));
             sigil.SetParent(sg, false);
             sigil.localPosition = Vector3.zero;
 
             // light for the stage alone: a warm key on his face from the camera side, a cyan glow up from the rim, and a
             // cold edge light from behind against the sunset
             Lamp("key", new Vector3(4.2f, 3.4f, -1.8f), new Color(1f, 0.86f, 0.7f), 2.2f, 12);
-            Lamp("rim glow", new Vector3(0.6f, PED_H + 0.3f, 0), CYAN, 1.6f, 2.6f);
+            Lamp("rim glow", new Vector3(1.1f, PED_H + 0.15f, 0), CYAN, 0.5f, 1.6f);
             Lamp("edge", new Vector3(-2.2f, 2.8f, 1.4f), new Color(0.55f, 0.8f, 1f), 2.2f, 6);
 
             SetLayer(root, LAYER);
@@ -181,13 +208,14 @@ namespace AdNostra
         public void Frame(Camera cam, float t)
         {
             if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
+            SetSun();
             cam.cullingMask = ~0;
             cam.clearFlags = CameraClearFlags.Skybox;
             cam.fieldOfView = 40;
             // looking west into the sun; the Governor sits right of centre, the menu has the left
             float sway = Mathf.Sin(t * 0.11f) * 0.25f, bob = Mathf.Sin(t * 0.19f) * 0.05f;
-            var pos = AT + new Vector3(8.2f, 2.5f + bob, -2.4f + sway);
-            var look = AT + new Vector3(0, 1.75f, -1.0f + sway * 0.3f);
+            var pos = AT + new Vector3(7.2f, 1.85f + bob, -1.3f + sway);
+            var look = AT + new Vector3(0, 1.6f, -0.8f + sway * 0.3f);
             cam.transform.position = pos;
             cam.transform.rotation = Quaternion.LookRotation(look - pos);
             // the title is graded darker than the game, with a heavier vignette
@@ -211,6 +239,7 @@ namespace AdNostra
             cam.clearFlags = CameraClearFlags.Skybox;
             cam.fieldOfView = Quality.fov;
             if (post && postExposure >= 0) { post.exposure = postExposure; post.vignette = postVignette; postExposure = -1; }
+            RestoreSun();
         }
     }
 }

@@ -293,7 +293,7 @@ namespace AdNostra
             var keepM = GUI.matrix; float keepW = W, keepH = H;
             if (k < 1) { GUI.matrix = Matrix4x4.Scale(new Vector3(S * k, S * k, 1)); W /= k; H /= k; }
             GUI.DrawTexture(new Rect(0, 0, 1300, H), shadeT, ScaleMode.StretchToFill);
-            Spaced(240, 140, "AD-NOSTRA", 150, ICE, false, 0.14f, TextAnchor.MiddleLeft, new Color(0.5f, 0.82f, 1f));
+            Spaced(240, 140, "AD-NOSTRA", 136, ICE, false, 0.14f, TextAnchor.MiddleLeft, new Color(0.5f, 0.82f, 1f));
             Fill(new Rect(247, 259, 112, 2), new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.95f));
             Spaced(385, 259, "ANNO DOMINI 2137  ·  AFTER THE CATHARSIS", 24, new Color(0.78f, 0.82f, 0.86f, 0.85f), false, 0.42f, TextAnchor.MiddleLeft);
             switch (page)
@@ -351,7 +351,7 @@ namespace AdNostra
             // the Governor, top right
             float rx = W - 250;
             Spaced(rx, 104, "GOVERNOR OF AD-NOSTRA", 24, new Color(0.25f, 0.85f, 1f), false, 0.42f, TextAnchor.MiddleRight);
-            Spaced(rx, 184, "CROXIAN MASCAR", 76, ICE, false, 0.06f, TextAnchor.MiddleRight);
+            Spaced(rx, 184, "CROXIAN MASCAR", 68, ICE, false, 0.06f, TextAnchor.MiddleRight);
             var o = GUI.color; GUI.color = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.9f);
             GUI.DrawTexture(new Rect(rx - 470, 253, 470, 2), fadeLineT, ScaleMode.StretchToFill);
             GUI.color = o;
