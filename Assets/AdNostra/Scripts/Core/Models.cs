@@ -49,7 +49,7 @@ namespace AdNostra
                 if (!protos.ContainsKey(kv.Key))
                 {
                     string path = System.IO.Path.Combine(Application.streamingAssetsPath, "Models", kv.Value);
-                    string url = path.Contains("://") ? path : "file://" + path;
+                    string url = path.Contains("://") ? path : new System.Uri(path).AbsoluteUri;   // file:///C:/... on Windows, file:///home/... elsewhere
                     using (var req = UnityWebRequest.Get(url))
                     {
                         yield return req.SendWebRequest();

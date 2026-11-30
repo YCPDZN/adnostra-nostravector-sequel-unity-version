@@ -41,7 +41,10 @@ The browser's world is right-handed and Unity's left-handed, so the loader mirro
 
 ## Graphics and performance
 - Quality tiers (Low / Medium / High / Ultra), picked automatically from your graphics card, and stepped down on their own if the frame rate stays under 30
-- Bloom, ACES tonemapping, colour grading and vignette (`Post.cs`)
+- Bloom, ACES tonemapping, colour grading, contrast, adaptive sharpening, a faint lens fringe, vignette and fine grain (`Post.cs`)
+- A golden-hour sky with drifting, sun-lit clouds; a sea with rolling swell, sky reflections and a sun glitter path
+- Grass that glows when the sun is behind it, with gusts rolling across the savannah
+- World-space grain and weathering on the city's stone, plaster and metal; metals reflect the sky
 - Distance culling for characters, wildlife and grass; static scenery batched per material; small props merged
 - Settings: graphics tier, bloom, frame-rate counter, music, mouse sensitivity, invert Y and field of view
 
