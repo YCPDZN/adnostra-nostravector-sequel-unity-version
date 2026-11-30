@@ -1043,7 +1043,20 @@ namespace AdNostra
             go.transform.SetPositionAndRotation(at, rot);
             var tm = go.AddComponent<TextMesh>();
             tm.font = LegacyFont; tm.text = text; tm.fontSize = 64; tm.characterSize = size; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = c;
-            go.GetComponent<MeshRenderer>().sharedMaterial = LegacyFont.material;
+            go.GetComponent<MeshRenderer>().sharedMaterial = TextMat;
+        }
+
+        // the signs' material: depth-tested and front-facing only (see AdNostraText3D.shader); the default if it's missing
+        static Material _textMat;
+        static Material TextMat
+        {
+            get
+            {
+                if (_textMat) return _textMat;
+                var sh = Shader.Find("AdNostra/Text3D");
+                _textMat = sh ? new Material(sh) { name = "Text3D", mainTexture = LegacyFont.material.mainTexture } : LegacyFont.material;
+                return _textMat;
+            }
         }
 
         // where regulars like to stand, and where each legend lounges

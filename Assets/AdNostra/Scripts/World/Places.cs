@@ -210,16 +210,74 @@ namespace AdNostra
             cam.cullingMask = ~(1 << TitleStage.LAYER);
             go.transform.position = MAP_C + Vector3.up * 600; go.transform.rotation = Quaternion.Euler(90, 0, 0);
             cam.nearClipPlane = 1; cam.farClipPlane = 1200; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.12f, 0.3f, 0.36f);
+            cam.allowHDR = false; cam.allowMSAA = false;
             bool fog = RenderSettings.fog; RenderSettings.fog = false;
             float sd = QualitySettings.shadowDistance; QualitySettings.shadowDistance = 0;
-            var rt = RenderTexture.GetTemporary(1024, 1024, 24);
+            // glows, light beams, effects and creatures smear into blobs seen from straight above: leave them out
+            var hidden = new List<Renderer>();
+            foreach (var rd in Object.FindObjectsByType<Renderer>())
+                if (rd.enabled && rd.gameObject.activeInHierarchy && Glowing(rd)) { rd.enabled = false; hidden.Add(rd); }
+            var rt = RenderTexture.GetTemporary(1024, 1024, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt; cam.Render();
             var prev = RenderTexture.active; RenderTexture.active = rt;
-            mapTex = new Texture2D(1024, 1024, TextureFormat.RGB24, true) { name = "Ad-Nostra map" };
-            mapTex.ReadPixels(new Rect(0, 0, 1024, 1024), 0, 0); mapTex.Apply(true, true);
+            mapTex = new Texture2D(1024, 1024, TextureFormat.RGB24, true) { name = "Ad-Nostra map", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            mapTex.ReadPixels(new Rect(0, 0, 1024, 1024), 0, 0);
             RenderTexture.active = prev; cam.targetTexture = null; RenderTexture.ReleaseTemporary(rt);
+            foreach (var rd in hidden) if (rd) rd.enabled = true;
             RenderSettings.fog = fog; QualitySettings.shadowDistance = sd;
             Object.Destroy(go);
+            Stylise(mapTex);
+            mapTex.Apply(true, true);
+        }
+
+        static bool Glowing(Renderer rd)
+        {
+            if (rd is ParticleSystemRenderer || rd is TrailRenderer || rd is LineRenderer || rd is SkinnedMeshRenderer) return true;
+            foreach (var m in rd.sharedMaterials)
+            {
+                if (!m) continue;
+                if (m.shader == Mats.Additive || m.name == "Glow" || m.name == "Fx") return true;
+                if (m.shader.name.Contains("Particle") || m.shader.name.Contains("Additive")) return true;
+                if (m.HasProperty("_EmissionColor")) { var e = m.GetColor("_EmissionColor"); if (Mathf.Max(e.r, Mathf.Max(e.g, e.b)) > 0.4f) return true; }
+            }
+            return false;
+        }
+
+        // a painted-map finish over the aerial view: softened and gently graded toward warm parchment, contrast
+        // lifted a little, a faint 100 m grid, and the edges darkening into the frame
+        static void Stylise(Texture2D t)
+        {
+            int n = t.width; var px = t.GetPixels32();
+            var paper = new Color(0.93f, 0.86f, 0.70f);
+            float metre = (MAP_HALF * 2) / n;
+            var o = new Color32[px.Length];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    // a light 3x3 blur takes the speckle out of grass and small props
+                    float r = 0, g = 0, b = 0;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int sx = Mathf.Clamp(x + dx, 0, n - 1), sy = Mathf.Clamp(y + dy, 0, n - 1);
+                            var p = px[sy * n + sx]; float w = dx == 0 && dy == 0 ? 4 : dx == 0 || dy == 0 ? 2 : 1;
+                            r += p.r * w; g += p.g * w; b += p.b * w;
+                        }
+                    var c = new Color(r / 4080f, g / 4080f, b / 4080f);
+                    float l = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+                    c = Color.Lerp(new Color(l, l, l), c, 0.78f);                 // a touch less saturated
+                    c = Color.Lerp(c, new Color(c.r * paper.r, c.g * paper.g, c.b * paper.b) * 1.08f, 0.35f);
+                    c.r = (c.r - 0.5f) * 1.12f + 0.52f; c.g = (c.g - 0.5f) * 1.12f + 0.51f; c.b = (c.b - 0.5f) * 1.12f + 0.49f;
+                    // the grid: thin lines every 100 m
+                    float wx = (x + 0.5f) * metre, wy = (y + 0.5f) * metre;
+                    float gx = Mathf.Abs(Mathf.Repeat(wx, 100) - 50), gy = Mathf.Abs(Mathf.Repeat(wy, 100) - 50);
+                    if (gx > 50 - metre * 0.6f || gy > 50 - metre * 0.6f) c = Color.Lerp(c, new Color(0.15f, 0.12f, 0.08f), 0.12f);
+                    // vignette
+                    float u = (x + 0.5f) / n - 0.5f, v = (y + 0.5f) / n - 0.5f, d = Mathf.Sqrt(u * u + v * v);
+                    c *= Mathf.Lerp(1, 0.62f, Mathf.SmoothStep(0, 1, Mathf.Clamp01((d - 0.32f) / 0.4f)));
+                    o[y * n + x] = new Color32((byte)(Mathf.Clamp01(c.r) * 255), (byte)(Mathf.Clamp01(c.g) * 255), (byte)(Mathf.Clamp01(c.b) * 255), 255);
+                }
+            t.SetPixels32(o);
         }
 
         // world position to map UV (0..1, v up)

@@ -20,6 +20,8 @@ Shader "AdNostra/Lit"
         [HDR] _EmissionColor ("Emission colour", Color) = (0,0,0,1)
         _VColor ("Use vertex colour", Float) = 0
         _Detail ("World detail (grain and weathering)", Range(0,1)) = 0
+        _Rim ("Rim light", Range(0,2)) = 0
+        _RimColor ("Rim colour", Color) = (0.85,0.9,1,1)
     }
     SubShader
     {
@@ -32,8 +34,19 @@ Shader "AdNostra/Lit"
         fixed4 _Color;
         half _Metallic, _Glossiness, _BumpScale, _VColor, _Detail;
         half _AdDetail;   // global, set by Quality: 0 on Low and Medium skips the procedural detail
+        half _Rim; fixed4 _RimColor;
+        float4 _AdSunColor;   // global, set by DayCycle: the sun (or moon) light's colour times its strength
+        float4 _AdSunDir;     // global, set by DayCycle: toward the light
+        half _AdCloudShadow;  // global, set by Quality: 0 on Low (off), 1 from Medium
+
+        float Hash2 (float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
+        float Noise2 (float2 x)
+        {
+            float2 i = floor(x), f = frac(x); f = f * f * (3 - 2 * f);
+            return lerp(lerp(Hash2(i), Hash2(i + float2(1,0)), f.x), lerp(Hash2(i + float2(0,1)), Hash2(i + float2(1,1)), f.x), f.y);
+        }
         half4 _EmissionColor;
-        struct Input { float2 uv_MainTex; float4 color : COLOR; float3 worldPos; float3 wNormal; };
+        struct Input { float2 uv_MainTex; float4 color : COLOR; float3 worldPos; float3 wNormal; float3 viewDir; };
 
         void vert (inout appdata_full v, out Input o)
         {
@@ -88,12 +101,39 @@ Shader "AdNostra/Lit"
                 c.rgb *= grain * ao;
                 smooth *= lerp(1, 0.65 + 0.7 * fine, detail) * lerp(1, foot, vertical * detail * 0.5);
             }
+            half4 nm = tex2D(_BumpMap, uv);
+            // Specular anti-aliasing, so glossy, detailed surfaces don't sparkle and flicker as the camera moves:
+            // (1) normal-map detail finer than a pixel shows up as shortened normals in the mip chain (the box-filtered
+            //     mips average them), and (2) the surface normal itself bending sharply across a pixel. Both widen
+            //     the highlight (more roughness) by about as much detail as the pixel can't show.
+            half len = saturate(length(nm.xyz * 2 - 1));
+            half variance = max(0, (1 - len) - 0.015) / max(len, 0.05) * saturate(_BumpScale);
+            float3 dn = fwidth(normalize(IN.wNormal));
+            variance += 0.25 * dot(dn, dn);
+            half rough = 1 - smooth, a2 = rough * rough * rough * rough;
+            a2 = saturate(a2 + min(2 * variance, 0.18));
+            smooth = 1 - sqrt(sqrt(a2));
+            // shadows of the clouds drifting over the land, the way the sky's clouds drift, while the sun is up
+            if (_AdCloudShadow > 0.001 && _AdSunDir.y > 0)
+            {
+                float2 p = IN.worldPos.xz / 140 + _Time.y * float2(0.006, 0.0021) * 7;
+                float n = Noise2(p) * 0.65 + Noise2(p * 2.3 + 17) * 0.35;
+                half shade = smoothstep(0.52, 0.72, n) * 0.38 * saturate(_AdSunDir.y * 5) * _AdCloudShadow;
+                c.rgb *= 1 - shade; smooth *= 1 - shade * 0.6;
+            }
             o.Albedo = c.rgb;
-            o.Normal = UnpackAdNostra(tex2D(_BumpMap, uv), _BumpScale);
+            o.Normal = UnpackAdNostra(nm, _BumpScale);
             o.Metallic = mg.r * _Metallic;
             o.Smoothness = smooth;
             o.Occlusion = ao;
             o.Emission = tex2D(_EmissionMap, uv).rgb * _EmissionColor.rgb;
+            if (_Rim > 0.001)
+            {   // a soft rim of light around the silhouette (named characters), lit by the sky and the sun of the hour
+                half facing = saturate(dot(normalize(IN.viewDir), o.Normal));
+                half rim = pow(1 - facing, 3.5);
+                half3 light = unity_AmbientSky.rgb * 0.9 + _AdSunColor.rgb * 0.25;
+                o.Emission += _RimColor.rgb * light * rim * _Rim * c.rgb * 2.2 + _RimColor.rgb * light * rim * _Rim * 0.12;
+            }
             o.Alpha = 1;
         }
         ENDCG

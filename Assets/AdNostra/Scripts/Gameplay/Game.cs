@@ -44,6 +44,7 @@ namespace AdNostra
         [System.NonSerialized] public World.Zone zone; bool zoneInit;
         public bool bossActive;
         float autosave = 20;
+        bool lostState;
 
         // ---------------------------------------------------------------- boot
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -262,6 +263,17 @@ namespace AdNostra
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             time += dt;
             if (mode == Mode.Loading) return;
+            // Scripts recompiled during Play mode: Unity reloads the code but keeps only serialized fields, so the
+            // world, player and the rest are gone while 'mode' survives. Nothing can carry on from that; stop cleanly
+            // (in the editor) instead of throwing every frame.
+            if (world == null || (mode == Mode.World && player == null))
+            {
+                if (!lostState) { lostState = true; Debug.LogWarning("AD-NOSTRA: scripts were recompiled during Play mode and the game state was lost. Stopping Play mode; press Play again."); }
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying = false;
+#endif
+                return;
+            }
             HandleInput();
             var qm = Quality.Monitor(Time.unscaledDeltaTime, cam); if (qm != null) Chat(qm, new Color(0.8f, 0.8f, 0.8f));
             if (world != null) world.Update(cam.transform.position, time);
@@ -285,7 +297,7 @@ namespace AdNostra
 
         void LateUpdate()
         {
-            if (mode == Mode.World && player != null) WorldCamera(Time.deltaTime);
+            if (mode == Mode.World && player != null && world != null) WorldCamera(Time.deltaTime);
         }
 
         void MenuCamera(float dt)

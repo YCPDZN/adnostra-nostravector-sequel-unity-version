@@ -11,6 +11,7 @@ Shader "Hidden/AdNostra/Post"
     sampler2D _MainTex, _Bloom; float4 _MainTex_TexelSize;
     float _Threshold, _Knee, _Intensity, _Exposure, _Saturation, _Vignette, _Sharpen, _Fringe, _Contrast, _Grain;
     float4 _Tint;
+    sampler2D _Shafts; float4 _SunVP; float4 _ShaftColor;   // sun's viewport position (xy), strength (z); colour
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
     v2f vert (appdata_img v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord; return o; }
     half3 Safe (half3 c) { return any(isnan(c)) || any(isinf(c)) ? half3(0,0,0) : min(c, 64); }
@@ -18,6 +19,17 @@ Shader "Hidden/AdNostra/Post"
     {
         float4 o = _MainTex_TexelSize.xyxy * float2(-d, d).xxyy;
         return (Safe(tex2D(_MainTex, uv + o.xy).rgb) + Safe(tex2D(_MainTex, uv + o.zy).rgb) + Safe(tex2D(_MainTex, uv + o.xw).rgb) + Safe(tex2D(_MainTex, uv + o.zw).rgb)) * 0.25;
+    }
+    // the first downsample weights each tap by 1 / (1 + brightness) (Karis average), so a single tiny, very bright
+    // pixel (a specular glint) can't bloom into a blob that flashes on and off as it moves between pixels
+    half3 Box4Karis (float2 uv, float d)
+    {
+        float4 o = _MainTex_TexelSize.xyxy * float2(-d, d).xxyy;
+        half3 a = Safe(tex2D(_MainTex, uv + o.xy).rgb), b = Safe(tex2D(_MainTex, uv + o.zy).rgb);
+        half3 c = Safe(tex2D(_MainTex, uv + o.xw).rgb), e = Safe(tex2D(_MainTex, uv + o.zw).rgb);
+        half wa = 1 / (1 + max(a.r, max(a.g, a.b))), wb = 1 / (1 + max(b.r, max(b.g, b.b)));
+        half wc = 1 / (1 + max(c.r, max(c.g, c.b))), we = 1 / (1 + max(e.r, max(e.g, e.b)));
+        return (a * wa + b * wb + c * wc + e * we) / (wa + wb + wc + we);
     }
     half3 Tent (float2 uv)
     {
@@ -40,7 +52,7 @@ Shader "Hidden/AdNostra/Post"
             #pragma fragment frag
             half4 frag (v2f i) : SV_Target
             {
-                half3 c = Box4(i.uv, 1);
+                half3 c = Box4Karis(i.uv, 1);
                 half br = max(c.r, max(c.g, c.b));
                 half soft = clamp(br - _Threshold + _Knee, 0, 2 * _Knee); soft = soft * soft / (4 * _Knee + 1e-4);
                 half k = max(soft, br - _Threshold) / max(br, 1e-4);
@@ -91,6 +103,7 @@ Shader "Hidden/AdNostra/Post"
                 c = max(c + (c - blur) * _Sharpen * sqrt(amp), 0);
 
                 c += tex2D(_Bloom, uv).rgb * _Intensity;
+                c += tex2D(_Shafts, uv).rgb * _ShaftColor.rgb * _SunVP.z;
                 c *= _Exposure * _Tint.rgb;
                 c = ACES(c);
                 half l = dot(c, half3(0.2126, 0.7152, 0.0722));
@@ -121,6 +134,39 @@ Shader "Hidden/AdNostra/Post"
                 c = lerp(l.xxx, c, _Saturation);
                 float2 dc = i.uv - 0.5; c *= 1 - _Vignette * dot(dc, dc) * 1.6;
                 return half4(c, 1);
+            }
+            ENDCG
+        }
+        Pass // 5: light shafts, step 1 (quarter size): the bright sky near the sun, a mask that dark things block
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            half4 frag (v2f i) : SV_Target
+            {
+                half3 c = Box4(i.uv, 2);   // the four taps span the 4x4 pixels this one covers
+                half l = dot(c, half3(0.2126, 0.7152, 0.0722));
+                float2 d = (i.uv - _SunVP.xy) * float2(_ScreenParams.x / _ScreenParams.y, 1);
+                half near = exp(-dot(d, d) * 5);
+                return half4(c * saturate(l - 0.75) * near, 1);
+            }
+            ENDCG
+        }
+        Pass // 6: light shafts, step 2: smeared outward from the sun, fading with distance
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+            half4 frag (v2f i) : SV_Target
+            {
+                const int N = 28;
+                float2 stp = (i.uv - _SunVP.xy) / N * 0.9;
+                float2 uv = i.uv; half3 acc = 0; half w = 1;
+                // a little per-pixel jitter hides the steps (the grain covers what's left)
+                uv -= stp * frac(sin(dot(i.uv * _ScreenParams.xy, float2(12.9898, 78.233))) * 43758.5453);
+                for (int k = 0; k < N; k++) { acc += tex2D(_MainTex, uv).rgb * w; w *= 0.955; uv -= stp; }
+                return half4(acc / N * 2.2, 1);
             }
             ENDCG
         }

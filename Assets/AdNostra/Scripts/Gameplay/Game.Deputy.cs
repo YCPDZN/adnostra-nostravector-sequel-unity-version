@@ -8,7 +8,7 @@ namespace AdNostra
     // joining your party. Checked against the real clock, so the office changes hands at local midnight.
     public partial class Game
     {
-        public Deputy.Info deputy;     // today's deputy, or null when Croxian governs
+        [System.NonSerialized] public Deputy.Info deputy;     // today's deputy, or null when Croxian governs
         Npc deputyNpc;
         DateTime governorDate;
         float governorCheckT;
@@ -27,7 +27,7 @@ namespace AdNostra
 
         // The day after their stint, the deputy takes the day off to recover: they are out of the city (taken off the
         // list of people, so they're not on the map, in fights or in your party) and back the day after.
-        public Deputy.Info offDuty;   // yesterday's deputy, resting today
+        [System.NonSerialized] public Deputy.Info offDuty;   // yesterday's deputy, resting today
         Npc restingNpc;
         DateTime seatedDate;
 

@@ -3,14 +3,19 @@ using UnityEngine;
 
 namespace AdNostra
 {
-    // The main menu theme (Resources/AdNostra/Audio/main_menu_theme.mp3), which fades out as you enter the world,
-    // and the ambient bells over the savannah, made in code as src/audio.js does. (Sound effects are switched off in
-    // the browser version too.)
+    // The music: the main menu theme (Resources/AdNostra/Audio/main_menu_theme.mp3), which fades out as you enter the
+    // world; the ambient bells over the savannah, made in code as src/audio.js does; The Salt Lantern's own tune in
+    // the cantina (the_salt_lantern.mp3); and in a fight, one of six combat tracks (combat_1..6.mp3), chosen at random
+    // (never the same one twice running), which carries on to another while the fight lasts and fades out a few
+    // seconds after it ends. The tracks stream from disk. (Sound effects are switched off in the browser version too.)
     public class SoundBoard : MonoBehaviour
     {
         public float volume = 0.6f;
         public bool musicOn = true;
-        AudioSource theme, bells, cantina;
+        AudioSource theme, bells, cantina, combat;
+        AudioClip[] combatClips; int lastCombat = -1;
+        float combatHold;          // seconds of fight music left after the last blow
+        const float COMBAT_LINGER = 5;
         bool inCantina;
         float themeTarget, bellT = 2;
         bool inWorld, boss;
@@ -35,6 +40,32 @@ namespace AdNostra
             cantina = cg.AddComponent<AudioSource>();
             cantina.loop = true; cantina.playOnAwake = false; cantina.spatialBlend = 0; cantina.volume = 0;
             cg.AddComponent<AudioReverbFilter>().reverbPreset = AudioReverbPreset.Room;
+            var song = Resources.Load<AudioClip>("AdNostra/Audio/the_salt_lantern");
+            if (song) cantina.clip = song;   // otherwise the tune made in code (CantinaLoop) as before
+            var fg = new GameObject("Combat music");
+            fg.transform.SetParent(transform, false);
+            combat = fg.AddComponent<AudioSource>();
+            combat.loop = false; combat.playOnAwake = false; combat.spatialBlend = 0; combat.volume = 0;
+            var list = new List<AudioClip>();
+            for (int i = 1; i <= 6; i++) { var c = Resources.Load<AudioClip>("AdNostra/Audio/combat_" + i); if (c) list.Add(c); }
+            combatClips = list.ToArray();
+        }
+
+        // a fight is on: the player has struck or been struck lately, or a boss is up
+        bool Fighting()
+        {
+            var G = Game.I;
+            if (!inWorld || G == null || G.mode != Game.Mode.World) return false;
+            return boss || G.bossActive || (G.player != null && G.player.combatT > 0);
+        }
+
+        AudioClip NextCombat()
+        {
+            if (combatClips.Length == 0) return null;
+            int i = Random.Range(0, combatClips.Length);
+            if (combatClips.Length > 1 && i == lastCombat) i = (i + 1 + Random.Range(0, combatClips.Length - 1)) % combatClips.Length;
+            lastCombat = i;
+            return combatClips[i];
         }
 
         public void Cantina(bool on) { inCantina = on && inWorld; }
@@ -93,7 +124,7 @@ namespace AdNostra
         }
 
         public void EnterWorld() { inWorld = true; themeTarget = 0; }
-        public void LeaveWorld() { inWorld = false; inCantina = false; }
+        public void LeaveWorld() { inWorld = false; inCantina = false; combatHold = 0; }
         public void Boss(bool on) { boss = on; }
 
         void Update()
@@ -106,7 +137,15 @@ namespace AdNostra
             if (cw > 0 && !cantina.isPlaying) { if (!cantina.clip) cantina.clip = CantinaLoop(); cantina.Play(); }
             cantina.volume = Mathf.MoveTowards(cantina.volume, cw, dt * 0.8f);
             if (cantina.isPlaying && cantina.volume <= 0.001f && cw == 0) cantina.Stop();
-            if (!inWorld || !musicOn || inCantina) return;
+            // fight music: fades in fast, plays track after track while the fight lasts, then fades out slowly
+            bool fighting = Fighting();
+            if (fighting) combatHold = COMBAT_LINGER; else combatHold = Mathf.Max(0, combatHold - dt);
+            bool fight = combatHold > 0 && musicOn && combatClips.Length > 0;
+            float fw = fight ? volume * 0.75f * (inCantina ? 0.5f : 1) : 0;
+            if (fight && fighting && !combat.isPlaying) { combat.clip = NextCombat(); combat.Play(); }
+            combat.volume = Mathf.MoveTowards(combat.volume, fw, dt * (fw > combat.volume ? 1.2f : 0.25f));
+            if (combat.isPlaying && combat.volume <= 0.001f && fw == 0) combat.Stop();
+            if (!inWorld || !musicOn || inCantina || combat.volume > 0.05f) return;   // no bells over the fight music
             bellT -= dt;
             if (bellT <= 0)
             {
