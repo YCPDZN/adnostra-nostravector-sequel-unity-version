@@ -67,6 +67,10 @@ namespace AdNostra
 
         public static Info Today => On(DateTime.Now);
 
+        // the deputy taking the day off to recover: whoever held the office the day before (never the same person
+        // as today's deputy, since no one deputises two days running)
+        public static Info OffOn(DateTime date) => On(date.Date.AddDays(-1));
+
         public static string Line(Info d, string key, string playerName = null) => Lines.Get(d.lines, key, playerName);
     }
 }

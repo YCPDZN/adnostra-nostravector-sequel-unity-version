@@ -105,14 +105,17 @@ namespace AdNostra
                 float k = 1 + 0.04f * (level - 15);
                 pl = Mathf.Clamp(b.pl + Mathf.FloorToInt((level - 15) / 5f), 0, 9); maxHp = Mathf.Round(b.hp * k); dmg = b.dmg * k;
             }
-            if (deputy != null) pl = deputy.pl;
+            // in office they hold the deputy's power level, or their own if they've already climbed past it; the level
+            // and XP they earned in combat are untouched, so stepping down returns them to exactly where they were
+            if (deputy != null) pl = Mathf.Max(pl, deputy.pl);
             hp = Mathf.Min(hp <= 0 ? maxHp : hp, maxHp);
         }
 
         public string Line(string key) => Lines.Get(linesKey ?? "RESIDENT_LINES", key, G.save != null ? G.save.name : null);
 
         // ---------------------------------------------------------------- per frame
-        // take the dais for the day, or step down from it
+        // take the dais for the day, or step down from it (level and XP never change here: only the power level for the
+        // day, recomputed from their level by ApplyLevel when they step down)
         public void SetDeputy(Deputy.Info d, Vector3 spot)
         {
             if (d != null && deputy == null)
@@ -581,7 +584,14 @@ namespace AdNostra
         public static void Save(List<Npc> all)
         {
             var sb = new System.Text.StringBuilder();
-            foreach (var n in all) if (n.legend) sb.Append(n.id).Append(':').Append(n.level).Append(':').Append(n.xp).Append(';');
+            var written = new HashSet<string>();
+            foreach (var n in all) if (n.legend) { sb.Append(n.id).Append(':').Append(n.level).Append(':').Append(n.xp).Append(';'); written.Add(n.id); }
+            // keep what's stored for legends not in the list (a deputy at home resting is out of the city for the day)
+            foreach (var part in PlayerPrefs.GetString(KEY, "").Split(';'))
+            {
+                var f = part.Split(':');
+                if (f.Length == 3 && !written.Contains(f[0])) { sb.Append(part).Append(';'); written.Add(f[0]); }
+            }
             PlayerPrefs.SetString(KEY, sb.ToString());
         }
     }

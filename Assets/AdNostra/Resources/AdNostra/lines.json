@@ -450,7 +450,9 @@
    "He will be back tomorrow. Until then, Ad-Nostra answers to an old man with a greatsword."
   ],
   "announce": "[Governor's Office] Governor Croxian Mascar is unwell today. Orion Mascar serves as Deputy Governor until he returns.",
-  "party": "Not today, {name}. Today I stand in for my son on that dais. Ask me again tomorrow."
+  "party": "Not today, {name}. Today I stand in for my son on that dais. Ask me again tomorrow.",
+  "offday": "[Governor's Office] Orion Mascar is taking the day off after standing in for the Governor yesterday. He will be back in the plaza tomorrow.",
+  "rest": "A day on that dais took more out of me than a week on patrol, {name}. I am going home to rest. Tomorrow."
  },
  "DEPUTY_DARIUS": {
   "away": [
@@ -479,7 +481,9 @@
    "If the Remnants knew the Governor was sick, they would not care. Neither should we. The work goes on."
   ],
   "announce": "[Governor's Office] Governor Croxian Mascar is off duty, unwell. Patroller Darius Ancin serves as Deputy Governor today.",
-  "party": "Negative, {name}. I hold the dais today. I do not leave a post."
+  "party": "Negative, {name}. I hold the dais today. I do not leave a post.",
+  "offday": "[Governor's Office] Patroller Darius Ancin is off duty today, recovering after his shift as Deputy Governor. Patrols resume tomorrow.",
+  "rest": "Standing down for the day, {name}. Mandatory rest after a command shift. Back on patrol tomorrow."
  },
  "DEPUTY_MALIA": {
   "away": [
@@ -508,7 +512,9 @@
    "Everyone keeps asking after him. Tell them he is resting. Tell them firmly."
   ],
   "announce": "[Governor's Office] Governor Croxian Mascar is unwell today. Malia Mascar serves as Deputy Governor in his place.",
-  "party": "Not today, {name}. I hold his dais until he is well. Ask me tomorrow."
+  "party": "Not today, {name}. I hold his dais until he is well. Ask me tomorrow.",
+  "offday": "[Governor's Office] Malia Mascar is resting today after her day as Deputy Governor. She will be back tomorrow.",
+  "rest": "I held his dais all day and then nursed him all night, {name}. Today I rest. Ask me again tomorrow."
  },
  "CHARACTERS": [
   {

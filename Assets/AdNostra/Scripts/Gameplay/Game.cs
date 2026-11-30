@@ -121,6 +121,7 @@ namespace AdNostra
             if (deputy != null) Chat("Welcome to Ad-Nostra, " + save.name + ". Croxian Mascar is away today; " + deputy.name + " waits on his dais as Deputy Governor, just ahead.", Mats.Hex(0xe8c46a));
             else Chat("Welcome to Ad-Nostra, " + save.name + ". The Governor waits on his dais, just ahead.", Mats.Hex(0xe8c46a));
             if (deputy != null) Chat(Deputy.Line(deputy, "announce"), GOV);
+            if (restingNpc != null) Chat(Deputy.Line(offDuty, "offday"), GOV);
             Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
             Banner("SANCTUARY", "CONCORDIA PLAZA", "AD-NOSTRA · ANNO DOMINI 2137");
             zone = world.ZoneAt(player.pos); zoneInit = true;
@@ -129,6 +130,7 @@ namespace AdNostra
         public void QuitToTitle()
         {
             save?.Save();
+            LegendStore.Save(npcs);
             foreach (var e in enemies) e.Dispose();
             enemies.Clear(); boss = null; bossActive = false; activeDragon = null;
             if (player != null) { Destroy(player.rig.group); player = null; }
@@ -278,7 +280,7 @@ namespace AdNostra
             UpdateInteract();
             UpdateZone();
             centerMsgT -= dt; bannerT -= dt;
-            if ((autosave -= dt) <= 0) { autosave = 20; save.Save(); }
+            if ((autosave -= dt) <= 0) { autosave = 20; save.Save(); LegendStore.Save(npcs); }   // the legends' XP between levels too
         }
 
         void LateUpdate()
@@ -568,6 +570,6 @@ namespace AdNostra
 
         static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
 
-        void OnApplicationQuit() { if (mode == Mode.World) save?.Save(); }
+        void OnApplicationQuit() { if (mode == Mode.World) { save?.Save(); LegendStore.Save(npcs); } }
     }
 }
