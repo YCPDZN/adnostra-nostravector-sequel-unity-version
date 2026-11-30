@@ -288,6 +288,7 @@ namespace AdNostra
         // cyan glow and a cyan bar for the hyphen; ANNO DOMINI 2137; a hairline that fills as the game loads; and
         // ESTABLISHING UPLINK TO AD-NOSTRA, breathing slowly.
         static readonly Color ICE = new Color(0.9f, 0.96f, 1f), STEEL = new Color(0.5f, 0.64f, 0.76f), UPLINK = new Color(0.2f, 0.84f, 1f);
+        static readonly Color EMBER = new Color(1f, 0.58f, 0.34f);   // the subtitle, THE RUINED WAR
         float menuFade = 1;
 
         // stars drifting slowly up the loading screen (positions 0..1, speed, size, twinkle phase), made once
@@ -347,7 +348,9 @@ namespace AdNostra
                 GUI.DrawTexture(new Rect(sx - 70, y - 85, 140, 170), glowT);
                 GUI.color = o;
             }
-            Spaced(cx, y + 100 + rise * 0.6f, "ANNO DOMINI 2137", 19, new Color(STEEL.r, STEEL.g, STEEL.b, intro), false, 0.55f, TextAnchor.MiddleCenter);
+            // the subtitle in ember, then the date
+            Spaced(cx, y + 98 + rise * 0.6f, "THE RUINED WAR", 30, new Color(EMBER.r, EMBER.g, EMBER.b, intro), true, 0.55f, TextAnchor.MiddleCenter);
+            Spaced(cx, y + 140 + rise * 0.5f, "ANNO DOMINI 2137", 15, new Color(STEEL.r, STEEL.g, STEEL.b, intro * 0.85f), false, 0.55f, TextAnchor.MiddleCenter);
 
             // the progress bar: a track, the fill with a bright leading spark, the percentage and what is loading
             float lw = 640, ly = y + 192;
@@ -461,7 +464,8 @@ namespace AdNostra
                 float g = Mathf.Repeat(now, 4.5f) / 0.9f;
                 if (g < 1) { var o2 = GUI.color; GUI.color = new Color(1, 1, 1, Mathf.Sin(g * Mathf.PI) * 0.9f); GUI.DrawTexture(new Rect(247 + 112 * g - 14, 252, 28, 16), glowT); GUI.color = o2; }
             }
-            Spaced(385, 259, "ANNO DOMINI 2137  ·  AFTER THE CATHARSIS", 24, new Color(0.78f, 0.82f, 0.86f, 0.85f), false, 0.42f, TextAnchor.MiddleLeft);
+            Spaced(385, 259, "THE RUINED WAR", 30, EMBER, true, 0.5f, TextAnchor.MiddleLeft);
+            Spaced(247, 296, "ANNO DOMINI 2137  ·  AFTER THE CATHARSIS", 16, new Color(0.78f, 0.82f, 0.86f, 0.7f), false, 0.42f, TextAnchor.MiddleLeft);
             switch (page)
             {
                 case "create": Create(); break;

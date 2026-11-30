@@ -116,7 +116,7 @@ namespace AdNostra
                 if (r is SkinnedMeshRenderer smr) { smr.quality = SkinQuality.Bone4; smr.updateWhenOffscreen = false; }
                 foreach (var m in r.sharedMaterials)
                 {
-                    if (!m || !done.Add(m) || m.name == "Glow" || !m.HasProperty("_Rim")) continue;
+                    if (!m || !done.Add(m) || m.name == "Glow" || m.name == "Solid" || m.name == "Fx" || !m.HasProperty("_Rim")) continue;   // the model's own materials only, not shared ones (his scythe)
                     m.SetFloat("_Rim", 0.55f);
                     m.SetColor("_RimColor", new Color(0.85f, 0.9f, 1f));
                     if (m.GetFloat("_BumpScale") > 0) m.SetFloat("_BumpScale", Mathf.Max(1, m.GetFloat("_BumpScale")));
