@@ -130,6 +130,7 @@ namespace AdNostra
         public void QuitToTitle()
         {
             save?.Save();
+            LegendStore.Save(npcs);
             foreach (var e in enemies) e.Dispose();
             enemies.Clear(); boss = null; bossActive = false; activeDragon = null;
             if (player != null) { Destroy(player.rig.group); player = null; }
@@ -279,7 +280,7 @@ namespace AdNostra
             UpdateInteract();
             UpdateZone();
             centerMsgT -= dt; bannerT -= dt;
-            if ((autosave -= dt) <= 0) { autosave = 20; save.Save(); }
+            if ((autosave -= dt) <= 0) { autosave = 20; save.Save(); LegendStore.Save(npcs); }   // the legends' XP between levels too
         }
 
         void LateUpdate()
@@ -569,6 +570,6 @@ namespace AdNostra
 
         static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
 
-        void OnApplicationQuit() { if (mode == Mode.World) save?.Save(); }
+        void OnApplicationQuit() { if (mode == Mode.World) { save?.Save(); LegendStore.Save(npcs); } }
     }
 }

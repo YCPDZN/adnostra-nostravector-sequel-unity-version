@@ -71,6 +71,7 @@ namespace AdNostra
                 n.SetDeputy(d, DaisSpot); deputyNpc = n;
                 if (wasWithYou && mode == Mode.World) Chat(n.name + ": " + Deputy.Line(d, "party", who), SAY);
             }
+            LegendStore.Save(npcs);   // everyone's level and XP as they stand, whatever the day brings
             // Croxian stays home on a deputy's day (if the deputy's model is missing, he governs after all)
             bool croxianIn = d == null || n == null;
             if (n == null && d != null) deputy = null;
