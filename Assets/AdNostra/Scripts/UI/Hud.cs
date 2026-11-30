@@ -24,7 +24,7 @@ namespace AdNostra
         static readonly Color RED = new Color(0.86f, 0.2f, 0.27f), GREEN = new Color(0.32f, 0.86f, 0.5f), INK = new Color(0.03f, 0.04f, 0.055f, 0.84f);
 
         Font font;
-        Texture2D panelT, softT, btnT, btnHoverT, btnDownT, goldT, goldHoverT, trackT, fillT, pillT, vignetteT, keyT, slotT, slotSelT;
+        Texture2D panelT, softT, btnT, btnHoverT, btnDownT, goldT, goldHoverT, trackT, fillT, pillT, vignetteT, keyT, slotT, slotSelT, uplinkT, shadeT, fadeLineT, dotT;
         GUIStyle txt, btn, btnGold, field, area;
         bool ready;
 
@@ -58,6 +58,23 @@ namespace AdNostra
             vignetteT = new Texture2D(64, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) { float dx = (x + 0.5f) / 32 - 1, dy = (y + 0.5f) / 32 - 1; vignetteT.SetPixel(x, y, new Color(1, 0.08f, 0.2f, Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - 0.55f) / 0.6f))); }
             vignetteT.Apply();
+            // the loading screen's backdrop: deep navy, a little lighter in the middle
+            uplinkT = new Texture2D(128, 128, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int y = 0; y < 128; y++)
+                for (int x = 0; x < 128; x++)
+                {
+                    float dx = (x + 0.5f) / 64 - 1, dy = (y + 0.5f) / 64 - 1, k = Mathf.Clamp01(Mathf.Sqrt(dx * dx * 0.8f + dy * dy * 1.1f));
+                    uplinkT.SetPixel(x, y, Color.Lerp(new Color(0.045f, 0.07f, 0.085f), new Color(0.012f, 0.018f, 0.026f), Mathf.SmoothStep(0, 1, k)));
+                }
+            uplinkT.Apply();
+            // the title screen: shade behind the menu on the left, a hairline that fades in from the left, a status dot
+            shadeT = new Texture2D(256, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int x = 0; x < 256; x++) { float k = x / 255f; shadeT.SetPixel(x, 0, new Color(0.01f, 0.012f, 0.018f, 0.78f * (1 - Mathf.SmoothStep(0, 1, k)))); }
+            shadeT.Apply();
+            fadeLineT = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int x = 0; x < 128; x++) fadeLineT.SetPixel(x, 0, new Color(1, 1, 1, Mathf.SmoothStep(0, 1, x / 127f)));
+            fadeLineT.Apply();
+            dotT = Round(32, 16, Color.white, Color.white, 0);
             txt = new GUIStyle { font = font, richText = true, wordWrap = false, clipping = TextClipping.Overflow };
             btn = new GUIStyle { font = font, fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, richText = true, border = new RectOffset(10, 10, 10, 10), padding = new RectOffset(10, 10, 4, 4) };
             btn.normal.background = btnT; btn.hover.background = btnHoverT; btn.active.background = btnDownT;
@@ -185,62 +202,168 @@ namespace AdNostra
         }
 
         // ---------------------------------------------------------------- loading
+        // The pre-title loading screen, as the browser version had it: the name in wide-set capitals, ice white with a
+        // cyan glow and a cyan bar for the hyphen; ANNO DOMINI 2137; a hairline that fills as the game loads; and
+        // ESTABLISHING UPLINK TO AD-NOSTRA, breathing slowly.
+        static readonly Color ICE = new Color(0.9f, 0.96f, 1f), STEEL = new Color(0.5f, 0.64f, 0.76f), UPLINK = new Color(0.2f, 0.84f, 1f);
+        float menuFade = 1;
+
         void Loading()
         {
-            Fill(new Rect(0, 0, W, H), new Color(0.025f, 0.025f, 0.035f));
-            Text(new Rect(0, H * 0.36f, W, 100), "AD-NOSTRA", 92, GOLD, TextAnchor.MiddleCenter, true);
-            Text(new Rect(0, H * 0.36f + 96, W, 30), "ANNO DOMINI 2137  ·  AFTER THE CATHARSIS", 22, new Color(0.95f, 0.88f, 0.72f), TextAnchor.MiddleCenter);
-            Bar(new Rect(W / 2 - 260, H * 0.6f, 520, 8), G.loadProgress, GOLD);
-            Text(new Rect(0, H * 0.6f + 18, W, 30), "Loading " + G.loadWhat + "…", 17, DIM, TextAnchor.MiddleCenter);
-            if (Models.error != null) Text(new Rect(W / 2 - 400, H * 0.68f, 800, 60), "<color=#ff8a8a>" + Models.error + "</color>\nThe game will use stand-ins for missing models.", 15, TEXT, TextAnchor.UpperCenter, false, true, true);
+            menuFade = 1;
+            GUI.DrawTexture(new Rect(0, 0, W, H), uplinkT, ScaleMode.StretchToFill);
+            float cx = W / 2, y = H * 0.38f;
+            Spaced(cx, y, "AD-NOSTRA", 120, ICE, true, 0.2f, TextAnchor.MiddleCenter, UPLINK);
+            Spaced(cx, y + 100, "ANNO DOMINI 2137", 19, STEEL, false, 0.55f, TextAnchor.MiddleCenter);
+            // the hairline, which is also the progress bar
+            float lw = 600, ly = y + 192;
+            Fill(new Rect(cx - lw / 2, ly, lw, 1.5f), new Color(0.14f, 0.3f, 0.36f, 0.9f));
+            float k = Mathf.Clamp01(G.loadProgress);
+            if (k > 0.001f)
+            {
+                Fill(new Rect(cx - lw / 2, ly - 0.5f, lw * k, 2.5f), new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.9f));
+                Tex(new Rect(cx - lw / 2 + lw * k - 14, ly - 6, 28, 13), fillT, new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.22f));   // the leading spark
+            }
+            float breathe = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 2.2f);
+            Spaced(cx, ly + 36, "ESTABLISHING UPLINK TO AD-NOSTRA", 17, new Color(STEEL.r, STEEL.g, STEEL.b, breathe), false, 0.42f, TextAnchor.MiddleCenter);
+            if (Models.error != null) Text(new Rect(W / 2 - 400, H * 0.8f, 800, 60), "<color=#ff8a8a>" + Models.error + "</color>\nThe game will use stand-ins for missing models.", 15, TEXT, TextAnchor.UpperCenter, false, true, true);
+        }
+
+        // Text with wide letter spacing (spacing in ems), centred or left-aligned on x, vertically centred on y. With a
+        // glow colour it is drawn first as a soft halo (the text repeated in rings around itself, faint). A '-' becomes
+        // a short glowing bar in the glow colour, as in the AD-NOSTRA logotype.
+        readonly List<float> glyphW = new List<float>();
+        float Spaced(float x, float y, string s, int size, Color c, bool bold, float spacing, TextAnchor anchor, Color? glow = null)
+        {
+            txt.fontSize = size; txt.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal; txt.alignment = TextAnchor.MiddleLeft; txt.wordWrap = false;
+            float gap = size * spacing, dash = size * 0.42f, total = 0;
+            glyphW.Clear();
+            for (int i = 0; i < s.Length; i++)
+            {
+                float w = s[i] == '-' && glow.HasValue ? dash : txt.CalcSize(new GUIContent(s[i].ToString())).x;
+                glyphW.Add(w); total += w + (i < s.Length - 1 ? gap : 0);
+            }
+            float x0 = anchor == TextAnchor.MiddleCenter ? x - total / 2 : anchor == TextAnchor.MiddleRight ? x - total : x, h = size * 1.5f;
+            if (glow.HasValue)
+            {
+                var g = glow.Value;
+                for (int ringI = 0; ringI < 3; ringI++)
+                {
+                    float r = size * (ringI == 0 ? 0.03f : ringI == 1 ? 0.07f : 0.12f), a = ringI == 0 ? 0.07f : ringI == 1 ? 0.035f : 0.016f;
+                    for (int d = 0; d < 16; d++)
+                    {
+                        float ang = (d + ringI * 0.5f) / 16f * Mathf.PI * 2, ox = Mathf.Cos(ang) * r, oy = Mathf.Sin(ang) * r;
+                        DrawGlyphs(x0 + ox, y + oy, s, h, gap, dash, new Color(g.r, g.g, g.b, a * c.a), g, true);
+                    }
+                }
+            }
+            DrawGlyphs(x0, y, s, h, gap, dash, c, glow ?? c, glow.HasValue);
+            return total;
+        }
+
+        void DrawGlyphs(float x, float y, string s, float h, float gap, float dash, Color c, Color barC, bool bars)
+        {
+            txt.normal.textColor = c;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float w = glyphW[i];
+                if (bars && s[i] == '-')
+                {
+                    float bh = txt.fontSize * 0.13f;
+                    Tex(new Rect(x, y - bh / 2 + txt.fontSize * 0.04f, w, bh), fillT, new Color(barC.r, barC.g, barC.b, c.a < 0.5f ? c.a : 1));
+                }
+                else GUI.Label(new Rect(x, y - h / 2, w + 8, h), s[i].ToString(), txt);
+                x += w + gap;
+            }
         }
 
         // ---------------------------------------------------------------- the title screen
+        // The title screen, laid out as the browser version's: the logotype top left over a short cyan rule and ANNO
+        // DOMINI 2137 · AFTER THE CATHARSIS, the menu as plain spaced capitals below it, the Governor's name top right,
+        // the build line bottom left and how many Ascendants are online bottom right. The stage (TitleStage) is behind.
+        static readonly Color MENU = new Color(0.93f, 0.95f, 0.97f), MENU_HOT = new Color(0.45f, 0.9f, 1f), FAINT = new Color(0.62f, 0.67f, 0.72f, 0.75f);
+        int menuOnline; float onlineT;
+
         void Title()
         {
             if (G.mode == Game.Mode.Create) page = "create";
-            Fill(new Rect(0, 0, 700, H), new Color(0, 0, 0, 0.72f));
-            Fill(new Rect(700, 0, 220, H), new Color(0, 0, 0, 0.25f));
-            Text(new Rect(80, 120, 900, 110), "AD-NOSTRA", 104, GOLD, TextAnchor.UpperLeft, true);
-            Fill(new Rect(84, 238, 420, 2), new Color(GOLD.r, GOLD.g, GOLD.b, 0.6f));
-            Text(new Rect(84, 250, 900, 30), "ANNO DOMINI 2137  ·  AFTER THE CATHARSIS", 21, new Color(0.95f, 0.88f, 0.72f));
+            // laid out for a wide screen (2338 x 1080, as the browser version's); narrower screens scale it down so
+            // the logotype and the Governor's name never meet, and the footer stays on the bottom edge
+            float k = Mathf.Min(1, W / 2338f);
+            var keepM = GUI.matrix; float keepW = W, keepH = H;
+            if (k < 1) { GUI.matrix = Matrix4x4.Scale(new Vector3(S * k, S * k, 1)); W /= k; H /= k; }
+            GUI.DrawTexture(new Rect(0, 0, 1300, H), shadeT, ScaleMode.StretchToFill);
+            Spaced(240, 140, "AD-NOSTRA", 136, ICE, false, 0.14f, TextAnchor.MiddleLeft, new Color(0.5f, 0.82f, 1f));
+            Fill(new Rect(247, 259, 112, 2), new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.95f));
+            Spaced(385, 259, "ANNO DOMINI 2137  ·  AFTER THE CATHARSIS", 24, new Color(0.78f, 0.82f, 0.86f, 0.85f), false, 0.42f, TextAnchor.MiddleLeft);
             switch (page)
             {
                 case "create": Create(); break;
                 case "ascendants": Ascendants(); break;
-                case "settings": Settings(new Rect(80, 320, 560, 640)); if (Button(new Rect(80, 980, 200, 52), "BACK")) page = "main"; break;
+                case "settings": Settings(new Rect(240, 320, 560, 640)); if (Button(new Rect(240, 980, 200, 52), "BACK")) page = "main"; break;
                 case "codex": Codex(); break;
                 default: MainMenu(); break;
             }
+            // the loading screen dissolves into the title
+            if (menuFade > 0)
+            {
+                if (Event.current.type == EventType.Repaint) menuFade = Mathf.Max(0, menuFade - Time.unscaledDeltaTime * 1.2f);
+                var o = GUI.color; GUI.color = new Color(1, 1, 1, Mathf.SmoothStep(0, 1, menuFade));
+                GUI.DrawTexture(new Rect(0, 0, W, H), uplinkT, ScaleMode.StretchToFill);
+                GUI.color = o;
+            }
+            GUI.matrix = keepM; W = keepW; H = keepH;
+        }
+
+        // one line of the menu: spaced capitals that turn cyan, with a small bar, under the mouse
+        bool MenuItem(float y, string label, string note = null)
+        {
+            const float x = 290;
+            var r = new Rect(x - 40, y - 34, 640, 68);
+            uiRects.Add(r);
+            bool hot = r.Contains(Event.current.mousePosition);
+            if (hot) Fill(new Rect(x - 30, y - 15, 4, 30), MENU_HOT);
+            float w = Spaced(x + (hot ? 6 : 0), y, label, 36, hot ? MENU_HOT : MENU, true, 0.3f, TextAnchor.MiddleLeft);
+            if (note != null) Spaced(x + w + 34, y + 2, note, 16, FAINT, false, 0.25f, TextAnchor.MiddleLeft);
+            return GUI.Button(r, GUIContent.none, GUIStyle.none);
         }
 
         void MainMenu()
         {
-            float y = 340;
+            float y = 348;
+            const float STEP = 97;
             var cur = Roster.Current;
             if (cur != null && !cur.resident)
             {
                 var c = Data.Class(cur.cls);
-                if (Button(new Rect(80, y, 460, 72), "CONTINUE\n<size=14><color=#d8d0c0>" + cur.name + "  ·  Level " + cur.level + " " + c.name + "  ·  ◆" + cur.armour + "</color></size>", true)) G.PlayAscendant(cur);
-                y += 88;
+                if (MenuItem(y, "CONTINUE", (cur.name + "  ·  LV " + cur.level + " " + c.name).ToUpperInvariant())) G.PlayAscendant(cur);
+                y += STEP;
             }
-            if (Button(new Rect(80, y, 460, 56), "NEW ASCENDANT")) { page = "create"; newName = ""; }
-            y += 68;
-            if (Roster.All.Count > 0) { if (Button(new Rect(80, y, 460, 56), "ASCENDANTS  <size=14><color=#a8a8a8>(" + Roster.All.Count + ")</color></size>")) page = "ascendants"; y += 68; }
-            if (Button(new Rect(80, y, 460, 56), "CODEX")) page = "codex";
-            y += 68;
-            if (Button(new Rect(80, y, 460, 56), "SETTINGS")) page = "settings";
-            y += 68;
-            if (Button(new Rect(80, y, 460, 56), "QUIT")) Application.Quit();
-            var tips = Data.D.tips;
-            if (tips != null && tips.Length > 0)
-            {
-                string tip = tips[Mathf.FloorToInt(Time.time / 9) % tips.Length];
-                Panel(new Rect(80, H - 170, 560, 120), true, false);
-                Text(new Rect(100, H - 158, 520, 24), "TIP", 14, GOLD, TextAnchor.UpperLeft, true);
-                Text(new Rect(100, H - 134, 520, 90), tip, 16, TEXT, TextAnchor.UpperLeft, false, false, true);
-            }
-            Text(new Rect(W - 820, H - 44, 800, 24), "Unity edition  ·  " + Quality.NAMES[(int)Quality.tier] + " graphics  ·  " + Quality.Device, 13, new Color(1, 1, 1, 0.4f), TextAnchor.MiddleRight, false, false);
+            if (MenuItem(y, "NEW ASCENDANT")) { page = "create"; newName = ""; }
+            y += STEP;
+            if (Roster.All.Count > 0) { if (MenuItem(y, "ASCENDANTS", Roster.All.Count.ToString())) page = "ascendants"; y += STEP; }
+            if (MenuItem(y, "CODEX")) page = "codex";
+            y += STEP;
+            if (MenuItem(y, "SETTINGS")) page = "settings";
+            y += STEP;
+            if (MenuItem(y, "QUIT")) Application.Quit();
+
+            // the Governor, top right
+            float rx = W - 250;
+            Spaced(rx, 104, "GOVERNOR OF AD-NOSTRA", 24, new Color(0.25f, 0.85f, 1f), false, 0.42f, TextAnchor.MiddleRight);
+            Spaced(rx, 184, "CROXIAN MASCAR", 68, ICE, false, 0.06f, TextAnchor.MiddleRight);
+            var o = GUI.color; GUI.color = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.9f);
+            GUI.DrawTexture(new Rect(rx - 470, 253, 470, 2), fadeLineT, ScaleMode.StretchToFill);
+            GUI.color = o;
+
+            // the footer
+            float fy = H - 95;
+            Spaced(245, fy, ("CONCORD BUILD 2137.05  ·  UNITY EDITION  ·  " + Quality.NAMES[(int)Quality.tier] + " GRAPHICS").ToUpperInvariant(), 20, FAINT, false, 0.3f, TextAnchor.MiddleLeft);
+            if (menuOnline == 0) menuOnline = Random.Range(3900, 5200);
+            if ((onlineT -= Time.unscaledDeltaTime) <= 0) { onlineT = Random.Range(3f, 7f); menuOnline += Random.Range(-14, 19); }
+            float ow = Spaced(rx, fy, menuOnline.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " ASCENDANTS ONLINE", 20, FAINT, false, 0.3f, TextAnchor.MiddleRight);
+            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 2.4f);
+            Tex(new Rect(rx - ow - 36, fy - 9, 18, 18), dotT, new Color(GREEN.r, GREEN.g, GREEN.b, pulse));
         }
 
         void Create()
@@ -288,7 +411,7 @@ namespace AdNostra
 
         void Ascendants()
         {
-            var p = new Rect(80, 320, 820, 680);
+            var p = new Rect(240, 320, 820, 680);
             Panel(p);
             Text(new Rect(p.x + 30, p.y + 22, 700, 40), "YOUR ASCENDANTS", 30, GOLD, TextAnchor.UpperLeft, true);
             Text(new Rect(p.x + 30, p.y + 62, 760, 40), "Play any of them, or make one a Resident: they live in the city as an ally, and will fight at your side if you ask.", 15, DIM, TextAnchor.UpperLeft, false, false, true);
@@ -330,8 +453,8 @@ namespace AdNostra
             Text(new Rect(p.x + 30, y, 300, 24), "GRAPHICS", 15, GOLD, TextAnchor.UpperLeft, true);
             y += 30;
             string[] opts = { "Auto", "Low", "Medium", "High", "Ultra" };
-            float bw = (p.width - 60 - 4 * 8) / 5;
-            for (int i = 0; i < 5; i++)
+            float bw = (p.width - 60 - (opts.Length - 1) * 8) / opts.Length;
+            for (int i = 0; i < opts.Length; i++)
             {
                 bool on = Quality.choice == i - 1;
                 if (Button(new Rect(p.x + 30 + i * (bw + 8), y, bw, 46), opts[i], on))
@@ -341,7 +464,7 @@ namespace AdNostra
                 }
             }
             y += 56;
-            Text(new Rect(p.x + 30, y, p.width - 60, 40), "In force: <color=#e8c46a>" + Quality.NAMES[(int)Quality.tier] + "</color>" + (Quality.choice < 0 ? " (picked for your " + SystemInfo.graphicsDeviceName + ")" : "") + ". Grass and crowds change on the next start.", 14, DIM, TextAnchor.UpperLeft, false, false, true);
+            Text(new Rect(p.x + 30, y, p.width - 60, 40), "In force: <color=#e8c46a>" + Quality.NAMES[(int)Quality.tier] + "</color>" + (Quality.choice < 0 ? " (picked for your " + SystemInfo.graphicsDeviceName + ")" : "") + ". Grass, crowds and character models change on the next start.", 14, DIM, TextAnchor.UpperLeft, false, false, true);
             y += 50;
             y = Toggle(p, y, "Bloom", ref Quality.bloom);
             y = Toggle(p, y, "Show frame rate", ref Quality.showFps);

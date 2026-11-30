@@ -159,8 +159,40 @@ namespace AdNostra
             RenderSettings.fogColor = new Color(0.95f, 0.74f, 0.5f);
             RenderSettings.fogStartDistance = 110;
             RenderSettings.fogEndDistance = Quality.fogEnd;
-            QualitySettings.shadowDistance = 110;
-            QualitySettings.shadowCascades = 2;
+            // (Shadow distance and cascades come from the quality tier, Quality.Apply. They used to be overwritten here
+            // with High's values, so Low and Ultra never got their own shadow settings.)
+            // the sun's direction and colour for the grass and water shaders
+            Shader.SetGlobalVector("_AdSunDir", -sg.transform.forward);
+            Shader.SetGlobalColor("_AdSunColor", sun.color * sun.intensity);
+            BakeSkyReflection();
+        }
+
+        // Metals and glossy surfaces reflect the golden-hour sky. A scene built at runtime has no baked reflection data,
+        // so without this the default reflection is black in a player build and every metal looks like soot.
+        void BakeSkyReflection()
+        {
+            var go = new GameObject("sky reflection camera");
+            var c = go.AddComponent<Camera>();
+            c.enabled = false;
+            c.cullingMask = 0;                     // the sky alone
+            c.clearFlags = CameraClearFlags.Skybox;
+            c.allowHDR = true; c.allowMSAA = false;
+            c.nearClipPlane = 0.1f; c.farClipPlane = 10;
+            go.transform.position = new Vector3(0, 2, 0);
+            int size = 64;
+            var rt = new RenderTexture(size, size, 16, RenderTextureFormat.ARGBHalf)
+            {
+                dimension = TextureDimension.Cube, useMipMap = true, autoGenerateMips = true,
+                filterMode = FilterMode.Trilinear, name = "Ad-Nostra sky reflection"
+            };
+            if (c.RenderToCubemap(rt))
+            {
+                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+                RenderSettings.customReflectionTexture = rt;
+                RenderSettings.reflectionIntensity = 1;
+            }
+            else rt.Release();
+            Object.Destroy(go);
         }
 
         // ---------------------------------------------------------------- the ground
@@ -236,6 +268,7 @@ namespace AdNostra
                         var p = new Vector3(x, 0, z);
                         if (Flat(p) < RING_R + 6 || Flat(p - RESV) < 58 || Flat(p - CRATER) < 74 || Flat(p - TENE) < 64 || Flat(p - RAIL) < 62 || Flat(p - MARKET) < 22) continue;
                         if (Mathf.Abs(x) < 6 && z > 0 && z < 330) continue;            // the north road
+                        if (Flat(p - TitleStage.AT) < 2.4f) continue;                   // under the title screen's pedestal
                         if (Homestead.InArea(p, 4) || Mathf.Abs(x) < 6 && z < 0) continue;   // the Homestead and the Harbour Road
                         if (Mathf.Abs(z - 5) < 6 && x < 0 && x > -125) continue;      // the west road
                         float dens = Mathf.PerlinNoise(x * 0.03f, z * 0.03f);
@@ -724,8 +757,8 @@ namespace AdNostra
             sea.transform.SetParent(root, false);
             sea.AddComponent<MeshFilter>().sharedMesh = MeshKit.Quad();
             var sr = sea.AddComponent<MeshRenderer>();
-            var water = Mats.Solid(new Color(0.12f, 0.3f, 0.36f), 0.2f, 0.92f);
-            sr.sharedMaterial = water; sr.shadowCastingMode = ShadowCastingMode.Off;
+            var water = new Material(Mats.Water) { name = "Sea" };
+            sr.sharedMaterial = water; sr.shadowCastingMode = ShadowCastingMode.Off; sr.receiveShadows = false;
             sea.transform.position = new Vector3(0, -0.6f, SHORE - 1100); sea.transform.localScale = new Vector3(4000, 1, 2200);
             Color stone = new Color(0.72f, 0.62f, 0.48f), wood = new Color(0.35f, 0.24f, 0.15f), hull = new Color(0.2f, 0.17f, 0.15f);
             // the quay along the shore, bollards and lamps
@@ -789,6 +822,7 @@ namespace AdNostra
         bool Clear(Vector3 p, float pad)
         {
             if (Flat(p) < RING_R + 10 + pad) return false;
+            if (Flat(p - TitleStage.AT) < 5 + pad) return false;                       // the title screen's clearing
             foreach (var z in zones) if (z.id != "city" && Flat(p - z.c) < z.r + pad) return false;
             if (Mathf.Abs(p.x) < 10 && p.z > 0 && p.z < CRATER.z) return false;
             if (Mathf.Abs(p.x) < 10 && p.z < 0) return false;                       // the Harbour Road

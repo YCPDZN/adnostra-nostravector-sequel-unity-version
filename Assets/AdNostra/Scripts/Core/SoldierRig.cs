@@ -60,6 +60,7 @@ namespace AdNostra
         public Transform[] bones;
         public string weapon;
         public SkinnedMeshRenderer mesh;
+        SkinnedMeshRenderer[] meshes;   // the full mesh and its low-poly copy, if the model has one
         public Transform weaponR, weaponL;
         Vector3 hipsRest;
         int[] hold;
@@ -89,18 +90,19 @@ namespace AdNostra
                 bones[i].localRotation = Quaternion.identity;
             }
             hipsRest = bones[0].localPosition;
-            mesh = model.GetComponentInChildren<SkinnedMeshRenderer>();
+            mesh = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            meshes = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             this.weapon = weapon;
             seed = Random.value * 100;
             phase = Random.value * TAU;
             if (hold != null) { this.hold = new int[hold.Length]; for (int i = 0; i < hold.Length; i++) this.hold[i] = System.Array.IndexOf(Bones, hold[i]); }
-            if (mesh)
+            foreach (var m in meshes)
             {
                 var mpb = new MaterialPropertyBlock();
-                mesh.GetPropertyBlock(mpb);
+                m.GetPropertyBlock(mpb);
                 if (energy.HasValue) mpb.SetColor("_EmissionColor", energy.Value * 2.4f);
                 if (tint.HasValue) mpb.SetColor("_Color", tint.Value);
-                mesh.SetPropertyBlock(mpb);
+                m.SetPropertyBlock(mpb);
             }
             if (weapon != "none")
             {
@@ -118,11 +120,13 @@ namespace AdNostra
 
         public void SetEnergy(Color c)
         {
-            if (!mesh) return;
-            var mpb = new MaterialPropertyBlock();
-            mesh.GetPropertyBlock(mpb);
-            mpb.SetColor("_EmissionColor", c * 2.4f);
-            mesh.SetPropertyBlock(mpb);
+            foreach (var m in meshes)
+            {
+                var mpb = new MaterialPropertyBlock();
+                m.GetPropertyBlock(mpb);
+                mpb.SetColor("_EmissionColor", c * 2.4f);
+                m.SetPropertyBlock(mpb);
+            }
         }
 
         // ---------------------------------------------------------------- helpers (as soldier.js)

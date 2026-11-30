@@ -6,13 +6,14 @@ namespace AdNostra
     // Shared materials. Everything uses the project's own shaders (Resources/AdNostra/Shaders), so builds need no setup.
     public static class Mats
     {
-        static Shader _lit, _add, _grass, _sky;
+        static Shader _lit, _add, _grass, _sky, _water;
         static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
 
         public static Shader Lit => _lit ? _lit : (_lit = Find("AdNostra/Lit"));
         public static Shader Additive => _add ? _add : (_add = Find("AdNostra/Additive"));
         public static Shader Grass => _grass ? _grass : (_grass = Find("AdNostra/Grass"));
         public static Shader Sky => _sky ? _sky : (_sky = Find("AdNostra/Sky"));
+        public static Shader Water => _water ? _water : (_water = Find("AdNostra/Water"));
 
         static Shader Find(string n)
         {
@@ -41,6 +42,8 @@ namespace AdNostra
             m.SetFloat("_Metallic", metal);
             m.SetFloat("_Glossiness", smooth);
             m.SetFloat("_VColor", vertexColour ? 1 : 0);
+            // world-space grain and weathering, so flat-coloured scenery reads as stone, plaster and painted metal
+            m.SetFloat("_Detail", vertexColour ? 0.6f : 0.25f);
             m.enableInstancing = true;
             cache[key] = m;
             return m;

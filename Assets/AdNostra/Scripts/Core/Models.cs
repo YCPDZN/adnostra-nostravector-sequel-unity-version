@@ -49,7 +49,7 @@ namespace AdNostra
                 if (!protos.ContainsKey(kv.Key))
                 {
                     string path = System.IO.Path.Combine(Application.streamingAssetsPath, "Models", kv.Value);
-                    string url = path.Contains("://") ? path : "file://" + path;
+                    string url = path.Contains("://") ? path : new System.Uri(path).AbsoluteUri;   // file:///C:/... on Windows, file:///home/... elsewhere
                     using (var req = UnityWebRequest.Get(url))
                     {
                         yield return req.SendWebRequest();
@@ -61,8 +61,20 @@ namespace AdNostra
                         else
                         {
                             GameObject go = null;
-                            try { go = GlbLoader.Load(req.downloadHandler.data, kv.Key); }
+                            // On every tier the Legends' 110k-triangle sculpts are simplified to 10-22k (their textures kept),
+                            // with the shipped low-poly copy beyond ~20 m. The soldier is already light (16k) and kept as is.
+                            var opt = new GlbLoader.Options
+                            {
+                                maxTexture = Quality.maxTexture,
+                                simplify = kv.Key == "soldier" ? 0 : 70,
+                            };
+                            try { go = GlbLoader.Load(req.downloadHandler.data, kv.Key, opt); }
                             catch (System.Exception ex) { error = kv.Value + ": " + ex.Message; Debug.LogException(ex); }
+                            if (go && (kv.Key == "tuldran" || kv.Key == "taiman"))
+                            {   // the dragons have no low-poly copy: make one (about 80k triangles down to 15k)
+                                foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                                    smr.sharedMesh = MeshKit.Simplify(smr.sharedMesh, 60, 8);
+                            }
                             if (go)
                             {
                                 go.transform.SetParent(holder, false);
@@ -77,6 +89,10 @@ namespace AdNostra
                 i++;
                 yield return null;
             }
+            // the downloaded .glb files and the uncompressed texture copies are garbage now; give the memory back
+            // before the world is built (it matters on 4 GB machines)
+            yield return Resources.UnloadUnusedAssets();
+            System.GC.Collect();
             progress(1, "done");
         }
 

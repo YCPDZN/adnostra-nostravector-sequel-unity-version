@@ -28,7 +28,7 @@ No packages are downloaded: the project only uses Unity's built-in modules, the 
 The browser's world is right-handed and Unity's left-handed, so the loader mirrors X. The animation poses are still written in the browser's numbers and converted when applied (`SoldierRig.FromThree`), so they can be tuned side by side with `soldier.js`.
 
 ## What's in the game
-- Title screen with **Continue**, **New Ascendant**, your **Ascendants** roster, **Codex** and **Settings**
+- An "Establishing uplink" loading screen, then the title screen: Croxian Mascar with his scythe on a pedestal out on the savannah at sunset, a holographic sigil behind him: **Continue**, **New Ascendant**, your **Ascendants** roster, **Codex** and **Settings**
 - Three classes, the full movement set and Souls combat (stamina, block, parry, riposte, backstab, lock-on, flasks, beacons)
 - The Governor's quest line from *The Turned* to *The Last Remnant*
 - The Legends (Orion, Malia, Nico, James, Darius, Josiah, Tama), bot Ascendants, the party, chat commands and the Salt Lantern
@@ -40,8 +40,15 @@ The browser's world is right-handed and Unity's left-handed, so the loader mirro
 - **Several Ascendants**, and **Residents**: retire an Ascendant and they live in the city as an ally who levels up
 
 ## Graphics and performance
-- Quality tiers (Low / Medium / High / Ultra), picked automatically from your graphics card, and stepped down on their own if the frame rate stays under 30
-- Bloom, ACES tonemapping, colour grading and vignette (`Post.cs`)
+- **Runs on low-end PCs on every setting, Ultra included** (aimed at 4 GB laptops with basic integrated graphics). What makes that possible, on all tiers:
+  - The Legends' 110k-triangle sculpts are simplified to 10–22k when loaded (textures kept), and beyond about 20 m they switch to the low-poly copies shipped in the models (~2.6k)
+  - Model textures are compressed when loaded (about 194 MB uncompressed down to roughly 10–35 MB); the dragons are simplified too
+  - In fullscreen the game never renders more than 1080 lines (a 4K panel gets a 1080p image scaled up); no MSAA; short shadow distances; 60 fps cap
+- Quality tiers (Low / Medium / High / Ultra) only change cheap extras: shadows (none / hard / soft), bloom, render height (720 / 900 / 1080 / 1080), grass and crowd sizes, view distance, surface grain and cloud detail. Auto picks one from your hardware and steps down if the frame rate stays under 30
+- Bloom, ACES tonemapping, colour grading, contrast, adaptive sharpening, a faint lens fringe, vignette and fine grain (`Post.cs`)
+- A golden-hour sky with drifting, sun-lit clouds; a sea with rolling swell, sky reflections and a sun glitter path
+- Grass that glows when the sun is behind it, with gusts rolling across the savannah
+- World-space grain and weathering on the city's stone, plaster and metal; metals reflect the sky
 - Distance culling for characters, wildlife and grass; static scenery batched per material; small props merged
 - Settings: graphics tier, bloom, frame-rate counter, music, mouse sensitivity, invert Y and field of view
 

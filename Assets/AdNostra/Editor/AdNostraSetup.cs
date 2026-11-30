@@ -17,6 +17,13 @@ namespace AdNostra.EditorTools
         {
             EditorApplication.delayCall += () =>
             {
+                // The lighting, materials and post-processing are tuned for linear colour. The first-time setup used to be
+                // the only place this was set, so a project cloned with the setup marker already present stayed in Gamma.
+                if (PlayerSettings.colorSpace != ColorSpace.Linear && !EditorApplication.isPlayingOrWillChangePlaymode)
+                {
+                    PlayerSettings.colorSpace = ColorSpace.Linear;
+                    Debug.Log("Ad-Nostra: switched the project to linear colour space.");
+                }
                 if (File.Exists(DONE) || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return;
                 Setup(true);
             };
