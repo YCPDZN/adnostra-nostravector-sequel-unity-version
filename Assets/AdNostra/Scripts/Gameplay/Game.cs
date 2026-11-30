@@ -109,6 +109,7 @@ namespace AdNostra
             var start = save.rest == "plaza" || world.beacons.Count == 0 ? world.spawn : world.BeaconById(save.rest).pos + new Vector3(0, 0, 2.2f);
             Crafting.Ensure(save);
             stage?.Leave(cam);
+            world.day?.Resume();   // the real time of day
             player = new Player(this, save, start);
             EnterSystems();
             player.yaw = 0; camYaw = Mathf.PI; camPitch = 0.2f;
@@ -117,7 +118,9 @@ namespace AdNostra
             RestoreParty();
             mode = Mode.World;
             sound.EnterWorld();
-            Chat("Welcome to Ad-Nostra, " + save.name + ". The Governor waits on his dais, just ahead.", Mats.Hex(0xe8c46a));
+            if (deputy != null) Chat("Welcome to Ad-Nostra, " + save.name + ". Croxian Mascar is away today; " + deputy.name + " waits on his dais as Deputy Governor, just ahead.", Mats.Hex(0xe8c46a));
+            else Chat("Welcome to Ad-Nostra, " + save.name + ". The Governor waits on his dais, just ahead.", Mats.Hex(0xe8c46a));
+            if (deputy != null) Chat(Deputy.Line(deputy, "announce"), GOV);
             Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
             Banner("SANCTUARY", "CONCORDIA PLAZA", "AD-NOSTRA · ANNO DOMINI 2137");
             zone = world.ZoneAt(player.pos); zoneInit = true;
@@ -263,6 +266,7 @@ namespace AdNostra
             if (life != null && !paused) life.Update(dt, time, cam.transform.position, mode == Mode.World ? player : null);
             UpdateNpcs(dt);
             if (mode != Mode.World) { MenuCamera(dt); return; }
+            UpdateGovernorOfDay(dt);
             if (paused) return;
             player.Update(dt);
             UpdatePeople(dt);
@@ -324,8 +328,12 @@ namespace AdNostra
                 if (player != null && mode == Mode.World && Flat(player.pos - world.daisPos) < 16 && (govLineT -= dt) <= 0)
                 {
                     govLineT = Random.Range(35f, 60f);
-                    var lines = Data.D.mascarIdle;
-                    if (lines != null && lines.Length > 0) Chat("Croxian Mascar: " + lines[Random.Range(0, lines.Length)], Mats.Hex(0xe8c46a));
+                    if (deputy != null && deputyNpc != null) Chat(deputy.name + " (Deputy Governor): " + Deputy.Line(deputy, "idle", save != null ? save.name : null), Mats.Hex(0xe8c46a));
+                    else
+                    {
+                        var lines = Data.D.mascarIdle;
+                        if (lines != null && lines.Length > 0) Chat("Croxian Mascar: " + lines[Random.Range(0, lines.Length)], Mats.Hex(0xe8c46a));
+                    }
                 }
             }
         }
@@ -335,7 +343,7 @@ namespace AdNostra
         {
             prompt = null; promptAction = null;
             var P = player; if (P.dead) return;
-            if (Flat(P.pos - world.daisPos) < 7.5f) { prompt = "Talk to Croxian Mascar, Governor of Ad-Nostra"; promptAction = OpenGovernor; return; }
+            if (Flat(P.pos - world.daisPos) < 7.5f) { prompt = "Talk to " + GovernorName + ", " + GovernorTitle; promptAction = OpenGovernor; return; }
             if (InteractPeople()) return;
             if (InteractSystems()) return;
             foreach (var b in world.beacons)
@@ -393,8 +401,10 @@ namespace AdNostra
         {
             var q = Quest;
             dialogueOpen = true; dialogueButtons.Clear();
-            dialogueTitle = "CROXIAN MASCAR · GOVERNOR OF AD-NOSTRA";
-            if (q == null) { dialogueText = "Rest, Hero. There is always more to do, but not tonight."; dialogueButtons.Add(("Farewell", () => dialogueOpen = false)); return; }
+            dialogueTitle = "CROXIAN MASCAR · GOVERNOR OF AD-NOSTRA"; dialogueSub = null;
+            bool dep = deputy != null && deputyNpc != null;
+            if (dep) deputyNpc.talkT = 12;
+            if (q == null) { dialogueText = "Rest, Hero. There is always more to do, but not tonight."; dialogueButtons.Add(("Farewell", () => dialogueOpen = false)); if (dep) OpenDeputy(q); return; }
             if (save.questState == "offer")
             {
                 dialogueText = Fill(q.offer) + "\n\n<b>" + q.title.ToUpperInvariant() + "</b>\n" + q.obj + " (" + q.count + ")\n" + q.zone + "\nReward: " + q.xp + " XP · " + q.cr + " credits";
@@ -420,6 +430,7 @@ namespace AdNostra
                     save.Save();
                 }));
             }
+            if (dep) OpenDeputy(q);   // the same quest and buttons, in the deputy's words
         }
 
         void QuestEvent(string type)

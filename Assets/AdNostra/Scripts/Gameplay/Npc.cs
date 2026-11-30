@@ -14,6 +14,9 @@ namespace AdNostra
     {
         public string id, name, title, cls, guild = "", who, linesKey, weapon;
         public bool ally, legend, mascar, noParty, grows, party, gun;
+        // Deputy Governor for the day (Deputy.cs): on the dais, giving out the Governor's orders, not joining parties
+        public Deputy.Info deputy;
+        string keepTitle, keepWho; bool keepNoParty; Vector3 daisSpot;
         public int level = 1, pl = 1, xp;
         public float hp, maxHp, dmg, reach = 2.2f, atkMin = 1.4f, atkMax = 1.9f, respawnT = 45, height = 2;
         public Vector3 pos; public float yaw; public bool alive = true; public float radius = 0.5f;
@@ -102,15 +105,47 @@ namespace AdNostra
                 float k = 1 + 0.04f * (level - 15);
                 pl = Mathf.Clamp(b.pl + Mathf.FloorToInt((level - 15) / 5f), 0, 9); maxHp = Mathf.Round(b.hp * k); dmg = b.dmg * k;
             }
+            if (deputy != null) pl = deputy.pl;
             hp = Mathf.Min(hp <= 0 ? maxHp : hp, maxHp);
         }
 
         public string Line(string key) => Lines.Get(linesKey ?? "RESIDENT_LINES", key, G.save != null ? G.save.name : null);
 
         // ---------------------------------------------------------------- per frame
+        // take the dais for the day, or step down from it
+        public void SetDeputy(Deputy.Info d, Vector3 spot)
+        {
+            if (d != null && deputy == null)
+            {
+                keepTitle = title; keepWho = who; keepNoParty = noParty;
+                if (party) LeaveParty();
+                deputy = d; daisSpot = spot;
+                title = d.title; who = d.title.ToUpperInvariant(); noParty = true;
+                state = "idle"; path.Clear(); target = null; resume = null;
+                alive = true; deadT = 0;
+                ApplyLevel(); hp = maxHp;
+                pos = spot; yaw = Mathf.PI; shownYaw = yaw;
+            }
+            else if (d == null && deputy != null)
+            {
+                deputy = null;
+                title = keepTitle; who = keepWho; noParty = keepNoParty;
+                ApplyLevel(); hp = Mathf.Min(hp, maxHp);
+                pos = G.world.PlazaPoint(); idleT = Random.Range(4f, 10f); state = "idle";   // steps down into the plaza
+            }
+        }
+
         public void Update(float dt)
         {
             talkT = Mathf.Max(0, talkT - dt);
+            if (deputy != null)
+            {   // on the dais: stand there, and turn to watch you when you come near (as Croxian does)
+                pos = daisSpot; alive = true;
+                var P = G.player;
+                if (P != null && Flat(P.pos - daisSpot) < 14) Face(P.pos); else yaw = Mathf.PI;
+                Animate(dt);
+                return;
+            }
             var before = pos;
             if (!alive)
             {

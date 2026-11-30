@@ -18,6 +18,7 @@ namespace AdNostra
         public readonly List<Shard> shards = new List<Shard>();
         public Transform root;
         public Light sun;
+        public DayCycle day;   // the real time of day; starts when you enter the world (the title keeps its sunset)
         public Vector3 spawn = new Vector3(0, 0, -16);
         public Vector3 daisPos = new Vector3(0, 0, 9);
         public const float DAIS_H = 1.2f;
@@ -128,6 +129,7 @@ namespace AdNostra
             // the Lantern's roof steps aside while you (or the camera) are inside
             if (lanternRoof) { bool show = !InLantern(camPos) && !(viewerInside); if (lanternRoof.activeSelf != show) lanternRoof.SetActive(show); }
             UpdateHarbour(t);
+            day?.Update();
             foreach (var b in beacons) if (b.flame) b.flame.localScale = new Vector3(0.2f, 0.32f + Mathf.Sin(t * 7 + b.pos.x) * 0.05f, 0.2f);
         }
 
@@ -165,12 +167,30 @@ namespace AdNostra
             Shader.SetGlobalVector("_AdSunDir", -sg.transform.forward);
             Shader.SetGlobalColor("_AdSunColor", sun.color * sun.intensity);
             BakeSkyReflection();
+            day = new DayCycle(this) { paused = true };
         }
 
         // Metals and glossy surfaces reflect the golden-hour sky. A scene built at runtime has no baked reflection data,
         // so without this the default reflection is black in a player build and every metal looks like soot.
+        RenderTexture skyRT;
+
         void BakeSkyReflection()
         {
+            skyRT = new RenderTexture(64, 64, 16, RenderTextureFormat.ARGBHalf)
+            {
+                dimension = TextureDimension.Cube, useMipMap = true, autoGenerateMips = true,
+                filterMode = FilterMode.Trilinear, name = "Ad-Nostra sky reflection"
+            };
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            RenderSettings.customReflectionTexture = skyRT;
+            RenderSettings.reflectionIntensity = 1;
+            RefreshSkyReflection();
+        }
+
+        // re-render the sky into the reflection (DayCycle calls this as the light changes through the day)
+        public void RefreshSkyReflection()
+        {
+            if (!skyRT) return;
             var go = new GameObject("sky reflection camera");
             var c = go.AddComponent<Camera>();
             c.enabled = false;
@@ -179,19 +199,7 @@ namespace AdNostra
             c.allowHDR = true; c.allowMSAA = false;
             c.nearClipPlane = 0.1f; c.farClipPlane = 10;
             go.transform.position = new Vector3(0, 2, 0);
-            int size = 64;
-            var rt = new RenderTexture(size, size, 16, RenderTextureFormat.ARGBHalf)
-            {
-                dimension = TextureDimension.Cube, useMipMap = true, autoGenerateMips = true,
-                filterMode = FilterMode.Trilinear, name = "Ad-Nostra sky reflection"
-            };
-            if (c.RenderToCubemap(rt))
-            {
-                RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-                RenderSettings.customReflectionTexture = rt;
-                RenderSettings.reflectionIntensity = 1;
-            }
-            else rt.Release();
+            c.RenderToCubemap(skyRT);
             Object.Destroy(go);
         }
 

@@ -350,8 +350,9 @@ namespace AdNostra
 
             // the Governor, top right
             float rx = W - 250;
-            Spaced(rx, 104, "GOVERNOR OF AD-NOSTRA", 24, new Color(0.25f, 0.85f, 1f), false, 0.42f, TextAnchor.MiddleRight);
-            Spaced(rx, 184, "CROXIAN MASCAR", 68, ICE, false, 0.06f, TextAnchor.MiddleRight);
+            var dep = G.GovernorToday();   // on a deputy's day, they hold the title (and the pedestal)
+            Spaced(rx, 104, dep != null ? "DEPUTY GOVERNOR OF AD-NOSTRA" : "GOVERNOR OF AD-NOSTRA", 24, new Color(0.25f, 0.85f, 1f), false, 0.42f, TextAnchor.MiddleRight);
+            Spaced(rx, 184, (dep != null ? dep.name : "Croxian Mascar").ToUpperInvariant(), 68, ICE, false, 0.06f, TextAnchor.MiddleRight);
             var o = GUI.color; GUI.color = new Color(UPLINK.r, UPLINK.g, UPLINK.b, 0.9f);
             GUI.DrawTexture(new Rect(rx - 470, 253, 470, 2), fadeLineT, ScaleMode.StretchToFill);
             GUI.color = o;
@@ -723,6 +724,8 @@ namespace AdNostra
             Color zc = z != null && z.pl > 0 ? (z.pl - G.PlayerPL >= 2 ? RED : z.pl > G.PlayerPL ? new Color(1, 0.6f, 0.24f) : GOLD) : TEXT;
             Text(new Rect(r.x - 160, r.yMax + 6, r.width + 160, 22), z != null ? z.name : "THE SAVANNAH", 16, zc, TextAnchor.UpperRight, true);
             Text(new Rect(r.x - 160, r.yMax + 28, r.width + 160, 20), z != null && z.pl > 0 ? "◆ POWER LEVEL " + z.pl : z != null && z.safe ? "SANCTUARY" : "", 13, DIM, TextAnchor.UpperRight);
+            // the local time (the world's sun follows it) and who governs today
+            Text(new Rect(r.x - 260, r.yMax + 48, r.width + 260, 20), DayCycle.Clock + "  ·  " + (G.deputy != null ? "<color=#7fe3ff>DEPUTY GOVERNOR " + G.deputy.name.ToUpperInvariant() + "</color>" : "GOVERNOR CROXIAN MASCAR"), 13, DIM, TextAnchor.UpperRight);
         }
 
         // where the current quest is: the Governor if it's to be handed in, else its district
@@ -738,10 +741,10 @@ namespace AdNostra
         {
             var q = G.Quest; if (q == null) return;
             string body = G.save.questState == "offer" ? "Speak to the Governor on his dais to begin." :
-                          G.save.questState == "ready" ? "<color=#4dff9a>Return to Croxian Mascar.</color>" :
+                          G.save.questState == "ready" ? "<color=#4dff9a>Return to " + G.GovernorName + ".</color>" :
                           q.obj + "  <b>" + G.save.questProgress + " / " + q.count + "</b>\n<color=#a8a8a8>" + q.zone + "</color>";
             float h = 48 + TextH(body, 15, 332);
-            var r = new Rect(W - 384, 330, 360, h);
+            var r = new Rect(W - 384, 344, 360, h);
             Panel(r);
             Text(new Rect(r.x + 14, r.y + 10, 332, 24), q.title.ToUpperInvariant(), 16, GOLD, TextAnchor.UpperLeft, true);
             Text(new Rect(r.x + 14, r.y + 36, 332, h - 40), body, 15, TEXT, TextAnchor.UpperLeft, false, false, true);

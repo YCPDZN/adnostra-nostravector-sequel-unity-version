@@ -31,6 +31,8 @@ The browser's world is right-handed and Unity's left-handed, so the loader mirro
 - An "Establishing uplink" loading screen, then the title screen: Croxian Mascar with his scythe on a pedestal out on the savannah at sunset, a holographic sigil behind him: **Continue**, **New Ascendant**, your **Ascendants** roster, **Codex** and **Settings**
 - Three classes, the full movement set and Souls combat (stamina, block, parry, riposte, backstab, lock-on, flasks, beacons)
 - The Governor's quest line from *The Turned* to *The Last Remnant*
+- **Deputy Governors**: like any office, the Governor's has sick days. Croxian Mascar holds his dais on 80% of the days in the year; on the rest, one of his three deputies stands in for that single day, chosen at random: **Orion Mascar** (power level 9 as deputy), **Darius Ancin** (8) or **Malia Mascar** (7). The deputy gives out Croxian's mission for the day in his words, framed by their own, and stays on the dais instead of joining your party (a companion who is called up rejoins you the next day). The schedule follows the real calendar, the same for everyone, and changes at local midnight; the title screen and the HUD show who governs today
+- **Real time of day**: the sun follows your computer's clock (and the season), through blue hour, sunset, golden hour and full day; at night the moon lights the savannah and the stars come out. The title screen keeps its sunset
 - The Legends (Orion, Malia, Nico, James, Darius, Josiah, Tama), bot Ascendants, the party, chat commands and the Salt Lantern
 - Tuldran and Taiman in their lairs, wildlife, traffic and crowds, the districts, the harbour and the ferry
 - **Skills, satchel, gathering and crafting** (I, or K for crafting); gather at rocks, trees and wrecks with E
