@@ -4,7 +4,9 @@ using UnityEngine;
 namespace AdNostra
 {
     // The Ascendant maker's choices, put on a rigged body (a SoldierRig of any race):
-    //   gender:  the build: height, shoulders, hips and how slim the frame is (one sculpt per race, shaped);
+    //   gender:  the build: height, shoulders, hips and how slim the frame is (one sculpt per race, shaped), and each
+    //            race model's "female" blend shape (a bust, a narrower waist, fuller hips, smaller shoulder pads, slimmer
+    //            arms, neck and jaw): full for women, part of the way for non-binary Ascendants;
     //   face:    bare, a visor helm, a half-mask or a hood, built to fit the race's head (Races: helm, helmR);
     //            the human's "bare" is the Ascendant helmet the armour already has;
     //   cape:    a cloth cape on a chain of bones that sways as you move (CapeSway); Erisian wears or sheds her own
@@ -72,6 +74,13 @@ namespace AdNostra
             float shoulders = g == "female" ? 0.88f : g == "nonbinary" ? 0.94f : 1;
             float hips = g == "female" ? 1.07f : g == "nonbinary" ? 1.035f : 1;
             rig.model.localScale = new Vector3(slim * h, h, (0.4f + 0.6f * slim) * h);
+            float fem = g == "female" ? 100 : g == "nonbinary" ? 40 : 0;
+            foreach (var smr in rig.model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var m = smr.sharedMesh; if (!m) continue;
+                int i = m.GetBlendShapeIndex("female");
+                if (i >= 0) smr.SetBlendShapeWeight(i, fem);
+            }
             foreach (var side in new[] { "L", "R" })
             {
                 Widen(rig.Bone("clav" + side), shoulders);

@@ -345,6 +345,28 @@ namespace AdNostra
                         FixNormals(mesh);
                     }
                     else mesh.RecalculateNormals();
+                    // morph targets become blend shapes, named from the mesh's extras.targetNames (the races' "female")
+                    var targets = p.A("targets");
+                    if (targets != null && transfer == null)
+                    {
+                        var tnames = jm.O("extras").A("targetNames");
+                        for (int ti = 0; ti < targets.Count; ti++)
+                        {
+                            var tg = (Dictionary<string, object>)targets[ti];
+                            if (tg.I("POSITION") < 0) continue;
+                            var dp = ReadF(tg.I("POSITION"), out _);
+                            var dv = new Vector3[vc];
+                            for (int i = 0; i < vc; i++) dv[i] = toOwner.MultiplyVector(new Vector3(-dp[i * 3], dp[i * 3 + 1], dp[i * 3 + 2]));
+                            Vector3[] dnv = null;
+                            if (tg.I("NORMAL") >= 0)
+                            {
+                                var dq = ReadF(tg.I("NORMAL"), out _); dnv = new Vector3[vc];
+                                for (int i = 0; i < vc; i++) dnv[i] = toOwner.MultiplyVector(new Vector3(-dq[i * 3], dq[i * 3 + 1], dq[i * 3 + 2]));
+                            }
+                            string tname = tnames != null && ti < tnames.Count && tnames[ti] is string sname ? sname : "target" + ti;
+                            mesh.AddBlendShapeFrame(tname, 100, dv, dnv, null);
+                        }
+                    }
                     bool skinned = transfer != null || (skinIndex >= 0 && attrs.I("JOINTS_0") >= 0 && attrs.I("WEIGHTS_0") >= 0);
                     if (transfer != null)
                     {
