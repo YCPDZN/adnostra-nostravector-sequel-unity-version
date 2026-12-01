@@ -28,6 +28,39 @@ namespace AdNostra
         bool sunSet; float sunT;
         Light keyL, rimL, edgeL; float titleExposure = 0.68f;
 
+        // the Ascendant maker's preview: your draft Ascendant on the pedestal in the Governor's place, turned by dragging
+        SoldierRig preview; string previewKey; readonly RigInput prevIn = new RigInput();
+        public float previewYaw = 100;
+        public bool Previewing => preview != null;
+
+        // shows (or rebuilds, when the body, face, cape or class changed) the draft; colours apply every call
+        public void Preview(SaveData d)
+        {
+            if (d == null) { EndPreview(); return; }
+            var cls = Data.Class(d.cls);
+            string key = d.race + "|" + d.gender + "|" + d.face + "|" + d.cape + "|" + cls.id;
+            if (key != previewKey || preview == null)
+            {
+                EndPreview();
+                previewKey = key;
+                var energy = Mats.Hex(string.IsNullOrEmpty(d.visor) ? "#3ee6ff" : d.visor);
+                preview = Models.Rig(Races.Get(d.race).model, cls.weapon, Mats.Hex(cls.color), energy);
+                Appearance.Apply(preview, d);
+                preview.group.name = "Ascendant maker preview";
+                preview.group.transform.SetParent(root, false);
+                preview.group.transform.localPosition = new Vector3(0, PED_H + 0.02f, 0);
+                SetLayer(preview.group.transform, LAYER);
+            }
+            preview.SetEnergy(Mats.Hex(string.IsNullOrEmpty(d.visor) ? "#3ee6ff" : d.visor));
+            Appearance.Colours(preview, d);
+        }
+
+        public void EndPreview()
+        {
+            if (preview != null) Object.Destroy(preview.group);
+            preview = null; previewKey = null;
+        }
+
         // on a deputy's day the deputy stands on the pedestal instead (Deputy.cs), idling with their own weapon
         SoldierRig depRig; string depId; readonly RigInput depIn = new RigInput();
 
@@ -54,7 +87,7 @@ namespace AdNostra
                     SetLayer(depRig.group.transform, LAYER);
                 }
             }
-            governor.gameObject.SetActive(depRig == null);   // Croxian, unless a deputy (with a model) holds the day
+            governor.gameObject.SetActive(depRig == null && preview == null);   // Croxian, unless a deputy (with a model) holds the day
         }
 
         public TitleStage(World world)
@@ -233,7 +266,14 @@ namespace AdNostra
                 titleExposure = Mathf.Lerp(0.95f, 0.68f, day) * (1 + 0.08f * noon);
             }
             SetOccupant(Game.I != null ? Game.I.GovernorToday() : null);
-            if (depRig != null)
+            if (depRig != null) depRig.group.SetActive(preview == null);
+            governor.gameObject.SetActive(depRig == null && preview == null);
+            if (preview != null)
+            {
+                prevIn.pos = preview.group.transform.position; prevIn.yaw = previewYaw * Mathf.Deg2Rad;
+                preview.Animate(prevIn, Time.deltaTime, t);
+            }
+            else if (depRig != null)
             {
                 depIn.pos = depRig.group.transform.position; depIn.yaw = 100 * Mathf.Deg2Rad; depIn.crossArms = true;
                 depRig.Animate(depIn, Time.deltaTime, t);
@@ -245,6 +285,11 @@ namespace AdNostra
             float sway = Mathf.Sin(t * 0.11f) * 0.25f, bob = Mathf.Sin(t * 0.19f) * 0.05f;
             var pos = AT + new Vector3(7.2f, 1.85f + bob, -1.3f + sway);
             var look = AT + new Vector3(0, 1.6f, -0.8f + sway * 0.3f);
+            if (preview != null)
+            {   // the maker: in close, your Ascendant right of centre, the maker's panel on the left
+                pos = AT + new Vector3(4.4f, 1.55f + bob * 0.4f, -1.15f + sway * 0.2f);
+                look = AT + new Vector3(0, 1.42f, -1.15f + sway * 0.2f);
+            }
             cam.transform.position = pos;
             cam.transform.rotation = Quaternion.LookRotation(look - pos);
             // the title is graded darker than the game, with a heavier vignette
@@ -264,6 +309,7 @@ namespace AdNostra
         // back to the world
         public void Leave(Camera cam)
         {
+            EndPreview();
             root.gameObject.SetActive(false);
             cam.cullingMask = ~(1 << LAYER);
             cam.clearFlags = CameraClearFlags.Skybox;

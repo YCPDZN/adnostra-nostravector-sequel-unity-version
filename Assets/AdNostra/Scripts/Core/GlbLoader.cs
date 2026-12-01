@@ -345,6 +345,28 @@ namespace AdNostra
                         FixNormals(mesh);
                     }
                     else mesh.RecalculateNormals();
+                    // morph targets become blend shapes, named from the mesh's extras.targetNames (the races' "female")
+                    var targets = p.A("targets");
+                    if (targets != null && transfer == null)
+                    {
+                        var tnames = jm.O("extras").A("targetNames");
+                        for (int ti = 0; ti < targets.Count; ti++)
+                        {
+                            var tg = (Dictionary<string, object>)targets[ti];
+                            if (tg.I("POSITION") < 0) continue;
+                            var dp = ReadF(tg.I("POSITION"), out _);
+                            var dv = new Vector3[vc];
+                            for (int i = 0; i < vc; i++) dv[i] = toOwner.MultiplyVector(new Vector3(-dp[i * 3], dp[i * 3 + 1], dp[i * 3 + 2]));
+                            Vector3[] dnv = null;
+                            if (tg.I("NORMAL") >= 0)
+                            {
+                                var dq = ReadF(tg.I("NORMAL"), out _); dnv = new Vector3[vc];
+                                for (int i = 0; i < vc; i++) dnv[i] = toOwner.MultiplyVector(new Vector3(-dq[i * 3], dq[i * 3 + 1], dq[i * 3 + 2]));
+                            }
+                            string tname = tnames != null && ti < tnames.Count && tnames[ti] is string sname ? sname : "target" + ti;
+                            mesh.AddBlendShapeFrame(tname, 100, dv, dnv, null);
+                        }
+                    }
                     bool skinned = transfer != null || (skinIndex >= 0 && attrs.I("JOINTS_0") >= 0 && attrs.I("WEIGHTS_0") >= 0);
                     if (transfer != null)
                     {
@@ -466,6 +488,14 @@ namespace AdNostra
                 // black: the shader's default is white, which would light the whole body (the races' models have no mask).
                 m.SetTexture("_EmissionMap", et != null ? Tex(et.I("index"), false) : Texture2D.blackTexture);
                 m.SetColor("_EmissionColor", Color.black); // the emissive mask stays dark until a rig gives it an energy colour
+                // the game's own colour masks for the Ascendant maker (R armour, G skin, B hair), in the material's extras
+                var tint = jm.O("extras")?.O("adnostraTint");
+                if (tint != null && tint.I("mask") >= 0)
+                {
+                    m.SetTexture("_TintMask", Tex(tint.I("mask"), true));
+                    var rf = tint.Floats("ref");
+                    if (rf != null && rf.Length >= 3) m.SetVector("_TintRef", new Vector4(rf[0], rf[1], rf[2], 0));
+                }
                 matCache[mi * 2 + (vertexColour ? 1 : 0)] = m;
                 return m;
             }

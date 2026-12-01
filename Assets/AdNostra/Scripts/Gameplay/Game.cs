@@ -16,7 +16,7 @@ namespace AdNostra
         public float loadProgress; public string loadWhat = "";
 
         [System.NonSerialized] public World world;
-        TitleStage stage;   // the title screen's backdrop: Croxian Mascar with his scythe
+        public TitleStage stage;   // the title screen's backdrop: Croxian Mascar with his scythe
         [System.NonSerialized] public Life life;
         public Fx fx;
         public SoundBoard sound;
@@ -97,9 +97,14 @@ namespace AdNostra
         }
 
         // ---------------------------------------------------------------- entering the world
-        public void NewAscendant(string name, string cls, string visor, string race = "human")
+        // a new Ascendant from the maker's draft (name, class, race, build, face, cape, colours)
+        public void NewAscendant(SaveData d)
         {
-            save = new SaveData { name = string.IsNullOrWhiteSpace(name) ? "Ascendant" : name.Trim(), cls = cls, visor = visor, race = Races.Get(race).id };
+            save = new SaveData
+            {
+                name = string.IsNullOrWhiteSpace(d.name) ? "Ascendant" : d.name.Trim(), cls = d.cls, visor = d.visor, race = Races.Get(d.race).id,
+                gender = d.gender, face = d.face, cape = d.cape, armour = d.armour, skin = d.skin, hair = d.hair,
+            };
             save.Save();
             EnterWorld();
         }

@@ -244,14 +244,14 @@ namespace AdNostra
             float cell = Mathf.Max(1e-5f, Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)) / divisions);
             var cellOf = new Dictionary<long, int>(); var cellSum = new List<Vector3>(); var cellN = new List<int>();
             var clusterOf = new Dictionary<(int, int, int), int>();
-            var map = new int[v.Length];
+            var map = new int[v.Length]; var cellIdx = new int[v.Length];
             var cCell = new List<int>(); var cNorm = new List<Vector3>(); var cUV = new List<Vector2>(); var cCol = new List<Color>(); var cRep = new List<int>(); var cCount = new List<int>();
             for (int i = 0; i < v.Length; i++)
             {
                 var p = v[i] - b.min;
                 long ck = ((long)Mathf.FloorToInt(p.x / cell) << 40) | ((long)Mathf.FloorToInt(p.y / cell) << 20) | (long)Mathf.FloorToInt(p.z / cell);
                 if (!cellOf.TryGetValue(ck, out int ci)) { ci = cellSum.Count; cellOf[ck] = ci; cellSum.Add(Vector3.zero); cellN.Add(0); }
-                cellSum[ci] += v[i]; cellN[ci]++;
+                cellSum[ci] += v[i]; cellN[ci]++; cellIdx[i] = ci;
                 int qu = hasUV ? Mathf.FloorToInt(uv[i].x * uvBuckets) : 0, qv = hasUV ? Mathf.FloorToInt(uv[i].y * uvBuckets) : 0;
                 var key = (ci, qu, qv);
                 if (!clusterOf.TryGetValue(key, out int k))
@@ -296,6 +296,18 @@ namespace AdNostra
             if (hasC) mesh.colors = nc;
             if (hasW) { mesh.boneWeights = nw; mesh.bindposes = src.bindposes; }
             mesh.SetTriangles(nt, 0);
+            // blend shapes (the races' "female") carry over: each merged vertex moves by its cell's average
+            for (int s = 0; s < src.blendShapeCount; s++)
+            {
+                int fr = src.GetBlendShapeFrameCount(s) - 1;
+                var dv = new Vector3[v.Length]; var dn = new Vector3[v.Length];
+                src.GetBlendShapeFrameVertices(s, fr, dv, dn, null);
+                var cd = new Vector3[cellSum.Count]; var kd = new Vector3[m];
+                for (int i = 0; i < v.Length; i++) { cd[cellIdx[i]] += dv[i]; kd[map[i]] += dn[i]; }
+                var nd = new Vector3[m]; var ndn = new Vector3[m];
+                for (int k = 0; k < m; k++) { nd[k] = cd[cCell[k]] / cellN[cCell[k]]; ndn[k] = kd[k] / Mathf.Max(1, cCount[k]); }
+                mesh.AddBlendShapeFrame(src.GetBlendShapeName(s), src.GetBlendShapeFrameWeight(s, fr), nd, ndn, null);
+            }
             if (!hasN) mesh.RecalculateNormals();
             if (hasUV && src.tangents.Length == v.Length) mesh.RecalculateTangents();   // keeps normal maps working
             mesh.RecalculateBounds();

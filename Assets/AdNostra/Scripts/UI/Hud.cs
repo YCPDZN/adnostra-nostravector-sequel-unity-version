@@ -29,7 +29,6 @@ namespace AdNostra
         bool ready;
 
         string page = "main";
-        string newName = ""; int clsIndex, visorIndex, raceIndex;
         int codexIndex; Vector2 codexScroll, craftScroll, rosterScroll;
         string chatText = "";
         float hpTrail = 1;
@@ -466,6 +465,7 @@ namespace AdNostra
             }
             Spaced(385, 259, "THE RUINED WAR", 30, EMBER, true, 0.5f, TextAnchor.MiddleLeft);
             Spaced(247, 296, "ANNO DOMINI 2137  ·  AFTER THE CATHARSIS", 16, new Color(0.78f, 0.82f, 0.86f, 0.7f), false, 0.42f, TextAnchor.MiddleLeft);
+            if (page != "create") G.stage?.EndPreview();
             switch (page)
             {
                 case "create": Create(); break;
@@ -565,7 +565,7 @@ namespace AdNostra
                 if (MenuItem(y, "CONTINUE", (cur.name + "  ·  LV " + cur.level + " " + c.name).ToUpperInvariant())) G.PlayAscendant(cur);
                 y += STEP;
             }
-            if (MenuItem(y, "NEW ASCENDANT")) { page = "create"; newName = ""; }
+            if (MenuItem(y, "NEW ASCENDANT")) { page = "create"; draft = null; }
             y += STEP;
             if (Roster.All.Count > 0) { if (MenuItem(y, "ASCENDANTS", Roster.All.Count.ToString())) page = "ascendants"; y += STEP; }
             if (MenuItem(y, "CODEX")) page = "codex";
@@ -596,55 +596,160 @@ namespace AdNostra
             Tex(new Rect(rx - ow - 36, fy - 9, 18, 18), dotT, new Color(GREEN.r, GREEN.g, GREEN.b, pulse));
         }
 
+        // ---------------------------------------------------------------- the Ascendant maker
+        // A panel on the left with three tabs (identity, appearance, class) and your Ascendant on the pedestal to the
+        // right, live (TitleStage.Preview), turned by dragging. The draft is a SaveData that becomes the new save.
+        SaveData draft; string makerTab = "identity"; bool capeTouched;
+
+        SaveData Draft()
+        {
+            if (draft == null) { draft = new SaveData { name = "", visor = Data.D.visors[0], cls = Data.D.classes[0].id }; capeTouched = false; }
+            return draft;
+        }
+
+        void PickRace(Races.Race r)
+        {
+            var d = Draft();
+            d.race = r.id;
+            if (System.Array.IndexOf(Appearance.Faces(r), d.face) < 0) d.face = "bare";
+            if (!capeTouched) d.cape = r.ownCape;   // Erisian comes with her cape on
+        }
+
+        bool Swatch(Rect r, string hex, bool sel)
+        {
+            if (sel) Tex(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), slotSelT, Color.white);
+            Tex(r, slotT, Color.white);
+            if (string.IsNullOrEmpty(hex)) Text(r, "ORIG", 11, DIM, TextAnchor.MiddleCenter, true, false);
+            else Tex(new Rect(r.x + 7, r.y + 7, r.width - 14, r.height - 14), fillT, Mats.Hex(hex));
+            uiRects.Add(r);
+            return GUI.Button(r, GUIContent.none, GUIStyle.none);
+        }
+
+        float SwatchRow(float x, float y, string label, string[] colours, ref string value)
+        {
+            Text(new Rect(x, y, 400, 22), label, 14, GOLD, TextAnchor.UpperLeft, true);
+            for (int i = 0; i < colours.Length; i++)
+                if (Swatch(new Rect(x + i * 56, y + 26, 46, 46), colours[i], value == colours[i])) value = colours[i];
+            return y + 82;
+        }
+
         void Create()
         {
-            var p = new Rect(W / 2 - 660, 300, 1320, 720);
+            var d = Draft();
+            var race = Races.Get(d.race);
+            var cls = Data.Class(d.cls);
+            if (Event.current.type == EventType.Layout) G.stage?.Preview(d);
+
+            var p = new Rect(240, 330, 760, 700);
             Panel(p);
-            Text(new Rect(p.x + 40, p.y + 26, 900, 50), "NEW ASCENDANT", 40, GOLD, TextAnchor.UpperLeft, true);
-            Text(new Rect(p.x + 40, p.y + 80, 1200, 30), "Sworn to Croxian Mascar, Governor of Ad-Nostra. Your task: clear out the Remnants the war left behind.", 18, TEXT);
-            Text(new Rect(p.x + 40, p.y + 128, 200, 24), "NAME", 15, GOLD, TextAnchor.UpperLeft, true);
-            GUI.SetNextControlName("name");
-            newName = GUI.TextField(new Rect(p.x + 40, p.y + 154, 360, 46), newName, 18, field);
-            uiRects.Add(new Rect(p.x + 40, p.y + 154, 360, 46));
-            Text(new Rect(p.x + 440, p.y + 128, 200, 24), "VISOR", 15, GOLD, TextAnchor.UpperLeft, true);
-            var vis = Data.D.visors;
-            for (int i = 0; i < vis.Length; i++)
+            Text(new Rect(p.x + 30, p.y + 20, 700, 44), "ASCENDANT MAKER", 34, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(p.x + 30, p.y + 62, 700, 24), "Shape the one who answers Croxian Mascar's call.", 16, DIM);
+            string[] tabs = { "identity", "appearance", "class" }, tabNames = { "1   IDENTITY", "2   APPEARANCE", "3   CLASS" };
+            float tw = (p.width - 60 - 2 * 10) / 3;
+            for (int i = 0; i < 3; i++)
+                if (Button(new Rect(p.x + 30 + i * (tw + 10), p.y + 100, tw, 48), tabNames[i], makerTab == tabs[i])) makerTab = tabs[i];
+            Fill(new Rect(p.x + 30, p.y + 160, p.width - 60, 1), new Color(1, 1, 1, 0.08f));
+            float x = p.x + 30, y = p.y + 176, w = p.width - 60;
+
+            if (makerTab == "identity")
             {
-                var r = new Rect(p.x + 440 + i * 58, p.y + 154, 46, 46);
-                if (visorIndex == i) Tex(new Rect(r.x - 3, r.y - 3, 52, 52), slotSelT, Color.white);
-                Tex(r, slotT, Color.white);
-                Tex(new Rect(r.x + 7, r.y + 7, 32, 32), fillT, Mats.Hex(vis[i]));
-                uiRects.Add(r);
-                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) visorIndex = i;
+                Text(new Rect(x, y, 300, 22), "NAME", 14, GOLD, TextAnchor.UpperLeft, true);
+                GUI.SetNextControlName("name");
+                d.name = GUI.TextField(new Rect(x, y + 26, 460, 46), d.name ?? "", 18, field);
+                uiRects.Add(new Rect(x, y + 26, 460, 46));
+                y += 92;
+                Text(new Rect(x, y, 300, 22), "GENDER", 14, GOLD, TextAnchor.UpperLeft, true);
+                Text(new Rect(x + w - 260, y, 260, 22), "Pronouns: " + Appearance.Pronouns(d.gender), 14, DIM, TextAnchor.UpperRight);
+                float gw = (w - 2 * 10) / 3;
+                for (int i = 0; i < 3; i++)
+                    if (Button(new Rect(x + i * (gw + 10), y + 26, gw, 46), Appearance.GenderNames[i], d.gender == Appearance.Genders[i])) d.gender = Appearance.Genders[i];
+                y += 92;
+                Text(new Rect(x, y, 300, 22), "RACE", 14, GOLD, TextAnchor.UpperLeft, true);
+                float cw = (w - 16) / 2, ch = 118;
+                for (int i = 0; i < Races.All.Length; i++)
+                {
+                    var r = Races.All[i];
+                    var rc = new Rect(x + (i % 2) * (cw + 16), y + 28 + (i / 2) * (ch + 14), cw, ch);
+                    bool sel = r.id == d.race;
+                    Tex(rc, sel ? slotSelT : slotT, Color.white);
+                    Fill(new Rect(rc.x + 12, rc.y + 12, rc.width - 24, 3), sel ? GOLD : new Color(1, 1, 1, 0.08f));
+                    Text(new Rect(rc.x + 20, rc.y + 24, rc.width - 40, 32), r.name, 24, sel ? GOLD : TEXT, TextAnchor.UpperLeft, true);
+                    Text(new Rect(rc.x + 20, rc.y + 60, rc.width - 40, 50), r.blurb, 15, DIM, TextAnchor.UpperLeft, false, false, true);
+                    uiRects.Add(rc);
+                    if (GUI.Button(rc, GUIContent.none, GUIStyle.none)) PickRace(r);
+                }
             }
-            // the race: the body you wear (every class suits every race)
-            Text(new Rect(p.x + 820, p.y + 128, 200, 24), "RACE", 15, GOLD, TextAnchor.UpperLeft, true);
-            var races = Races.All;
-            float rw = (p.xMax - 40 - (p.x + 820) - (races.Length - 1) * 8) / races.Length;
-            for (int i = 0; i < races.Length; i++)
-                if (Button(new Rect(p.x + 820 + i * (rw + 8), p.y + 154, rw, 46), races[i].name, raceIndex == i)) raceIndex = i;
-            raceIndex = Mathf.Clamp(raceIndex, 0, races.Length - 1);
-            Text(new Rect(p.x + 820, p.y + 202, p.xMax - 40 - (p.x + 820), 26), races[raceIndex].blurb, 14, DIM);
-            var classes = Data.D.classes;
-            float cw = (p.width - 80 - (classes.Length - 1) * 20) / classes.Length;
-            for (int i = 0; i < classes.Length; i++)
+            else if (makerTab == "appearance")
             {
-                var c = classes[i]; var cc = Mats.Hex(c.color);
-                var r = new Rect(p.x + 40 + i * (cw + 20), p.y + 232, cw, 380);
-                bool sel = clsIndex == i;
-                Tex(r, sel ? slotSelT : slotT, Color.white);
-                Fill(new Rect(r.x + 12, r.y + 12, r.width - 24, 3), sel ? cc : new Color(1, 1, 1, 0.08f));
-                Text(new Rect(r.x + 24, r.y + 28, r.width - 48, 40), c.icon + "  " + c.name, 30, cc, TextAnchor.UpperLeft, true);
-                Text(new Rect(r.x + 24, r.y + 72, r.width - 48, 24), c.role, 15, DIM);
-                Text(new Rect(r.x + 24, r.y + 104, r.width - 48, 120), c.desc, 16, TEXT, TextAnchor.UpperLeft, false, false, true);
-                string ab = "";
-                foreach (var a in c.abil) ab += "<color=#e8c46a>" + a.icon + " " + a.name + "</color>  " + a.desc + "\n";
-                Text(new Rect(r.x + 24, r.y + 228, r.width - 48, 140), "Health " + c.hp + "  ·  Energy " + c.en + "\n" + ab, 15, TEXT, TextAnchor.UpperLeft, false, false, true);
-                uiRects.Add(r);
-                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) clsIndex = i;
+                Text(new Rect(x, y, 300, 22), "FACE", 14, GOLD, TextAnchor.UpperLeft, true);
+                var faces = Appearance.Faces(race);
+                float fw = (w - 3 * 10) / 4;
+                for (int i = 0; i < faces.Length; i++)
+                    if (Button(new Rect(x + i * (fw + 10), y + 26, fw, 46), Appearance.FaceName(race, faces[i]), d.face == faces[i])) d.face = faces[i];
+                y += 82;
+                Text(new Rect(x, y, 300, 22), "CAPE", 14, GOLD, TextAnchor.UpperLeft, true);
+                if (Button(new Rect(x, y + 26, fw, 46), "NO CAPE", !d.cape)) { d.cape = false; capeTouched = true; }
+                if (Button(new Rect(x + fw + 10, y + 26, fw, 46), "CAPE", d.cape)) { d.cape = true; capeTouched = true; }
+                if (race.ownCape) Text(new Rect(x + 2 * (fw + 10), y + 26, w - 2 * (fw + 10), 46), "Her own cape, sculpted with her armour.", 14, DIM, TextAnchor.MiddleLeft);
+                y += 82;
+                y = SwatchRow(x, y, "ARMOUR COLOUR", Appearance.ArmourColours, ref d.armour);
+                if (race.skin) y = SwatchRow(x, y, "SKIN TONE", Appearance.SkinColours, ref d.skin);
+                // Grek is bald, so a beardless (female) Grek has no hair to colour
+                if (race.hair && !(race.id == "grek" && d.gender == "female"))
+                    y = SwatchRow(x, y, race.id == "grek" ? "BEARD COLOUR" : Appearance.Bearded(race) && d.gender != "female" ? "HAIR AND BEARD" : "HAIR COLOUR", Appearance.HairColours, ref d.hair);
+                if (!race.skin && !race.hair) { Text(new Rect(x, y, w, 40), "The Ascendant armour covers face and hair: pick a hood to change the look.", 15, DIM, TextAnchor.UpperLeft, false, false, true); y += 50; }
+                y = SwatchRow(x, y, race.id == "human" ? "VISOR GLOW" : "VISOR GLOW (THE VISOR HELM)", Data.D.visors, ref d.visor);
             }
-            if (Button(new Rect(p.xMax - 480, p.yMax - 84, 440, 60), "ENTER AD-NOSTRA", true)) { G.NewAscendant(newName, classes[clsIndex].id, vis[visorIndex], races[raceIndex].id); page = "main"; }
-            if (Button(new Rect(p.xMax - 660, p.yMax - 84, 160, 60), "BACK")) { page = "main"; G.mode = Game.Mode.Menu; }
+            else
+            {
+                var classes = Data.D.classes;
+                for (int i = 0; i < classes.Length; i++)
+                {
+                    var c = classes[i]; var cc = Mats.Hex(c.color);
+                    var r = new Rect(x, y + i * 164, w, 152);
+                    bool sel = c.id == d.cls;
+                    Tex(r, sel ? slotSelT : slotT, Color.white);
+                    Fill(new Rect(r.x + 12, r.y + 12, 3, r.height - 24), sel ? cc : new Color(1, 1, 1, 0.08f));
+                    Text(new Rect(r.x + 30, r.y + 14, r.width - 60, 34), c.icon + "  " + c.name, 26, cc, TextAnchor.UpperLeft, true);
+                    Text(new Rect(r.x + r.width - 330, r.y + 20, 300, 24), c.role, 14, DIM, TextAnchor.UpperRight);
+                    Text(new Rect(r.x + 30, r.y + 52, r.width - 60, 48), c.desc, 15, TEXT, TextAnchor.UpperLeft, false, false, true);
+                    string ab = "Health " + c.hp + "  ·  Energy " + c.en;
+                    foreach (var a in c.abil) ab += "  ·  <color=#e8c46a>" + a.icon + " " + a.name + "</color>";
+                    Text(new Rect(r.x + 30, r.y + 110, r.width - 60, 30), ab, 14, TEXT);
+                    uiRects.Add(r);
+                    if (GUI.Button(r, GUIContent.none, GUIStyle.none)) d.cls = c.id;
+                }
+            }
+
+            // bottom right: who you're making, and the way in
+            var b = new Rect(W - 760, H - 186, 700, 150);
+            uiRects.Add(b);
+            Text(new Rect(b.x, b.y, b.width, 24), "Drag your Ascendant to turn them.", 14, FAINT, TextAnchor.UpperRight);
+            string who = (string.IsNullOrWhiteSpace(d.name) ? "Unnamed Ascendant" : d.name.Trim()).ToUpperInvariant();
+            Text(new Rect(b.x, b.y + 28, b.width, 34), who, 28, GOLD, TextAnchor.UpperRight, true);
+            Text(new Rect(b.x, b.y + 62, b.width, 24), Appearance.GenderNames[System.Math.Max(0, System.Array.IndexOf(Appearance.Genders, d.gender))] + " " + race.name + " " + cls.name + "  ·  " + Appearance.Pronouns(d.gender), 16, TEXT, TextAnchor.UpperRight);
+            if (Button(new Rect(b.xMax - 300, b.y + 96, 300, 54), "ENTER AD-NOSTRA", true))
+            {
+                G.NewAscendant(d); draft = null; page = "main"; return;
+            }
+            if (Button(new Rect(b.xMax - 470, b.y + 96, 160, 54), "BACK")) { page = "main"; G.mode = Game.Mode.Menu; draft = null; return; }
+            if (Button(new Rect(b.xMax - 680, b.y + 96, 200, 54), "SURPRISE ME"))
+            {
+                var r = Races.All[Random.Range(0, Races.All.Length)];
+                var roll = Appearance.Roll(r.id);
+                d.race = r.id; d.gender = roll.gender; d.face = roll.face; d.cape = roll.cape; d.armour = roll.armour; d.skin = roll.skin; d.hair = roll.hair;
+                d.visor = Data.D.visors[Random.Range(0, Data.D.visors.Length)];
+                d.cls = Data.D.classes[Random.Range(0, Data.D.classes.Length)].id;
+                capeTouched = true;
+            }
+
+            // dragging anywhere else turns the Ascendant on the pedestal
+            var e = Event.current;
+            if (e.type == EventType.MouseDrag && e.button == 0 && !p.Contains(e.mousePosition) && !b.Contains(e.mousePosition) && G.stage != null)
+            {
+                G.stage.previewYaw -= e.delta.x * 0.45f;
+                e.Use();
+            }
         }
 
         void Ascendants()
@@ -663,7 +768,7 @@ namespace AdNostra
                 var r = new Rect(0, i * 92, view.width - 24, 82);
                 Tex(r, slotT, Color.white);
                 Tex(new Rect(r.x + 14, r.y + 20, 42, 42), fillT, Mats.Hex(s.visor));
-                Text(new Rect(r.x + 70, r.y + 12, 400, 30), "<b>" + s.name + "</b>  <color=#a8a8a8>Lv " + s.level + " " + Races.Get(s.race).name + " " + c.name + "  ·  ◆" + s.armour + "</color>", 20, TEXT);
+                Text(new Rect(r.x + 70, r.y + 12, 400, 30), "<b>" + s.name + "</b>  <color=#a8a8a8>Lv " + s.level + " " + Races.Get(s.race).name + " " + c.name + "  ·  " + Appearance.Pronouns(s.gender) + "  ·  ◆" + s.armour + "</color>", 20, TEXT);
                 Text(new Rect(r.x + 70, r.y + 44, 420, 24), s.resident ? "<color=#4dff9a>Resident of Ad-Nostra since " + s.residentSince + "</color>" : "Kills " + s.kills + "  ·  Played " + Mathf.FloorToInt(s.played / 3600) + "h " + Mathf.FloorToInt(s.played % 3600 / 60) + "m", 14, DIM);
                 if (GUI.Button(new Rect(r.xMax - 330, r.y + 18, 100, 46), "PLAY", btnGold)) { G.PlayAscendant(s); page = "main"; }
                 if (GUI.Button(new Rect(r.xMax - 222, r.y + 18, 110, 46), s.resident ? "RECALL" : "RESIDENT", btn)) { if (s.resident) G.Recall(s); else G.MakeResident(s); }
@@ -679,7 +784,7 @@ namespace AdNostra
                 if (Button(new Rect(d.xMax - 224, d.yMax - 74, 200, 52), "KEEP")) pendingDelete = null;
             }
             if (Button(new Rect(p.x + 30, p.yMax - 76, 180, 52), "BACK")) page = "main";
-            if (Button(new Rect(p.xMax - 330, p.yMax - 76, 300, 52), "NEW ASCENDANT")) { page = "create"; newName = ""; }
+            if (Button(new Rect(p.xMax - 330, p.yMax - 76, 300, 52), "NEW ASCENDANT")) { page = "create"; draft = null; }
         }
 
         // ---------------------------------------------------------------- settings (title screen and pause)

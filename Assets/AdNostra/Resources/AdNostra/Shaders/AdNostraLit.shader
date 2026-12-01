@@ -5,6 +5,10 @@
 // _Detail adds world-space surface character to untextured scenery (the batched city, the ground, props): a grain at
 // two scales, broad tonal variation, and weathering where walls meet the ground. It is procedural (3D value noise on
 // the world position), so it needs no UVs or textures and lines up across merged meshes. GLB models leave it at 0.
+//
+// _TintMask recolours a character (the Ascendant maker): R marks armour, G skin, B hair. Each is replaced by its tint
+// colour scaled by the texel's brightness against the region's mean (_TintRef), so the shading and detail survive.
+// A tint's alpha is how much of it applies; 0 (the default) leaves the model's own colours.
 Shader "AdNostra/Lit"
 {
     Properties
@@ -22,6 +26,11 @@ Shader "AdNostra/Lit"
         _Detail ("World detail (grain and weathering)", Range(0,1)) = 0
         _Rim ("Rim light", Range(0,2)) = 0
         _RimColor ("Rim colour", Color) = (0.85,0.9,1,1)
+        _TintMask ("Tint mask (R armour, G skin, B hair)", 2D) = "black" {}
+        _TintArmour ("Armour tint", Color) = (1,1,1,0)
+        _TintSkin ("Skin tint", Color) = (1,1,1,0)
+        _TintHair ("Hair tint", Color) = (1,1,1,0)
+        _TintRef ("Tint reference brightness", Vector) = (0.1,0.1,0.1,0)
     }
     SubShader
     {
@@ -30,7 +39,8 @@ Shader "AdNostra/Lit"
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows vertex:vert
         #pragma target 3.5
-        sampler2D _MainTex, _BumpMap, _MetallicGlossMap, _EmissionMap;
+        sampler2D _MainTex, _BumpMap, _MetallicGlossMap, _EmissionMap, _TintMask;
+        half4 _TintArmour, _TintSkin, _TintHair, _TintRef;
         fixed4 _Color;
         half _Metallic, _Glossiness, _BumpScale, _VColor, _Detail;
         half _AdDetail;   // global, set by Quality: 0 on Low and Medium skips the procedural detail
@@ -84,6 +94,14 @@ Shader "AdNostra/Lit"
         {
             float2 uv = IN.uv_MainTex;
             fixed4 c = tex2D(_MainTex, uv) * _Color * lerp(fixed4(1,1,1,1), IN.color, _VColor);
+            if (_TintArmour.a + _TintSkin.a + _TintHair.a > 0.001)
+            {
+                half3 m = tex2D(_TintMask, uv).rgb;
+                half l = dot(c.rgb, half3(0.2126, 0.7152, 0.0722));
+                c.rgb = lerp(c.rgb, _TintArmour.rgb * (l / max(_TintRef.x, 0.02)), m.r * _TintArmour.a);
+                c.rgb = lerp(c.rgb, _TintSkin.rgb * (l / max(_TintRef.y, 0.02)), m.g * _TintSkin.a);
+                c.rgb = lerp(c.rgb, _TintHair.rgb * (l / max(_TintRef.z, 0.02)), m.b * _TintHair.a);
+            }
             fixed4 mg = tex2D(_MetallicGlossMap, uv);
             half smooth = mg.a * _Glossiness;
             half ao = 1;

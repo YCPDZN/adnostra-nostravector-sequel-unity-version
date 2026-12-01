@@ -80,16 +80,29 @@ namespace AdNostra
     }
 
     // The playable races. They all wear the same 19-bone skeleton, so every class, weapon and animation fits each of
-    // them; a race decides the body (its model in StreamingAssets/Models), nothing else.
+    // them; a race decides the body (its model in StreamingAssets/Models). The rest is for the Ascendant maker
+    // (Appearance.cs), in the model's own space and metres: where its head is, for the headgear (helm: the centre of an
+    // ellipsoid around the head, helmR: its radii), and its shoulders and back, for the cloth cape. Skin and hair say
+    // whether the race shows them (the human armour covers both); Erisian wears her own sculpted cape.
     public static class Races
     {
-        public class Race { public string id, name, model, blurb; }
+        public class Race
+        {
+            public string id, name, model, blurb;
+            public bool skin, hair, ownCape;
+            public Vector3 helm, helmR;
+            public float capeTop, capeBack, capeWidth, capeBottom;
+        }
         public static readonly Race[] All =
         {
-            new Race { id = "human", name = "HUMAN", model = "soldier", blurb = "The people of Ad-Nostra, in the Ascendant armour." },
-            new Race { id = "chompy", name = "CHOMPY", model = "chompy", blurb = "Blue-skinned aliens in violet plate." },
-            new Race { id = "grek", name = "GREK", model = "grek", blurb = "Broad, long-bearded warriors." },
-            new Race { id = "erisian", name = "ERISIAN", model = "erisian", blurb = "An armoured race in rose and black, cloaked for war." },
+            new Race { id = "human", name = "HUMAN", model = "soldier", blurb = "The people of Ad-Nostra, in the Ascendant armour.", skin = false, hair = false, ownCape = false,
+                        helm = new Vector3(0, 1.766f, 0.09f), helmR = new Vector3(0.13f, 0.14f, 0.155f), capeTop = 1.524f, capeBack = -0.199f, capeWidth = 0.571f, capeBottom = 0.464f },
+            new Race { id = "chompy", name = "CHOMPY", model = "chompy", blurb = "Blue-skinned aliens in violet plate.", skin = true, hair = true, ownCape = false,
+                        helm = new Vector3(0, 1.721f, 0.022f), helmR = new Vector3(0.129f, 0.137f, 0.143f), capeTop = 1.491f, capeBack = -0.208f, capeWidth = 0.527f, capeBottom = 0.45f },
+            new Race { id = "grek", name = "GREK", model = "grek", blurb = "Broad, long-bearded warriors.", skin = true, hair = true, ownCape = false,
+                        helm = new Vector3(0, 1.86f, 0.038f), helmR = new Vector3(0.155f, 0.148f, 0.171f), capeTop = 1.59f, capeBack = -0.269f, capeWidth = 0.627f, capeBottom = 0.49f },
+            new Race { id = "erisian", name = "ERISIAN", model = "erisian", blurb = "An armoured race in rose and black, cloaked for war.", skin = true, hair = true, ownCape = true,
+                        helm = new Vector3(0, 1.767f, 0.056f), helmR = new Vector3(0.145f, 0.14f, 0.135f), capeTop = 1.522f, capeBack = -0.18f, capeWidth = 0.541f, capeBottom = 0.472f },
         };
         public static Race Get(string id) { foreach (var r in All) if (r.id == id) return r; return All[0]; }
     }
@@ -105,6 +118,11 @@ namespace AdNostra
         public string name = "Ascendant";
         public string cls = "vanguard";
         public string race = "human";      // Races.All (saves from before races load as human)
+        // the Ascendant maker (Appearance.cs); "" for a colour keeps the model's own
+        public string gender = "male";       // male | female | nonbinary
+        public string face = "bare";         // bare | helm | mask | hood (the human's "bare" is the Ascendant helmet)
+        public bool cape;
+        public string armour = "", skin = "", hair = "";
         public string visor = "#3ee6ff";
         public int level = 1, xp, credits, kills, deaths;
         public int questIndex;
