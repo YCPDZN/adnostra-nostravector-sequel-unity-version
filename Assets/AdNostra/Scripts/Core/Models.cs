@@ -6,7 +6,8 @@ using UnityEngine.Networking;
 namespace AdNostra
 {
     // The game's models, loaded once from StreamingAssets/Models and copied for every character that wears them.
-    //   soldier: the Ascendant armour (the player, other Ascendants, and the Hollowed, darkened)
+    //   soldier: the Ascendant armour (the player and other Ascendants)
+    //   alien:   the Catharsis alien: every Hollowed and its district variants (same 19 bones, plus a tail)
     //   orion:   Orion Mascar, the Governor's father (same 19-bone skeleton, so the same animation drives him)
     //   croxian: Croxian Mascar, Governor of Ad-Nostra (a static model; his scythe is built in code)
     public static class Models
@@ -14,6 +15,7 @@ namespace AdNostra
         public static readonly Dictionary<string, string> Files = new Dictionary<string, string>
         {
             { "soldier", "ascendant_soldier.glb" },
+            { "alien", "catharsis_alien.glb" },
             { "orion", "orion_mascar.glb" },
             { "croxian", "croxian_mascar.glb" },
             { "malia", "malia_mascar.glb" },
@@ -64,13 +66,16 @@ namespace AdNostra
                             // The named characters' 110k-triangle sculpts are simplified by tier: coarse on Low (about 10k
                             // triangles), finer on Medium and High, and kept whole on Ultra; the shipped low-poly copy takes
                             // over beyond ~20 m whatever the tier. Their textures get one step more resolution than the
-                            // world's. The soldier is already light (16k) and kept as is.
+                            // world's. The soldier is already light (16k) and kept as is. The Catharsis alien fills whole districts, so it is
+                            // always cut down to the soldier's weight (about 8k triangles on Low to 20k on Ultra).
                             bool named = Named(kv.Key);
                             var tier = Quality.tier;
                             var opt = new GlbLoader.Options
                             {
                                 maxTexture = named ? (tier == Quality.Tier.Low ? 512 : tier == Quality.Tier.Medium ? 1024 : 2048) : Quality.maxTexture,
-                                simplify = kv.Key == "soldier" ? 0 : tier == Quality.Tier.Low ? 60 : tier == Quality.Tier.Medium ? 85 : tier == Quality.Tier.High ? 130 : 0,
+                                simplify = kv.Key == "soldier" ? 0
+                                    : kv.Key == "alien" ? (tier == Quality.Tier.Low ? 50 : tier == Quality.Tier.Medium ? 60 : tier == Quality.Tier.High ? 75 : 90)
+                                    : tier == Quality.Tier.Low ? 60 : tier == Quality.Tier.Medium ? 85 : tier == Quality.Tier.High ? 130 : 0,
                             };
                             try { go = GlbLoader.Load(req.downloadHandler.data, kv.Key, opt); }
                             catch (System.Exception ex) { error = kv.Value + ": " + ex.Message; Debug.LogException(ex); }
@@ -101,8 +106,8 @@ namespace AdNostra
             progress(1, "done");
         }
 
-        // the named characters (everyone but the Ascendant armour and the dragons)
-        public static bool Named(string id) => id != "soldier" && id != "tuldran" && id != "taiman";
+        // the named characters (everyone but the Ascendant armour, the Catharsis alien and the dragons)
+        public static bool Named(string id) => id != "soldier" && id != "alien" && id != "tuldran" && id != "taiman";
 
         // A named character's finish: a soft rim of light around the silhouette so they stand out from the scene (it
         // follows the time of day: warm and bright by day, a faint cool edge at night), the normal maps at full

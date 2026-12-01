@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AdNostra
 {
-    // A Remnant of the Catharsis: Hollowed (turned people, in the soldier's armour gone dark), Echo Drones (ranged)
+    // A Remnant of the Catharsis: Hollowed (the Catharsis aliens, catharsis_alien.glb), Echo Drones (ranged)
     // and the boss in the Crater. Port of main.js makeEnemy / updateEnemies / bossLogic.
     public class Remnant
     {
@@ -21,6 +21,8 @@ namespace AdNostra
 
         public GameObject group;
         SoldierRig rig;
+        Transform[] tail;          // the alien's tail bones (tail1..tail7), swayed here: the body animation doesn't reach them
+        float tailPh;
         readonly RigInput ri = new RigInput();
         Transform body, ring, shell, orbit, core, armL, armR;
         GameObject glint;
@@ -67,10 +69,13 @@ namespace AdNostra
                 name = level >= 4 ? "Beacon-Bound Hollowed" : "Hollowed";
                 maxHp = Mathf.Round(110 * HpCurve(level)); dmg = 10 * DmgCurve(level); atkCd = 1.7f; atkR = 2.1f; speed = 3.4f + 0.25f * level; aggroR = 13; xp = 36 + 16 * level; height = 2.15f; radius = 0.55f; respawn = 16;
                 var glowC = V != null ? Mats.Hex(V.accent) : RED;
-                var armor = V != null ? Mats.Hex(V.armor) * 0.55f + new Color(0.05f, 0.05f, 0.05f) : new Color(0.16f, 0.12f, 0.13f);
-                armor.a = 1;
-                rig = Models.Rig("soldier", "none", glowC, glowC, armor);
+                // the Catharsis alien in its own hide; a district's variant gives it a cast of that district's colour.
+                // glowC lights its eyes and mouth (the model's emissive mask).
+                Color? tint = V != null ? AlienTint(Mats.Hex(V.armor)) : (Color?)null;
+                rig = Models.Rig("alien", "none", glowC, glowC, tint);
                 group = rig.group;
+                rig.model.localScale = Vector3.one * (2.15f / ALIEN_MODEL_HEIGHT);   // a Hollowed stands about 2.15 m
+                tail = FindTail(rig.model);
                 group.transform.localScale = Vector3.one * (V != null ? V.scale : 1 + level * 0.03f);
                 ri.slow = 0.8f;
             }
@@ -177,7 +182,7 @@ namespace AdNostra
                 deadT += dt;
                 if (deadT < 2)
                 {
-                    if (rig != null) { ri.dead = true; ri.pos = pos; ri.yaw = yaw; rig.Animate(ri, dt, G.time); }
+                    if (rig != null) { ri.dead = true; ri.pos = pos; ri.yaw = yaw; rig.Animate(ri, dt, G.time); SwayTail(dt, true); }
                     group.transform.position = new Vector3(pos.x, -deadT * (type == "drone" ? 1.3f : 0.5f), pos.z);
                     group.transform.rotation = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0) * Quaternion.Euler(Mathf.Min(1.4f, deadT * 2) * Mathf.Rad2Deg * (type == "drone" ? 0.7f : 0.6f), 0, 0);
                 }
@@ -332,6 +337,7 @@ namespace AdNostra
                 ri.pos = pos; ri.yaw = shownYaw; ri.combat = chasing; ri.dead = false;
                 ri.windK = wind > 0 ? 1 - wind / windDur : 0;
                 rig.Animate(ri, dt, G.time, camD < Quality.charDist);
+                if (camD < Quality.charDist) SwayTail(dt, false);
             }
             else if (type == "drone")
             {
@@ -389,6 +395,49 @@ namespace AdNostra
                     G.enemies.Add(m);
                     G.fx.Burst(m.pos + Vector3.up, RED, 30, 3);
                 }
+            }
+        }
+
+        // ---------------------------------------------------------------- the Catharsis alien
+        const float ALIEN_MODEL_HEIGHT = 2.4f;   // catharsis_alien.glb's height in metres
+
+        // a light cast of a variant's armour colour over the alien's own texture (the colours are dark, so take the hue)
+        static Color AlienTint(Color c)
+        {
+            float m = Mathf.Max(0.01f, Mathf.Max(c.r, Mathf.Max(c.g, c.b)));
+            var t = Color.Lerp(Color.white, new Color(c.r / m, c.g / m, c.b / m), 0.35f);
+            t.a = 1;
+            return t;
+        }
+
+        static Transform[] FindTail(Transform model)
+        {
+            var byName = new Dictionary<string, Transform>();
+            foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (!byName.ContainsKey(t.name)) byName[t.name] = t;
+            var list = new List<Transform>();
+            for (int i = 1; i <= 16; i++)
+            {
+                if (!byName.TryGetValue("tail" + i, out var bone)) break;
+                list.Add(bone);
+            }
+            return list.Count > 0 ? list.ToArray() : null;
+        }
+
+        // The tail sways slowly at rest, lashes faster on the move, rises while a blow winds up, and hangs limp in death.
+        // Each link lags the one before it, so the motion runs down the tail as a wave.
+        void SwayTail(float dt, bool dead)
+        {
+            if (tail == null) return;
+            tailPh += dt * (dead ? 0 : 1.6f + 3.2f * move + (chasing ? 1.2f : 0));
+            float amp = dead ? 0 : 7 + 9 * move + (wind > 0 ? 8 : 0);
+            float lift = dead ? -4 : 4 * move + (wind > 0 && windDur > 0 ? 10 * (1 - wind / windDur) : 0);
+            float k = 1 - Mathf.Exp(-dt * 10);
+            for (int i = 0; i < tail.Length; i++)
+            {
+                if (!tail[i]) continue;
+                float swing = Mathf.Sin(tailPh - i * 0.55f) * amp * (0.5f + (i + 1f) / tail.Length);
+                var want = Quaternion.Euler(i == 0 ? lift : lift * 0.3f, swing, 0);
+                tail[i].localRotation = Quaternion.Slerp(tail[i].localRotation, want, k);
             }
         }
 
