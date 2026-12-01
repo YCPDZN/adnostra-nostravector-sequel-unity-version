@@ -692,7 +692,7 @@ namespace AdNostra
                 if (Button(new Rect(x + fw + 10, y + 26, fw, 46), "CAPE", d.cape)) { d.cape = true; capeTouched = true; }
                 if (race.ownCape) Text(new Rect(x + 2 * (fw + 10), y + 26, w - 2 * (fw + 10), 46), "Her own cape, sculpted with her armour.", 14, DIM, TextAnchor.MiddleLeft);
                 y += 82;
-                y = SwatchRow(x, y, "ARMOUR COLOUR", Appearance.ArmourColours, ref d.armour);
+                y = SwatchRow(x, y, "ARMOUR COLOUR", Appearance.ArmourColours, ref d.armourColour);
                 if (race.skin) y = SwatchRow(x, y, "SKIN TONE", Appearance.SkinColours, ref d.skin);
                 // Grek is bald, so a beardless (female) Grek has no hair to colour
                 if (race.hair && !(race.id == "grek" && d.gender == "female"))
@@ -737,7 +737,7 @@ namespace AdNostra
             {
                 var r = Races.All[Random.Range(0, Races.All.Length)];
                 var roll = Appearance.Roll(r.id);
-                d.race = r.id; d.gender = roll.gender; d.face = roll.face; d.cape = roll.cape; d.armour = roll.armour; d.skin = roll.skin; d.hair = roll.hair;
+                d.race = r.id; d.gender = roll.gender; d.face = roll.face; d.cape = roll.cape; d.armourColour = roll.armourColour; d.skin = roll.skin; d.hair = roll.hair;
                 d.visor = Data.D.visors[Random.Range(0, Data.D.visors.Length)];
                 d.cls = Data.D.classes[Random.Range(0, Data.D.classes.Length)].id;
                 capeTouched = true;

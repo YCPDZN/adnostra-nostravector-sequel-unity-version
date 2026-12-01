@@ -103,7 +103,7 @@ namespace AdNostra
             save = new SaveData
             {
                 name = string.IsNullOrWhiteSpace(d.name) ? "Ascendant" : d.name.Trim(), cls = d.cls, visor = d.visor, race = Races.Get(d.race).id,
-                gender = d.gender, face = d.face, cape = d.cape, armour = d.armour, skin = d.skin, hair = d.hair,
+                gender = d.gender, face = d.face, cape = d.cape, armourColour = d.armourColour, skin = d.skin, hair = d.hair,
             };
             save.Save();
             EnterWorld();

@@ -77,7 +77,7 @@ namespace AdNostra
             n.race = race.id;
             var look = Appearance.Roll(race.id);
             // a human in the plain armour keeps one of the old paint tints; a picked armour colour replaces it
-            n.rig = Models.Rig(race.model, c.weapon, Mats.Hex(c.color), visor, race.id == "human" && look.armour == "" ? BOT_TINTS[Random.Range(0, BOT_TINTS.Length)] : (Color?)null);
+            n.rig = Models.Rig(race.model, c.weapon, Mats.Hex(c.color), visor, race.id == "human" && look.armourColour == "" ? BOT_TINTS[Random.Range(0, BOT_TINTS.Length)] : (Color?)null);
             look.visor = visorHex;
             Appearance.Apply(n.rig, look);
             n.rig.group.name = name;
