@@ -10,6 +10,8 @@ namespace AdNostra
     //   cape:    a cloth cape on a chain of bones that sways as you move (CapeSway); Erisian wears or sheds her own
     //            sculpted cape instead (with it off, the back the sculpt never had is filled by "erisian_back");
     //   colours: armour, skin and hair, through the model's tint mask (the AdNostra/Lit shader's _Tint*).
+    //   beards:  no woman of any race has one: a bearded race (Chompy, Grek) carries its beard as "<model>_beard" and
+    //            a shaved chin beside it ("<model>_shaved", the beard's shape smoothed back to the jaw, in skin).
     // Apply builds once per rig; Colours can be called again whenever the colours change (the maker's preview).
     public static class Appearance
     {
@@ -56,6 +58,7 @@ namespace AdNostra
             if (rig == null || s == null) return;
             var race = Races.Get(s.race);
             Shape(rig, s.gender);
+            Beard(rig, race, s.gender);
             Headgear(rig, race, s);
             Cape(rig, race, s);
             Colours(rig, s);
@@ -74,6 +77,18 @@ namespace AdNostra
                 Widen(rig.Bone("clav" + side), shoulders);
                 Widen(rig.Bone("uarm" + side), shoulders);
                 Widen(rig.Bone("thigh" + side), hips);
+            }
+        }
+
+        public static bool Bearded(Races.Race r) => r.id == "chompy" || r.id == "grek";
+
+        static void Beard(SoldierRig rig, Races.Race race, string g)
+        {
+            bool shaved = g == "female";
+            foreach (var t in rig.model.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == race.model + "_beard") t.gameObject.SetActive(!shaved);
+                else if (t.name == race.model + "_shaved") t.gameObject.SetActive(shaved);
             }
         }
 

@@ -95,8 +95,8 @@ namespace AdNostra
                                 heights[kv.Key] = b.size.y;
                                 if (kv.Key == "croxian") Weapons.Scythe().SetParent(go.transform, false);
                                 if (named) Enhance(go);
-                                if (Race(kv.Key))   // Erisian's filled-in back shows only with her cape off (Appearance)
-                                    foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name.EndsWith("_back")) t.gameObject.SetActive(false);
+                                if (Race(kv.Key))   // Erisian's filled-in back and the shaved chins show only when chosen (Appearance)
+                                    foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name.EndsWith("_back") || t.name.EndsWith("_shaved")) t.gameObject.SetActive(false);
                                 protos[kv.Key] = go;
                             }
                         }
