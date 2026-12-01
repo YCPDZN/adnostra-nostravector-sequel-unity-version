@@ -32,7 +32,7 @@ namespace AdNostra
             new Species { id = "gazelle", walk = 1.2f, run = 10.5f, flee = 14, h0 = 6, h1 = 8, spread = 9 },
         };
         class Range { public float x0, x1, z0, z1; }
-        static readonly Range WEST = new Range { x0 = -165, x1 = -78, z0 = 92, z1 = 300 }, EAST = new Range { x0 = 78, x1 = 165, z0 = 92, z1 = 300 };
+        static readonly Range WEST = new Range { x0 = -180, x1 = -100, z0 = 106, z1 = 286 }, EAST = new Range { x0 = 100, x1 = 180, z0 = 106, z1 = 286 };   // inside the plains (City.WEST_PLAINS)
         class Herd { public Range R; public Vector3 c, to; public float t; }
         class Rig { public Transform g, body, neck, head, tail; public Transform[] legs, ears, trunk; public float legLen, neckRest, neckGraze, bodyY; }
         class Animal { public Species S; public Rig rig; public Herd herd; public Vector3 pos, goal; public float yaw, speed, phase, seed, t, fleeT; public string state = "graze"; public Vector3 from; }
@@ -296,7 +296,7 @@ namespace AdNostra
         }
 
         // ---------------------------------------------------------------- townsfolk
-        class Person { public Transform g; public Vector3 pos, tgt; public float yaw, sp, wait, ph; public int area; }
+        class Person { public Transform g; public Vector3 pos, tgt; public float yaw, sp, wait, ph; public int area; public City.Pave pave; public bool onPave; }
         readonly List<Person> people = new List<Person>();
         static readonly Color[] ROBES = { new Color(0.85f, 0.75f, 0.55f), new Color(0.62f, 0.3f, 0.2f), new Color(0.25f, 0.4f, 0.55f), new Color(0.9f, 0.88f, 0.82f), new Color(0.45f, 0.5f, 0.3f), new Color(0.7f, 0.55f, 0.2f), new Color(0.5f, 0.25f, 0.35f) };
         static readonly Color[] SKINS = { new Color(0.36f, 0.24f, 0.16f), new Color(0.27f, 0.17f, 0.11f), new Color(0.55f, 0.38f, 0.25f), new Color(0.7f, 0.52f, 0.38f), new Color(0.2f, 0.13f, 0.09f) };
@@ -318,20 +318,32 @@ namespace AdNostra
             return new Vector3(-14, 0, -10);
         }
 
+        // townsfolk out in the city keep to the pavements round wherever you are: each walks up and down one stretch of
+        // pavement, and one left far behind turns up again on a street near you
+        bool PlaceOnPavement(Person p, Vector3 near, float rMin)
+        {
+            var C = W.city; if (C == null || C.paves.Count == 0) return false;
+            if (!C.PaveNear(near, rMin, Quality.lifeDist, out var pv, out float s)) return false;
+            p.pave = pv; p.onPave = true; p.pos = pv.At(s); p.tgt = pv.At(Mathf.Clamp(s + Random.Range(-30f, 30f), pv.s0, pv.s1));
+            return true;
+        }
+
         void SpawnPeople()
         {
-            int crowd = Quality.crowd;
-            for (int i = 0; i < crowd; i++)
+            int crowd = Quality.crowd, city = W.city != null ? Quality.crowd : 0;
+            for (int i = 0; i < crowd + city; i++)
             {
-                int area = i < crowd * 34 / 64 ? 0 : i < crowd * 50 / 64 ? 1 : 2;
+                int area = i >= crowd ? 3 : i < crowd * 34 / 64 ? 0 : i < crowd * 50 / 64 ? 1 : 2;
                 var p = new Person { area = area, sp = Random.Range(1.05f, 1.55f), ph = Random.Range(0, 6.28f), wait = Random.Range(0, 4f), yaw = Random.Range(0, 6.28f) };
-                p.pos = AreaPoint(area); p.tgt = p.pos;
+                if (area == 3) { if (!PlaceOnPavement(p, W.spawn, 0)) { p.pos = new Vector3(0, -50, 0); p.tgt = p.pos; } }
+                else { p.pos = AreaPoint(area); p.tgt = p.pos; }
                 p.g = new GameObject("townsperson").transform; p.g.SetParent(root, false);
                 MeshKit.Part(p.g, MeshKit.Cylinder(0.2f, 0.32f, 1.4f, 8), Mats.Solid(ROBES[Random.Range(0, ROBES.Length)], 0, 0.1f), new Vector3(0, 0.7f, 0), Vector3.one);
                 MeshKit.Part(p.g, MeshKit.Sphere(8, 6), Mats.Solid(SKINS[Random.Range(0, SKINS.Length)], 0, 0.3f), new Vector3(0, 1.58f, 0), Vector3.one * 0.2f);
                 if (Random.value < 0.7f) MeshKit.Part(p.g, MeshKit.Cylinder(0.17f, 0.2f, 0.16f, 8), Mats.Solid(WRAPS[Random.Range(0, WRAPS.Length)], 0, 0.1f), new Vector3(0, 1.7f, 0), Vector3.one);
                 p.g.localScale = Vector3.one * Random.Range(0.92f, 1.08f);
                 MeshKit.Merge(p.g, Quality.tier >= Quality.Tier.High);
+                if (area == 3 && !p.onPave) p.g.gameObject.SetActive(false);   // waits until you're out in the city
                 people.Add(p);
             }
         }
@@ -340,14 +352,27 @@ namespace AdNostra
         {
             foreach (var p in people)
             {
-                bool vis = (p.pos - cam).sqrMagnitude < Quality.lifeDist * Quality.lifeDist;
+                if (p.area == 3)
+                {   // out in the city: left far behind, they turn up on a street ahead of you
+                    float far = Quality.lifeDist * 1.25f;
+                    if (new Vector3(p.pos.x - cam.x, 0, p.pos.z - cam.z).sqrMagnitude > far * far && (p.wait -= dt) < 0)
+                    {
+                        if (!PlaceOnPavement(p, new Vector3(cam.x, 0, cam.z), Quality.lifeDist * 0.55f)) { p.wait = 2; if (p.g.gameObject.activeSelf) p.g.gameObject.SetActive(false); continue; }
+                    }
+                    if (!p.onPave) continue;   // not yet out in the city
+                }
+                bool vis = p.pos.y > -10 && new Vector3(p.pos.x - cam.x, 0, p.pos.z - cam.z).sqrMagnitude < Quality.lifeDist * Quality.lifeDist;
                 if (p.g.gameObject.activeSelf != vis) p.g.gameObject.SetActive(vis);
                 bool moving = false;
                 if (p.wait > 0) p.wait -= dt;
                 else
                 {
                     var d = p.tgt - p.pos; d.y = 0;
-                    if (d.magnitude < 0.3f) { p.wait = Random.Range(2f, 9f); p.tgt = AreaPoint(p.area); }
+                    if (d.magnitude < 0.3f)
+                    {
+                        if (p.area == 3) { p.wait = Random.Range(0.5f, 4f); p.tgt = p.pave.At(Random.Range(p.pave.s0, p.pave.s1)); }
+                        else { p.wait = Random.Range(2f, 9f); p.tgt = AreaPoint(p.area); }
+                    }
                     else { p.pos += d.normalized * Mathf.Min(d.magnitude, p.sp * 0.75f * dt); p.yaw = Mathf.Atan2(d.x, d.z); moving = true; Blockers.Resolve(ref p.pos, 0.3f); }
                 }
                 if (!vis) continue;
@@ -366,14 +391,15 @@ namespace AdNostra
             var colours = new[] { new Color(0.91f, 0.89f, 0.85f), new Color(0.6f, 0.64f, 0.68f), new Color(0.11f, 0.13f, 0.16f), new Color(0.88f, 0.65f, 0.15f), new Color(0.11f, 0.48f, 0.52f), new Color(0.7f, 0.19f, 0.12f), new Color(0.17f, 0.25f, 0.56f) };
             var canopy = Mats.Solid(new Color(0.02f, 0.05f, 0.07f), 0.5f, 0.9f);
             var head = Mats.Glow(new Color(0.8f, 0.9f, 1f), 2); var tail = Mats.Glow(0xff2030, 2); var drive = Mats.Glow(0x66e6ff, 2);
+            // the sky lanes follow the city's avenues, where no tower stands in the way (x = 0, ±216; z = 0, 216, 432)
             var lanes = new List<Car>();
-            foreach (float k in new[] { -110f, -40f, 40f, 110f })
+            foreach (float k in new[] { -216f, 0f, 216f })
                 foreach (int dir in new[] { -1, 1 })
-                {
-                    lanes.Add(new Car { fx = true, c = k + dir * 3.6f, dir = dir, y = dir > 0 ? 36 : 40, half = 500 });
-                    lanes.Add(new Car { fx = false, c = k + 150 - dir * 3.6f, dir = dir, y = dir > 0 ? 47 : 51, half = 500 });
-                }
-            for (int i = 0; i < Quality.traffic; i++)
+                    lanes.Add(new Car { fx = true, c = k + dir * 3.6f, dir = dir, y = dir > 0 ? 36 : 40, half = 540 });
+            foreach (float k in new[] { 0f, 216f, 432f })
+                foreach (int dir in new[] { -1, 1 })
+                    lanes.Add(new Car { fx = false, c = k - dir * 3.6f, dir = dir, y = dir > 0 ? 47 : 51, half = 540 });
+            for (int i = 0; i < Quality.traffic * 3 / 2; i++)
             {
                 var L = lanes[i % lanes.Count];
                 var c = new Car { fx = L.fx, c = L.c, dir = L.dir, y = L.y, half = L.half, s = Random.Range(-L.half, L.half), v = Random.Range(20f, 32f), ph = Random.Range(0, 6.28f) };
@@ -399,7 +425,7 @@ namespace AdNostra
                 c.s += c.dir * c.v * dt;
                 if (c.s > c.half) c.s = -c.half; else if (c.s < -c.half) c.s = c.half;
                 float y = c.y + Mathf.Sin(t * 0.9f + c.ph) * 0.35f;
-                c.g.position = c.fx ? new Vector3(c.c, y, c.s + 150) : new Vector3(c.s, y, c.c);
+                c.g.position = c.fx ? new Vector3(c.c, y, c.s + City.C.z) : new Vector3(c.s, y, c.c);
                 c.g.rotation = Quaternion.Euler(0, c.fx ? (c.dir > 0 ? 0 : 180) : (c.dir > 0 ? 90 : -90), Mathf.Sin(t * 0.7f + c.ph) * 1.7f);
             }
         }

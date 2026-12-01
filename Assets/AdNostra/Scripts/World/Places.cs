@@ -182,8 +182,10 @@ namespace AdNostra
                 ("tuldran", "Tuldran's Roost", Dragon.LAIRS[0].c + new Vector3(Dragon.LAIR_R + 16, 0, 12)),
                 ("taiman", "Taiman's Dune", Dragon.LAIRS[1].c + new Vector3(-Dragon.LAIR_R - 16, 0, 12)),
             };
+            var all = new List<(string id, string name, Vector3 p)>(list);
+            foreach (var s in City.STOPS) all.Add(s);   // and out in the new wards
             var frame = Mats.Solid(new Color(0.17f, 0.2f, 0.23f), 0.7f, 0.6f); var glass = Mats.AddNew(new Color(0.4f, 0.8f, 1f, 0.18f)); var cyan = Mats.Glow(0x3ee6ff, 2.2f);
-            foreach (var (id, name, p0) in list)
+            foreach (var (id, name, p0) in all)
             {
                 var p = p0;
                 for (int i = 0; i < 10 && Blockers.Blocked(p.x, p.z, 2.5f); i++) p += new Vector3(Random.Range(-4f, 4f), 0, Random.Range(-4f, 4f));
@@ -212,6 +214,7 @@ namespace AdNostra
             cam.nearClipPlane = 1; cam.farClipPlane = 1200; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.12f, 0.3f, 0.36f);
             cam.allowHDR = false; cam.allowMSAA = false;
             bool fog = RenderSettings.fog; RenderSettings.fog = false;
+            W.city?.ShowAll();   // the whole city, not just the cells near the camera
             float sd = QualitySettings.shadowDistance; QualitySettings.shadowDistance = 0;
             // glows, light beams, effects and creatures smear into blobs seen from straight above: leave them out
             var hidden = new List<Renderer>();
@@ -236,6 +239,7 @@ namespace AdNostra
             foreach (var m in rd.sharedMaterials)
             {
                 if (!m) continue;
+                if (m.name.StartsWith("City")) continue;   // the city's facades: their windows glow, the walls don't
                 if (m.shader == Mats.Additive || m.name == "Glow" || m.name == "Fx") return true;
                 if (m.shader.name.Contains("Particle") || m.shader.name.Contains("Additive")) return true;
                 if (m.HasProperty("_EmissionColor")) { var e = m.GetColor("_EmissionColor"); if (Mathf.Max(e.r, Mathf.Max(e.g, e.b)) > 0.4f) return true; }

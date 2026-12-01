@@ -5,8 +5,8 @@ using UnityEngine.Rendering;
 namespace AdNostra
 {
     // Ad-Nostra and the savannah around it, at golden hour: Concordia Plaza with the Governor's dais and his statue,
-    // the Rampart Ring, sandstone towers, and three districts where the Remnants are: the Dry Reservoir (north),
-    // the Ashfall Tenements (west) and the Crater (far north). Everything is generated in code.
+    // the old wall round it, the districts where the Remnants are (the Dry Reservoir, the Ashfall Tenements, the Rail
+    // Yards and the Crater), and round all of it the big city out to the rampart (City.cs). Everything is generated in code.
     public class World
     {
         public class Zone { public string id, name, sub; public Vector3 c; public float r; public bool safe; public int pl; }
@@ -23,6 +23,7 @@ namespace AdNostra
         public Vector3 daisPos = new Vector3(0, 0, 9);
         public const float DAIS_H = 1.2f;
         public GameObject governor;
+        public City city;   // the street grid and the wards, out to the rampart
 
         public static readonly Vector3 PLAZA = Vector3.zero;
         public static readonly Vector3 RESV = new Vector3(0, 0, 175);
@@ -77,6 +78,8 @@ namespace AdNostra
             Lairs();
             Market();
             Harbour();
+            city = new City(root);
+            foreach (var w in city.Wards) zones.Add(w);
             Savannah();
             Mountain();
             BuildBeacons();
@@ -90,6 +93,7 @@ namespace AdNostra
             if (InLantern(p)) return zones[0];
             foreach (var z in zones) if (z.id != "city" && z.id != "lantern" && Flat(p - z.c) < z.r) return z;
             if (Flat(p) < RING_R + 2) return zones[1];
+            if (city != null) { var w = city.WardAt(p); if (w != null) return w; }   // one of the city's wards
             return null; // the open savannah
         }
 
@@ -130,6 +134,7 @@ namespace AdNostra
             if (lanternRoof) { bool show = !InLantern(camPos) && !(viewerInside); if (lanternRoof.activeSelf != show) lanternRoof.SetActive(show); }
             UpdateHarbour(t);
             day?.Update();
+            city?.Update(camPos, day != null ? day.SunElevation : 10);
             foreach (var b in beacons) if (b.flame) b.flame.localScale = new Vector3(0.2f, 0.32f + Mathf.Sin(t * 7 + b.pos.x) * 0.05f, 0.2f);
         }
 
@@ -207,7 +212,7 @@ namespace AdNostra
         float HeightAt(float x, float z)
         {
             float r = Flat(new Vector3(x, 0, z) - PLAY_C);
-            float k = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(BOUND - 20, BOUND + 300, r));
+            float k = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(BOUND + 8, BOUND + 300, r));   // flat to the rampart, hills beyond it
             float sea = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(SHORE + 4, SHORE - 30, z));   // the shore falls away under the sea
             return (1 - sea) * (k * (10 + 55 * Mathf.PerlinNoise(x * 0.004f + 30, z * 0.004f + 7)) + k * k * 40) - sea * 6;
         }
@@ -279,6 +284,7 @@ namespace AdNostra
                         if (Flat(p - TitleStage.AT) < 2.4f) continue;                   // under the title screen's pedestal
                         if (Homestead.InArea(p, 4) || Mathf.Abs(x) < 6 && z < 0) continue;   // the Homestead and the Harbour Road
                         if (Mathf.Abs(z - 5) < 6 && x < 0 && x > -125) continue;      // the west road
+                        if (city != null && city.Paved(p)) continue;                    // the city's streets and blocks
                         float dens = Mathf.PerlinNoise(x * 0.03f, z * 0.03f);
                         if (Random.value > 0.35f + dens) continue;
                         var tint = Color.Lerp(new Color(0.86f, 0.7f, 0.38f), new Color(0.58f, 0.56f, 0.28f), Mathf.PerlinNoise(x * 0.05f + 9, z * 0.05f)) * Random.Range(0.85f, 1.1f);
@@ -473,30 +479,21 @@ namespace AdNostra
                     }
                 }
             }
-            // spires beyond the wall: the glass towers of the new city, east and south
-            for (int i = 0; i < 9; i++)
-            {
-                float a = Random.Range(60f, 230f) * Mathf.Deg2Rad, r = Random.Range(90f, 180f);
-                var p = new Vector3(Mathf.Sin(a) * r, 0, Mathf.Cos(a) * r);
-                if (Blockers.Blocked(p.x, p.z, 8)) continue;
-                float h = Random.Range(30f, 70f);
-                Cyl(p + new Vector3(0, h / 2, 0), Random.Range(2.5f, 4f), Random.Range(5f, 7f), h, new Color(0.55f, 0.62f, 0.66f), 8, true, metal);
-                batch.Add(MeshKit.Cylinder(0.4f, 0.8f, 8, 8), p + new Vector3(0, h + 4, 0), Quaternion.identity, Vector3.one, glowCyan, null, false);
-                for (int f = 1; f < 6; f++) batch.Add(MeshKit.Cylinder(1, 1, 0.5f, 8), p + new Vector3(0, h * f / 6, 0), Quaternion.identity, new Vector3(5.4f, 1, 5.4f) * (1 - f / 12f), glowWarm, null, false);
-            }
         }
 
+        // The roads the street grid doesn't make: through the old wall's gates to the boulevard round it, the north road
+        // through the Lantern Market, and the tracks across the plains to the dragons' lairs.
         void Roads()
         {
             var road = new Color(0.74f, 0.64f, 0.48f);
-            batch.Add(MeshKit.Box(), new Vector3(0, 0.025f, 42 + (RESV.z - 58 - 42) / 2), Quaternion.identity, new Vector3(9, 0.05f, RESV.z - 58 - 42), painted, road, false);
-            batch.Add(MeshKit.Box(), new Vector3(0, 0.025f, 235 + (CRATER.z - 82 - 235) / 2), Quaternion.identity, new Vector3(8, 0.05f, CRATER.z - 82 - 235), painted, road * 0.9f, false);
-            batch.Add(MeshKit.Box(), new Vector3(-42 - (TENE.x * -1 - 66 - 42) / 2, 0.025f, 5), Quaternion.identity, new Vector3(-TENE.x - 66 - 42, 0.05f, 9), painted, road, false);
-            batch.Add(MeshKit.Box(), new Vector3(0, 0.025f, -70 - 85), Quaternion.identity, new Vector3(9, 0.05f, 210), painted, road, false);   // the Harbour Road
-            batch.Add(MeshKit.Box(), new Vector3(42 + (RAIL.x - 64 - 42) / 2, 0.025f, 5), Quaternion.identity, new Vector3(RAIL.x - 64 - 42, 0.05f, 9), painted, road, false);
-            foreach (var L in Dragon.LAIRS)   // the long roads out to the lairs, from the savannah tracks
+            batch.Add(MeshKit.Box(), new Vector3(0, 0.025f, 54), Quaternion.identity, new Vector3(9, 0.05f, 24), painted, road, false);   // through the north gate
+            batch.Add(MeshKit.Box(), new Vector3(0, 0.025f, 96.5f), Quaternion.identity, new Vector3(9, 0.05f, 41), painted, road, false); // the market's road, on to the Reservoir
+            batch.Add(MeshKit.Box(), new Vector3(0, 0.025f, -54), Quaternion.identity, new Vector3(9, 0.05f, 24), painted, road, false);  // the south gate
+            batch.Add(MeshKit.Box(), new Vector3(-54, 0.025f, 0), Quaternion.identity, new Vector3(24, 0.05f, 9), painted, road, false);  // the west gate
+            batch.Add(MeshKit.Box(), new Vector3(54, 0.025f, 0), Quaternion.identity, new Vector3(24, 0.05f, 9), painted, road, false);   // the east gate
+            foreach (var L in Dragon.LAIRS)   // the long tracks out to the lairs, across the plains
             {
-                float x0 = Mathf.Sign(L.c.x) * 70, x1 = L.c.x - Mathf.Sign(L.c.x) * (Dragon.LAIR_R - 4);
+                float x0 = Mathf.Sign(L.c.x) * 80, x1 = L.c.x - Mathf.Sign(L.c.x) * (Dragon.LAIR_R - 4);
                 batch.Add(MeshKit.Box(), new Vector3((x0 + x1) / 2, 0.02f, 150), Quaternion.identity, new Vector3(Mathf.Abs(x1 - x0), 0.04f, 6), painted, road * 0.85f, false);
             }
         }
@@ -829,8 +826,14 @@ namespace AdNostra
         // ---------------------------------------------------------------- the savannah
         bool Clear(Vector3 p, float pad)
         {
-            if (Flat(p) < RING_R + 10 + pad) return false;
+            if (Flat(p) < City.OLD_R + pad) return false;
             if (Flat(p - TitleStage.AT) < 5 + pad) return false;                       // the title screen's clearing
+            if (city != null)
+            {   // the city's streets and blocks, and the rampart
+                if (Mathf.Abs(Flat(p - City.C) - City.WALL_R) < 8 + pad) return false;
+                foreach (var o in new[] { Vector3.zero, new Vector3(pad, 0, 0), new Vector3(-pad, 0, 0), new Vector3(0, 0, pad), new Vector3(0, 0, -pad) })
+                    if (city.InCity(p + o)) return false;
+            }
             foreach (var z in zones) if (z.id != "city" && Flat(p - z.c) < z.r + pad) return false;
             if (Mathf.Abs(p.x) < 10 && p.z > 0 && p.z < CRATER.z) return false;
             if (Mathf.Abs(p.x) < 10 && p.z < 0) return false;                       // the Harbour Road
@@ -1144,7 +1147,15 @@ namespace AdNostra
             }
             if (wt != null && wt != wf) path.AddRange(Gap(wt, false));
             path.Add(new Vector3(to.x, 0, to.z));
-            return path;
+            if (city == null) return path;
+            // outside the old wall, round the city's blocks along the streets
+            var full = new List<Vector3>(); var prev = new Vector3(from.x, 0, from.z);
+            foreach (var q in path)
+            {
+                if (Flat(prev) > RING_R + 6 && Flat(q) > RING_R + 6) full.AddRange(city.Path(prev, q));
+                full.Add(q); prev = q;
+            }
+            return full;
         }
 
         // ---------------------------------------------------------------- Concord Beacons

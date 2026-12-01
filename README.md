@@ -24,6 +24,7 @@ No packages are downloaded: the project only uses Unity's built-in modules, the 
 | `audio.js` + menu theme | `SoundBoard.cs` |
 | HTML/CSS HUD | `Hud.cs` (IMGUI, redesigned) |
 | Batched scenery, wall grid | `Batcher.cs`, `Blockers.cs` |
+| `buildCity`, the street grid, `DSTYLE` wards, the walk graph | `City.cs` |
 
 The browser's world is right-handed and Unity's left-handed, so the loader mirrors X. The animation poses are still written in the browser's numbers and converted when applied (`SoldierRig.FromThree`), so they can be tuned side by side with `soldier.js`.
 
@@ -34,10 +35,11 @@ The browser's world is right-handed and Unity's left-handed, so the loader mirro
 - **Deputy Governors**: like any office, the Governor's has sick days. Croxian Mascar holds his dais on 80% of the days in the year; on the rest, one of his three deputies stands in for that single day, chosen at random: **Orion Mascar** (power level 9 as deputy), **Darius Ancin** (8) or **Malia Mascar** (7). The deputy gives out Croxian's mission for the day in his words, framed by their own, and stays on the dais instead of joining your party (a companion who is called up rejoins you the next day). The day after their stint, the deputy takes the day off to recover: they're home, out of the city (not on the map or in fights, and they can't join you), and back the day after. The schedule follows the real calendar, the same for everyone, and changes at local midnight; the title screen and the HUD show who governs today
 - **Real time of day**: the sun follows your computer's clock (and the season), through blue hour, sunset, golden hour and full day; at night the moon lights the savannah and the stars come out. The title screen keeps its sunset
 - The Legends (Orion, Malia, Nico, James, Darius, Josiah, Tama), bot Ascendants, the party, chat commands and the Salt Lantern
+- **The big city**, as in the browser version: Ad-Nostra now runs out from the old wall round Concordia Plaza to a rampart 560 m out, open to the sea in the south. A street every 72 m and an avenue every third line, nearly a thousand buildings on their lots, parks with baobabs and fountain squares, lamps, palms down the avenues, awnings and neon over the shops, a palm boulevard round the old wall and a seafront promenade either side of the Harbour. Five wards, each built its own way: **the Spire Wards** round the old wall, **Northgate** (the glass ward, the tallest towers) beyond the Crater, **Kopje Heights** and **Sunrise Ward** west and east, and **the Dhow Quarter**, the whitewashed old town by the sea. Windows light up after dark. The districts, the Crater, the lairs, the Homestead and the plains where the herds graze stay open ground inside the walls. Townsfolk walk the pavements, hover-cars follow the avenues, and the Ascendants, Legends and your companions find their way along the streets (`City.cs`)
 - Tuldran and Taiman in their lairs, wildlife, traffic and crowds, the districts, the harbour and the ferry
 - **Skills, satchel, gathering and crafting** (I, or K for crafting); gather at rocks, trees and wrecks with E
 - **The Homestead** south-west of the city: build with blocks you craft (H)
-- **Trams** between ten stops (ride from any stop you've found) and a **world map** (M) plus minimap
+- **Trams** between fifteen stops, five of them out in the new wards (ride from any stop you've found), and a **world map** (M) plus minimap
 - **Power levels and armour**: every district has a power level; Ilse Varn in the plaza sells armour, flask charges and weapon tuning
 - **Several Ascendants**, and **Residents**: retire an Ascendant and they live in the city as an ally who levels up
 

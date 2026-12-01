@@ -392,17 +392,24 @@ namespace AdNostra
             foreach (var s in world.shards) if (!s.active && (s.respawnT -= dt) <= 0) { s.active = true; s.go.SetActive(true); }
         }
 
+        World.Zone lastWard; float wardBannerT = -100;   // the city's wards: a banner when you walk into a new one
+
         void UpdateZone()
         {
             var z = world.ZoneAt(player.pos);
             if (zoneInit && z == zone) return;
             var prev = zone; zone = z; zoneInit = true;
             bool quiet = (prev == null || prev.safe) && (z == null || z.safe) && prev != null && z != null;
-            if (quiet && prev.id != "city" && z.id != "city") return;
+            bool ward = z != null && world.city != null && world.city.IsWard(z);
+            if (quiet && prev.id != "city" && z.id != "city" && !ward) return;
             if (z != null && z.id == "lantern") { Banner("WELCOME TO", "THE SALT LANTERN", "THE CANTINA OF AD-NOSTRA"); return; }
             if (prev != null && prev.id == "lantern") return;
             if (z == null) Banner("ENTERING", "THE SAVANNAH", "GOLDEN GRASS TO THE EDGE OF THE SKY");
-            else if (z.safe) { if (z.id == "plaza") Banner("SANCTUARY", z.name, z.sub.ToUpperInvariant()); }
+            else if (z.safe)
+            {
+                if (z.id == "plaza") Banner("SANCTUARY", z.name, z.sub.ToUpperInvariant());
+                else if (ward && (z != lastWard || Time.time > wardBannerT + 60)) { Banner("AD-NOSTRA", z.name, z.sub.ToUpperInvariant()); lastWard = z; wardBannerT = Time.time; }
+            }
             else Banner("ENTERING", z.name, "◆ POWER LEVEL " + z.pl);
         }
 
