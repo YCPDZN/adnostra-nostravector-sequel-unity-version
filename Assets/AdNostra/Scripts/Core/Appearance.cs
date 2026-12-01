@@ -48,7 +48,7 @@ namespace AdNostra
                 gender = Genders[Random.Range(0, Genders.Length)],
                 face = faces[Random.Range(0, faces.Length)],
                 cape = Random.value < (r.ownCape ? 0.8f : 0.35f),
-                armour = Random.value < 0.45f ? "" : ArmourColours[Random.Range(1, ArmourColours.Length)],
+                armourColour = Random.value < 0.45f ? "" : ArmourColours[Random.Range(1, ArmourColours.Length)],
                 skin = r.skin && Random.value < 0.3f ? SkinColours[Random.Range(1, SkinColours.Length)] : "",
                 hair = r.hair && Random.value < 0.3f ? HairColours[Random.Range(1, HairColours.Length)] : "",
             };
@@ -287,7 +287,7 @@ namespace AdNostra
         {
             if (rig == null || s == null) return;
             var race = Races.Get(s.race);
-            Color armour = Tint(s.armour), skin = race.skin ? Tint(s.skin) : new Color(1, 1, 1, 0), hair = race.hair ? Tint(s.hair) : new Color(1, 1, 1, 0);
+            Color armour = Tint(s.armourColour), skin = race.skin ? Tint(s.skin) : new Color(1, 1, 1, 0), hair = race.hair ? Tint(s.hair) : new Color(1, 1, 1, 0);
             Color head = armour.a > 0 ? armour : STEEL;
             Color cloth = armour.a > 0 ? armour * 0.62f : DefaultCloth(race); cloth.a = 1;
             Color energy = Mats.Hex(string.IsNullOrEmpty(s.visor) ? "#3ee6ff" : s.visor);

@@ -122,7 +122,7 @@ namespace AdNostra
         public string gender = "male";       // male | female | nonbinary
         public string face = "bare";         // bare | helm | mask | hood (the human's "bare" is the Ascendant helmet)
         public bool cape;
-        public string armour = "", skin = "", hair = "";
+        public string armourColour = "", skin = "", hair = "";   // (armour, below, is the Quartermaster's power level)
         public string visor = "#3ee6ff";
         public int level = 1, xp, credits, kills, deaths;
         public int questIndex;
