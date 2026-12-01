@@ -77,7 +77,7 @@ namespace AdNostra
             n.race = race.id;
             var look = Appearance.Roll(race.id);
             // a human in the plain armour keeps one of the old paint tints; a picked armour colour replaces it
-            n.rig = Models.Rig(race.model, c.weapon, Mats.Hex(c.color), visor, race.id == "human" && look.armourColour == "" ? BOT_TINTS[Random.Range(0, BOT_TINTS.Length)] : (Color?)null);
+            n.rig = Models.Rig(Appearance.ModelFor(race, look.gender), c.weapon, Mats.Hex(c.color), visor, race.id == "human" && look.armourColour == "" ? BOT_TINTS[Random.Range(0, BOT_TINTS.Length)] : (Color?)null);
             look.visor = visorHex;
             Appearance.Apply(n.rig, look);
             n.rig.group.name = name;
@@ -97,7 +97,7 @@ namespace AdNostra
             n.level = s.level; n.pl = Mathf.Max(1, s.armour); n.xp = s.xp; n.respawnT = 15;
             n.maxHp = Mathf.Round(c.hp * (1 + 0.1f * (s.level - 1)) * 1.6f); n.hp = n.maxHp; n.dmg = 6 + s.level * 1.4f; n.glow = Mats.Hex(c.color);
             n.race = Races.Get(s.race).id;
-            n.rig = Models.Rig(Races.Get(s.race).model, c.weapon, Mats.Hex(c.color), Mats.Hex(s.visor));
+            n.rig = Models.Rig(Appearance.ModelFor(Races.Get(s.race), s.gender), c.weapon, Mats.Hex(c.color), Mats.Hex(s.visor));
             Appearance.Apply(n.rig, s);
             n.rig.group.name = s.name + " (Resident)";
             n.pos = g.world.PlazaPoint(); n.idleT = Random.Range(3f, 15f);

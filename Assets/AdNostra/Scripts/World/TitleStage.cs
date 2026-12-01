@@ -44,7 +44,7 @@ namespace AdNostra
                 EndPreview();
                 previewKey = key;
                 var energy = Mats.Hex(string.IsNullOrEmpty(d.visor) ? "#3ee6ff" : d.visor);
-                preview = Models.Rig(Races.Get(d.race).model, cls.weapon, Mats.Hex(cls.color), energy);
+                preview = Models.Rig(Appearance.ModelFor(Races.Get(d.race), d.gender), cls.weapon, Mats.Hex(cls.color), energy);
                 Appearance.Apply(preview, d);
                 preview.group.name = "Ascendant maker preview";
                 preview.group.transform.SetParent(root, false);

@@ -4,6 +4,8 @@ using UnityEngine;
 namespace AdNostra
 {
     // The Ascendant maker's choices, put on a rigged body (a SoldierRig of any race):
+    //   body:    a race with its own female sculpt (Races: female) gives women that body, with the headgear and cape fitted
+    //            to it; the human (and non-binary Ascendants of every race) wear the race's main body, shaped:
     //   gender:  the build: height, shoulders, hips and how slim the frame is (one sculpt per race, shaped), and each
     //            race model's "female" blend shape (a bust, a narrower waist, fuller hips, smaller shoulder pads, slimmer
     //            arms, neck and jaw): full for women, part of the way for non-binary Ascendants;
@@ -34,6 +36,10 @@ namespace AdNostra
         static Color DefaultCloth(Races.Race r) => Mats.Hex(r.id == "chompy" ? "#3b2a63" : r.id == "grek" ? "#5b4636" : r.id == "erisian" ? "#7a2150" : "#26303d");
         static readonly Color STEEL = new Color(0.36f, 0.39f, 0.44f);
 
+        // the body a gender wears: the race's female sculpt for a woman, when it has one; otherwise its main body
+        public static Races.Race BodyOf(Races.Race r, string gender) => gender == "female" && r.female != null ? r.female : r;
+        public static string ModelFor(Races.Race r, string gender) => BodyOf(r, gender).model;
+
         public static Color Tint(string hex) => string.IsNullOrEmpty(hex) ? new Color(1, 1, 1, 0) : Opaque(Mats.Hex(hex));
         static Color Opaque(Color c) { c.a = 1; return c; }
 
@@ -59,16 +65,18 @@ namespace AdNostra
         {
             if (rig == null || s == null) return;
             var race = Races.Get(s.race);
-            Shape(rig, s.gender);
-            Beard(rig, race, s.gender);
-            Headgear(rig, race, s);
-            Cape(rig, race, s);
+            var body = BodyOf(race, s.gender);
+            Shape(rig, s.gender, body != race);
+            Beard(rig, body, s.gender);
+            Headgear(rig, body, s);
+            Cape(rig, body, s);
             Colours(rig, s);
         }
 
         // the build: one sculpt per race, so gender changes proportions rather than the body
-        static void Shape(SoldierRig rig, string g)
+        static void Shape(SoldierRig rig, string g, bool ownBody)
         {
+            if (ownBody) return;   // a female sculpt is already shaped
             float h = g == "female" ? 0.955f : g == "nonbinary" ? 0.975f : 1;
             float slim = g == "female" ? 0.93f : g == "nonbinary" ? 0.965f : 1;
             float shoulders = g == "female" ? 0.88f : g == "nonbinary" ? 0.94f : 1;
