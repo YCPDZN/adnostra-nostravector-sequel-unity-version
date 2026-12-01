@@ -129,6 +129,7 @@ namespace AdNostra
 
         void Update()
         {
+            if (theme == null || bells == null || cantina == null || combat == null || combatClips == null) return;   // lost on a recompile during Play
             float dt = Time.unscaledDeltaTime;
             float want = musicOn ? themeTarget * volume : 0;
             theme.volume = Mathf.MoveTowards(theme.volume, want, dt * (want > theme.volume ? 0.4f : 0.6f));

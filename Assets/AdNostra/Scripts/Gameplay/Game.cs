@@ -482,7 +482,7 @@ namespace AdNostra
         // src: the Ascendant or ally who struck, or null for you
         public void HitEnemy(Remnant e, float amt, bool crit, float poise, bool dot, Npc src = null)
         {
-            if (!e.alive) return;
+            if (e == null || !e.alive || e.removed) return;   // a bolt still in flight can land after the Remnant was cleared (quit to title)
             if (src != null) amt *= PlScale(src.pl, e.pl);
             int a = Mathf.Max(1, Mathf.RoundToInt(amt));
             e.hp -= a;
@@ -511,6 +511,7 @@ namespace AdNostra
             if (e is Dragon dg) dg.Slain(this);
             if (src != null && src.alive) src.GainXp(e);
             fx.Burst(e.pos + Vector3.up * e.height * 0.5f, e.isBoss ? Mats.Hex(0xff2b4a) : Mats.Hex(0xff5a6e), e.isBoss ? 120 : 30, e.isBoss ? 9 : 4);
+            if (player == null) return;   // an ally finished it off while you were on the title screen
             if (player.target == e && player.lockOn != e) player.target = null;
             if (!e.tagged) { if (e.isBoss) BossDisengage(); return; }   // someone else's kill
             float xp = e.xp; int diff = save.level - e.level;
@@ -525,7 +526,7 @@ namespace AdNostra
 
         void GainXp(int n)
         {
-            if (save.level >= 30) return;
+            if (save == null || player == null || save.level >= 30) return;
             if (save.aleT > 0) n = Mathf.RoundToInt(n * 1.2f);   // Lantern Ale
             save.xp += n; fx.Float(player.pos, "+" + n + " XP", Mats.Hex(0xc9a3ff), 2.8f);
             while (save.xp >= Data.XpNext(save.level) && save.level < 30)

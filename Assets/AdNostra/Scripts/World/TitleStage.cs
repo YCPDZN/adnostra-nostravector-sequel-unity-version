@@ -134,8 +134,8 @@ namespace AdNostra
             l.type = LightType.Point; l.color = c; l.intensity = intensity; l.range = range;
             l.shadows = LightShadows.None;
             l.renderMode = LightRenderMode.ForcePixel;   // per-pixel even though the quality tiers allow no extra pixel lights
+            l.cullingMask = 1 << LAYER;   // light the title stage only
             return l;
-            l.cullingMask = 1 << LAYER;
         }
 
         static void SetLayer(Transform t, int layer)
