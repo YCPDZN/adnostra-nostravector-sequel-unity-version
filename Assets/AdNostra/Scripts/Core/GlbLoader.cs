@@ -466,6 +466,14 @@ namespace AdNostra
                 // black: the shader's default is white, which would light the whole body (the races' models have no mask).
                 m.SetTexture("_EmissionMap", et != null ? Tex(et.I("index"), false) : Texture2D.blackTexture);
                 m.SetColor("_EmissionColor", Color.black); // the emissive mask stays dark until a rig gives it an energy colour
+                // the game's own colour masks for the Ascendant maker (R armour, G skin, B hair), in the material's extras
+                var tint = jm.O("extras")?.O("adnostraTint");
+                if (tint != null && tint.I("mask") >= 0)
+                {
+                    m.SetTexture("_TintMask", Tex(tint.I("mask"), true));
+                    var rf = tint.Floats("ref");
+                    if (rf != null && rf.Length >= 3) m.SetVector("_TintRef", new Vector4(rf[0], rf[1], rf[2], 0));
+                }
                 matCache[mi * 2 + (vertexColour ? 1 : 0)] = m;
                 return m;
             }

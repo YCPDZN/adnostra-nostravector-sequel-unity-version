@@ -66,7 +66,7 @@ namespace AdNostra
         {
             var classes = Data.D.classes;
             var c = classes[Random.Range(0, classes.Length)];
-            var visor = Mats.Hex(Data.D.visors[Random.Range(0, Data.D.visors.Length)]);
+            var visorHex = Data.D.visors[Random.Range(0, Data.D.visors.Length)]; var visor = Mats.Hex(visorHex);
             var n = new Npc { G = g, id = "bot:" + name, name = name, cls = c.id, weapon = c.weapon };
             var guilds = Lines.List("GUILDS"); n.guild = guilds.Count > 0 ? guilds[Random.Range(0, guilds.Count)] : "";
             n.level = Random.Range(3, 19); n.pl = Mathf.Clamp(1 + n.level / 4, 1, 5);
@@ -75,7 +75,11 @@ namespace AdNostra
             float rr = Random.value;
             var race = rr < 0.4f ? Races.All[0] : Races.All[1 + Mathf.Min(2, (int)((rr - 0.4f) / 0.2f))];
             n.race = race.id;
-            n.rig = Models.Rig(race.model, c.weapon, Mats.Hex(c.color), visor, race.id == "human" ? BOT_TINTS[Random.Range(0, BOT_TINTS.Length)] : (Color?)null);
+            var look = Appearance.Roll(race.id);
+            // a human in the plain armour keeps one of the old paint tints; a picked armour colour replaces it
+            n.rig = Models.Rig(race.model, c.weapon, Mats.Hex(c.color), visor, race.id == "human" && look.armour == "" ? BOT_TINTS[Random.Range(0, BOT_TINTS.Length)] : (Color?)null);
+            look.visor = visorHex;
+            Appearance.Apply(n.rig, look);
             n.rig.group.name = name;
             n.respawnT = 12;
             n.pos = g.world.PlazaPoint();
@@ -94,6 +98,7 @@ namespace AdNostra
             n.maxHp = Mathf.Round(c.hp * (1 + 0.1f * (s.level - 1)) * 1.6f); n.hp = n.maxHp; n.dmg = 6 + s.level * 1.4f; n.glow = Mats.Hex(c.color);
             n.race = Races.Get(s.race).id;
             n.rig = Models.Rig(Races.Get(s.race).model, c.weapon, Mats.Hex(c.color), Mats.Hex(s.visor));
+            Appearance.Apply(n.rig, s);
             n.rig.group.name = s.name + " (Resident)";
             n.pos = g.world.PlazaPoint(); n.idleT = Random.Range(3f, 15f);
             if (Random.value < 0.6f) { n.act = n.PickHuntZone(); n.pos = g.world.ZonePoint(n.act); n.state = "hunt"; n.actT = Random.Range(40f, 160f); }
