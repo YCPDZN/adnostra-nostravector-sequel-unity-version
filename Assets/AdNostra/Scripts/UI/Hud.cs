@@ -694,9 +694,9 @@ namespace AdNostra
                 y += 82;
                 y = SwatchRow(x, y, "ARMOUR COLOUR", Appearance.ArmourColours, ref d.armourColour);
                 if (race.skin) y = SwatchRow(x, y, "SKIN TONE", Appearance.SkinColours, ref d.skin);
-                // Grek is bald, so a beardless (female) Grek has no hair to colour
-                if (race.hair && !(race.id == "grek" && d.gender == "female"))
-                    y = SwatchRow(x, y, race.id == "grek" ? "BEARD COLOUR" : Appearance.Bearded(race) && d.gender != "female" ? "HAIR AND BEARD" : "HAIR COLOUR", Appearance.HairColours, ref d.hair);
+                // a male (or non-binary) Grek is bald with a beard; a female Grek has braids instead
+                if (race.hair)
+                    y = SwatchRow(x, y, race.id == "grek" ? (d.gender == "female" ? "HAIR COLOUR" : "BEARD COLOUR") : Appearance.Bearded(race) && d.gender != "female" ? "HAIR AND BEARD" : "HAIR COLOUR", Appearance.HairColours, ref d.hair);
                 if (!race.skin && !race.hair) { Text(new Rect(x, y, w, 40), "The Ascendant armour covers face and hair: pick a hood to change the look.", 15, DIM, TextAnchor.UpperLeft, false, false, true); y += 50; }
                 y = SwatchRow(x, y, race.id == "human" ? "VISOR GLOW" : "VISOR GLOW (THE VISOR HELM)", Data.D.visors, ref d.visor);
             }

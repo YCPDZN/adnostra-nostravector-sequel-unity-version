@@ -19,6 +19,9 @@ namespace AdNostra
             { "chompy", "chompy.glb" },
             { "grek", "grek.glb" },
             { "erisian", "erisian.glb" },
+            { "chompyf", "chompyf.glb" },
+            { "grekf", "grekf.glb" },
+            { "erisianf", "erisianf.glb" },
             { "orion", "orion_mascar.glb" },
             { "croxian", "croxian_mascar.glb" },
             { "malia", "malia_mascar.glb" },
@@ -113,7 +116,7 @@ namespace AdNostra
         }
 
         // the playable races' bodies (besides the soldier armour, which is the human's)
-        public static bool Race(string id) => id == "chompy" || id == "grek" || id == "erisian";
+        public static bool Race(string id) => id == "chompy" || id == "grek" || id == "erisian" || id == "chompyf" || id == "grekf" || id == "erisianf";
 
         // the named characters (everyone but the Ascendant armour, the Catharsis alien and the dragons)
         public static bool Named(string id) => id != "soldier" && id != "alien" && id != "tuldran" && id != "taiman";

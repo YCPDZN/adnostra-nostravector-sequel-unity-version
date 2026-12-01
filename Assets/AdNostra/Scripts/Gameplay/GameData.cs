@@ -92,17 +92,29 @@ namespace AdNostra
             public bool skin, hair, ownCape;
             public Vector3 helm, helmR;
             public float capeTop, capeBack, capeWidth, capeBottom;
+            public Race female;   // the race's own female sculpt (its model and fit), or null: the male body is shaped instead
+        }
+
+        // a race's female body: its model and the fit of the headgear and cape on it, the rest as the race's
+        static Race Female(Race r, string model, Vector3 helm, Vector3 helmR, float capeTop, float capeBack, float capeWidth, float capeBottom)
+        {
+            r.female = new Race { id = r.id, name = r.name, blurb = r.blurb, skin = r.skin, hair = r.hair, ownCape = r.ownCape, model = model,
+                                  helm = helm, helmR = helmR, capeTop = capeTop, capeBack = capeBack, capeWidth = capeWidth, capeBottom = capeBottom };
+            return r;
         }
         public static readonly Race[] All =
         {
             new Race { id = "human", name = "HUMAN", model = "soldier", blurb = "The people of Ad-Nostra, in the Ascendant armour.", skin = false, hair = false, ownCape = false,
                         helm = new Vector3(0, 1.766f, 0.09f), helmR = new Vector3(0.13f, 0.14f, 0.155f), capeTop = 1.524f, capeBack = -0.199f, capeWidth = 0.571f, capeBottom = 0.464f },
-            new Race { id = "chompy", name = "CHOMPY", model = "chompy", blurb = "Blue-skinned aliens in violet plate.", skin = true, hair = true, ownCape = false,
+            Female(new Race { id = "chompy", name = "CHOMPY", model = "chompy", blurb = "Blue-skinned aliens in violet plate.", skin = true, hair = true, ownCape = false,
                         helm = new Vector3(0, 1.721f, 0.022f), helmR = new Vector3(0.129f, 0.137f, 0.143f), capeTop = 1.491f, capeBack = -0.208f, capeWidth = 0.527f, capeBottom = 0.45f },
-            new Race { id = "grek", name = "GREK", model = "grek", blurb = "Broad, long-bearded warriors.", skin = true, hair = true, ownCape = false,
-                        helm = new Vector3(0, 1.86f, 0.038f), helmR = new Vector3(0.155f, 0.148f, 0.171f), capeTop = 1.59f, capeBack = -0.269f, capeWidth = 0.627f, capeBottom = 0.49f },
-            new Race { id = "erisian", name = "ERISIAN", model = "erisian", blurb = "An armoured race in rose and black, cloaked for war.", skin = true, hair = true, ownCape = true,
+                   "chompyf", new Vector3(0, 1.628f, 0.046f), new Vector3(0.139f, 0.129f, 0.142f), 1.413f, -0.227f, 0.499f, 0.423f),
+            Female(new Race { id = "grek", name = "GREK", model = "grek", blurb = "Broad, long-bearded warriors.", skin = true, hair = true, ownCape = false,
+                        helm = new Vector3(0, 1.83f, 0.038f), helmR = new Vector3(0.155f, 0.173f, 0.171f), capeTop = 1.59f, capeBack = -0.269f, capeWidth = 0.627f, capeBottom = 0.49f },
+                   "grekf", new Vector3(0, 1.73f, 0.023f), new Vector3(0.131f, 0.17f, 0.163f), 1.512f, -0.255f, 0.596f, 0.463f),
+            Female(new Race { id = "erisian", name = "ERISIAN", model = "erisian", blurb = "An armoured race in rose and black, cloaked for war.", skin = true, hair = true, ownCape = true,
                         helm = new Vector3(0, 1.767f, 0.056f), helmR = new Vector3(0.145f, 0.14f, 0.135f), capeTop = 1.522f, capeBack = -0.18f, capeWidth = 0.541f, capeBottom = 0.472f },
+                   "erisianf", new Vector3(0, 1.674f, 0.079f), new Vector3(0.131f, 0.133f, 0.134f), 1.443f, -0.172f, 0.513f, 0.445f),
         };
         public static Race Get(string id) { foreach (var r in All) if (r.id == id) return r; return All[0]; }
     }

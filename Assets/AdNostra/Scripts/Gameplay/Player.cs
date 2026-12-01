@@ -41,7 +41,7 @@ namespace AdNostra
             G = g; D = save;
             cls = Data.Class(D.cls);
             A = Data.Attacks.TryGetValue(cls.id, out var a) ? a : Data.Attacks["vanguard"];
-            rig = Models.Rig(Races.Get(D.race).model, cls.weapon, Energy, Energy);
+            rig = Models.Rig(Appearance.ModelFor(Races.Get(D.race), D.gender), cls.weapon, Energy, Energy);
             Appearance.Apply(rig, D);   // the Ascendant maker's choices: build, face, cape, colours
             rig.group.name = "Player · " + D.name;
             pos = at; yaw = Mathf.PI; // facing the Governor's dais
