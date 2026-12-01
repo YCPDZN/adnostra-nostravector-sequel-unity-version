@@ -107,7 +107,7 @@ namespace AdNostra
             {
                 Banner(S.icon + " " + S.name.ToUpperInvariant(), "LEVEL " + lv, lv == 99 ? "99 / 99 · MASTERED" : lv + " / 99");
                 fx.Ring(player.pos, Mats.Hex(0xe8c46a), 4, 0.9f); fx.Burst(player.pos + Vector3.up * 1.2f, Mats.Hex(0xe8c46a), 24, 3);
-                Chat("Congratulations, you've just advanced a " + S.name + " level. You are now level " + lv + ".", Mats.Hex(0xe8c46a));
+                Chat("Congratulations, you've just advanced a " + S.name + " level. You are now level " + lv + ".", Mats.Hex(0x6fe3ff));
                 save.Save();
             }
         }
@@ -138,7 +138,7 @@ namespace AdNostra
             float p = Mathf.Clamp(0.4f + 0.012f * (Crafting.SkillLv(save, N.skill) - N.level), 0.4f, 0.95f);
             if (Random.value > p) return;   // a miss: keep at it
             Crafting.Add(save, N.item, 1); GainSkill(N.skill, N.xp);
-            Chat("You get some " + Crafting.ITEMS[N.item].name.ToLowerInvariant() + ".", new Color(0.85f, 0.85f, 0.6f));
+            Chat("You get some " + Crafting.ITEMS[N.item].name.ToLowerInvariant() + ".", new Color(0.7f, 0.88f, 0.95f));
             if (--n.uses <= 0) { n.down = N.respawn; n.full.SetActive(false); n.gone.SetActive(true); gather = null; return; }
             if (Crafting.Room(save, N.item) == 0) { Msg("Your satchel is full."); gather = null; }
         }
@@ -155,7 +155,7 @@ namespace AdNostra
                 Crafting.Add(save, r.outId, r.outN); made++;
             }
             if (made == 0) { Msg(Crafting.SkillLv(save, r.skill) < r.level ? "You need " + Crafting.SkillDef(r.skill).name + " level " + r.level + "." : "You do not have the materials."); return; }
-            Chat("You make " + r.outN * made + " × " + Crafting.ITEMS[r.outId].name + ".", new Color(0.85f, 0.85f, 0.6f));
+            Chat("You make " + r.outN * made + " × " + Crafting.ITEMS[r.outId].name + ".", new Color(0.7f, 0.88f, 0.95f));
             GainSkill(r.skill, r.xp * made); save.Save();
         }
 
@@ -184,7 +184,7 @@ namespace AdNostra
             if (save.credits < cost) { Vendor("That is " + cost.ToString("N0") + " credits, Ascendant. Come back when the Remnants have paid you."); return; }
             if (save.level < needLevel) { Vendor("Not yet. That plate is for level " + needLevel + " and up. It would crush you."); return; }
             save.credits -= cost; fn();
-            Chat("Purchased: " + what, new Color(0.85f, 0.85f, 0.6f));
+            Chat("Purchased: " + what, new Color(0.7f, 0.88f, 0.95f));
             save.Save(); Vendor("Wear it well.");
         }
 

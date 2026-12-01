@@ -172,7 +172,7 @@ namespace AdNostra
         }
 
         // ---------------------------------------------------------------- chat
-        static readonly Color SAY = new Color(0.95f, 0.95f, 0.92f), WORLD = new Color(1f, 0.78f, 0.55f), ZONE = new Color(0.7f, 0.85f, 1f), GOV = new Color(0.91f, 0.77f, 0.42f), SYS = new Color(0.8f, 0.8f, 0.8f), ERR = new Color(1f, 0.55f, 0.5f);
+        static readonly Color SAY = new Color(0.95f, 0.95f, 0.92f), WORLD = new Color(1f, 0.78f, 0.55f), ZONE = new Color(0.7f, 0.85f, 1f), GOV = new Color(0.44f, 0.89f, 1f), SYS = new Color(0.8f, 0.8f, 0.8f), ERR = new Color(1f, 0.55f, 0.5f);
 
         public void Say(string who, string text) { if (text != null) Chat("[Say] " + who + ": " + text, SAY); }
 
