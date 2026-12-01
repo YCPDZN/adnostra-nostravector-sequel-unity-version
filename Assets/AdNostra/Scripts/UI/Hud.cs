@@ -1069,8 +1069,7 @@ namespace AdNostra
             Text(new Rect(r.x - 160, r.yMax + 6, r.width + 160, 22), z != null ? z.name : "THE SAVANNAH", 16, zc, TextAnchor.UpperRight, true);
             Text(new Rect(r.x - 160, r.yMax + 28, r.width + 160, 20), z != null && z.pl > 0 ? "◆ POWER LEVEL " + z.pl : z != null && z.safe ? "SANCTUARY" : "", 13, DIM, TextAnchor.UpperRight);
             // the local time (the world's sun follows it) and who governs today
-            Text(new Rect(r.x - 260, r.yMax + 48, r.width + 260, 20), DayCycle.Clock + "  ·  " + (G.deputy != null ? "<color=#7fe3ff>DEPUTY GOVERNOR " + G.deputy.name.ToUpperInvariant() + "</color>" : "GOVERNOR CROXIAN MASCAR")
-                + (G.offDuty != null ? "  ·  " + G.offDuty.name.ToUpperInvariant() + " OFF DUTY" : ""), 13, DIM, TextAnchor.UpperRight);
+            Text(new Rect(r.x - 260, r.yMax + 48, r.width + 260, 20), DayCycle.Clock + "  ·  " + (G.deputy != null ? "<color=#7fe3ff>DEPUTY GOVERNOR " + G.deputy.name.ToUpperInvariant() + "</color>" : "GOVERNOR CROXIAN MASCAR"), 13, DIM, TextAnchor.UpperRight);
         }
 
         // where the current quest is: the Governor if it's to be handed in, else its district
