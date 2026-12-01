@@ -462,7 +462,9 @@ namespace AdNostra
                     m.SetFloat("_BumpScale", nt.F("scale", 1));
                 }
                 var et = jm.O("emissiveTexture");
-                if (et != null) m.SetTexture("_EmissionMap", Tex(et.I("index"), false));
+                // A rig's energy colour (the visor) lights only a model's own emissive mask. Without one, the map must be
+                // black: the shader's default is white, which would light the whole body (the races' models have no mask).
+                m.SetTexture("_EmissionMap", et != null ? Tex(et.I("index"), false) : Texture2D.blackTexture);
                 m.SetColor("_EmissionColor", Color.black); // the emissive mask stays dark until a rig gives it an energy colour
                 matCache[mi * 2 + (vertexColour ? 1 : 0)] = m;
                 return m;
