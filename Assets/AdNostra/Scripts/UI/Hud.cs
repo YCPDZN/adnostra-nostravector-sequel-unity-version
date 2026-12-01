@@ -9,7 +9,7 @@ namespace AdNostra
     // character, controls, pause, death, build bar).
     //
     // The look: Bahnschrift (Segoe UI or Arial where it's missing), dark glass panels with rounded corners and a fine
-    // gold edge, Concord cyan for the city's tech. Every label goes through one reusable style.
+    // cyan edge: the interface's accent is Concord cyan throughout. Every label goes through one reusable style.
     public class Hud : MonoBehaviour
     {
         public static bool MouseOverUI;
@@ -20,7 +20,7 @@ namespace AdNostra
         float S, W, H;
         readonly List<Rect> uiRects = new List<Rect>();
 
-        static readonly Color GOLD = new Color(0.91f, 0.77f, 0.42f), CYAN = new Color(0.24f, 0.9f, 1f), TEXT = new Color(0.93f, 0.91f, 0.87f), DIM = new Color(0.62f, 0.62f, 0.64f);
+        static readonly Color ACCENT = new Color(0.36f, 0.86f, 1f), CYAN = new Color(0.24f, 0.9f, 1f), TEXT = new Color(0.9f, 0.94f, 0.96f), DIM = new Color(0.6f, 0.65f, 0.69f);   // the interface's accent is Concord cyan
         static readonly Color RED = new Color(0.86f, 0.2f, 0.27f), GREEN = new Color(0.32f, 0.86f, 0.5f), INK = new Color(0.03f, 0.04f, 0.055f, 0.84f);
 
         Font font;
@@ -41,20 +41,20 @@ namespace AdNostra
             if (ready) return;
             ready = true;
             font = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Segoe UI", "Segoe UI Symbol", "Arial" }, 16);
-            // panels and buttons: glass that is a shade lighter at the top, a fine gold edge, a highlight along the top
-            panelT = Round(32, 10, new Color(0.06f, 0.07f, 0.09f, 0.86f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.30f), 1.2f, new Color(0.02f, 0.025f, 0.035f, 0.9f));
+            // panels and buttons: glass that is a shade lighter at the top, a fine cyan edge, a highlight along the top
+            panelT = Round(32, 10, new Color(0.06f, 0.07f, 0.09f, 0.86f), new Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.30f), 1.2f, new Color(0.02f, 0.025f, 0.035f, 0.9f));
             softT = Round(32, 10, new Color(0.02f, 0.025f, 0.035f, 0.55f), new Color(1, 1, 1, 0.06f), 1);
-            btnT = Round(32, 8, new Color(0.11f, 0.12f, 0.15f, 0.94f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.42f), 1.2f, new Color(0.05f, 0.055f, 0.07f, 0.94f));
-            btnHoverT = Round(32, 8, new Color(0.24f, 0.19f, 0.10f, 0.97f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.95f), 1.4f, new Color(0.12f, 0.095f, 0.05f, 0.97f));
-            btnDownT = Round(32, 8, new Color(0.22f, 0.17f, 0.08f, 1), GOLD, 1.6f, new Color(0.34f, 0.26f, 0.11f, 1));
-            goldT = Round(32, 8, new Color(0.80f, 0.65f, 0.30f, 0.97f), new Color(1, 0.9f, 0.6f, 0.95f), 1.2f, new Color(0.52f, 0.40f, 0.15f, 0.97f));
-            goldHoverT = Round(32, 8, new Color(0.92f, 0.78f, 0.42f, 1), new Color(1, 0.95f, 0.75f, 1), 1.4f, new Color(0.66f, 0.52f, 0.22f, 1));
+            btnT = Round(32, 8, new Color(0.11f, 0.12f, 0.15f, 0.94f), new Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.42f), 1.2f, new Color(0.05f, 0.055f, 0.07f, 0.94f));
+            btnHoverT = Round(32, 8, new Color(0.07f, 0.20f, 0.25f, 0.97f), new Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.95f), 1.4f, new Color(0.035f, 0.10f, 0.13f, 0.97f));
+            btnDownT = Round(32, 8, new Color(0.06f, 0.18f, 0.23f, 1), ACCENT, 1.6f, new Color(0.09f, 0.28f, 0.35f, 1));
+            goldT = Round(32, 8, new Color(0.18f, 0.68f, 0.84f, 0.97f), new Color(0.7f, 0.96f, 1, 0.95f), 1.2f, new Color(0.07f, 0.36f, 0.47f, 0.97f));   // the primary button (named gold from before)
+            goldHoverT = Round(32, 8, new Color(0.32f, 0.82f, 0.96f, 1), new Color(0.85f, 1, 1, 1), 1.4f, new Color(0.12f, 0.48f, 0.6f, 1));
             trackT = Round(16, 4, new Color(0, 0, 0, 0.62f), new Color(1, 1, 1, 0.08f), 1);
             fillT = Round(16, 4, Color.white, Color.white, 0);
-            pillT = Round(32, 15, new Color(0.03f, 0.04f, 0.055f, 0.78f), new Color(GOLD.r, GOLD.g, GOLD.b, 0.5f), 1.2f);
-            keyT = Round(16, 4, new Color(0.9f, 0.82f, 0.6f, 1), new Color(1, 1, 1, 0.5f), 1);
+            pillT = Round(32, 15, new Color(0.03f, 0.04f, 0.055f, 0.78f), new Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.5f), 1.2f);
+            keyT = Round(16, 4, new Color(0.68f, 0.9f, 0.98f, 1), new Color(1, 1, 1, 0.5f), 1);
             slotT = Round(32, 6, new Color(0.10f, 0.11f, 0.13f, 0.92f), new Color(1, 1, 1, 0.10f), 1, new Color(0.05f, 0.055f, 0.065f, 0.92f));
-            slotSelT = Round(32, 6, new Color(0.16f, 0.13f, 0.07f, 0.95f), GOLD, 1.5f);
+            slotSelT = Round(32, 6, new Color(0.05f, 0.15f, 0.19f, 0.95f), ACCENT, 1.5f);
             vignetteT = new Texture2D(64, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) { float dx = (x + 0.5f) / 32 - 1, dy = (y + 0.5f) / 32 - 1; vignetteT.SetPixel(x, y, new Color(1, 0.08f, 0.2f, Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - 0.55f) / 0.6f))); }
             vignetteT.Apply();
@@ -100,10 +100,10 @@ namespace AdNostra
             txt = new GUIStyle { font = font, richText = true, wordWrap = false, clipping = TextClipping.Overflow };
             btn = new GUIStyle { font = font, fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, richText = true, border = new RectOffset(10, 10, 10, 10), padding = new RectOffset(10, 10, 4, 4) };
             btn.normal.background = btnT; btn.hover.background = btnHoverT; btn.active.background = btnDownT;
-            btn.normal.textColor = GOLD; btn.hover.textColor = Color.white; btn.active.textColor = Color.white;
+            btn.normal.textColor = ACCENT; btn.hover.textColor = Color.white; btn.active.textColor = Color.white;
             btnGold = new GUIStyle(btn);
             btnGold.normal.background = goldT; btnGold.hover.background = goldHoverT; btnGold.active.background = btnDownT;
-            btnGold.normal.textColor = new Color(0.08f, 0.06f, 0.03f); btnGold.hover.textColor = new Color(0.08f, 0.06f, 0.03f);
+            btnGold.normal.textColor = new Color(0.02f, 0.07f, 0.1f); btnGold.hover.textColor = new Color(0.02f, 0.07f, 0.1f);
             field = new GUIStyle { font = font, fontSize = 20, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(12, 12, 4, 4), border = new RectOffset(8, 8, 8, 8) };
             field.normal.background = btnT; field.focused.background = btnHoverT; field.normal.textColor = Color.white; field.focused.textColor = Color.white;
             area = new GUIStyle { border = new RectOffset(10, 10, 10, 10) };
@@ -279,7 +279,7 @@ namespace AdNostra
                 case Game.Mode.Menu: case Game.Mode.Create: Title(); break;
                 case Game.Mode.World: World(); break;
             }
-            if (Quality.showFps) Text(new Rect(W - 330, H - 30, 320, 24), Mathf.RoundToInt(Quality.fps) + " FPS · " + Quality.NAMES[(int)Quality.tier], 15, Quality.fps >= 50 ? GREEN : Quality.fps >= 30 ? GOLD : RED, TextAnchor.MiddleRight);
+            if (Quality.showFps) Text(new Rect(W - 330, H - 30, 320, 24), Mathf.RoundToInt(Quality.fps) + " FPS · " + Quality.NAMES[(int)Quality.tier], 15, Quality.fps >= 50 ? GREEN : Quality.fps >= 30 ? ACCENT : RED, TextAnchor.MiddleRight);
         }
 
         // ---------------------------------------------------------------- loading
@@ -627,7 +627,7 @@ namespace AdNostra
 
         float SwatchRow(float x, float y, string label, string[] colours, ref string value)
         {
-            Text(new Rect(x, y, 400, 22), label, 14, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(x, y, 400, 22), label, 14, ACCENT, TextAnchor.UpperLeft, true);
             for (int i = 0; i < colours.Length; i++)
                 if (Swatch(new Rect(x + i * 56, y + 26, 46, 46), colours[i], value == colours[i])) value = colours[i];
             return y + 82;
@@ -642,7 +642,7 @@ namespace AdNostra
 
             var p = new Rect(240, 330, 760, 700);
             Panel(p);
-            Text(new Rect(p.x + 30, p.y + 20, 700, 44), "ASCENDANT MAKER", 34, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(p.x + 30, p.y + 20, 700, 44), "ASCENDANT MAKER", 34, ACCENT, TextAnchor.UpperLeft, true);
             Text(new Rect(p.x + 30, p.y + 62, 700, 24), "Shape the one who answers Croxian Mascar's call.", 16, DIM);
             string[] tabs = { "identity", "appearance", "class" }, tabNames = { "1   IDENTITY", "2   APPEARANCE", "3   CLASS" };
             float tw = (p.width - 60 - 2 * 10) / 3;
@@ -653,18 +653,18 @@ namespace AdNostra
 
             if (makerTab == "identity")
             {
-                Text(new Rect(x, y, 300, 22), "NAME", 14, GOLD, TextAnchor.UpperLeft, true);
+                Text(new Rect(x, y, 300, 22), "NAME", 14, ACCENT, TextAnchor.UpperLeft, true);
                 GUI.SetNextControlName("name");
                 d.name = GUI.TextField(new Rect(x, y + 26, 460, 46), d.name ?? "", 18, field);
                 uiRects.Add(new Rect(x, y + 26, 460, 46));
                 y += 92;
-                Text(new Rect(x, y, 300, 22), "GENDER", 14, GOLD, TextAnchor.UpperLeft, true);
+                Text(new Rect(x, y, 300, 22), "GENDER", 14, ACCENT, TextAnchor.UpperLeft, true);
                 Text(new Rect(x + w - 260, y, 260, 22), "Pronouns: " + Appearance.Pronouns(d.gender), 14, DIM, TextAnchor.UpperRight);
                 float gw = (w - 2 * 10) / 3;
                 for (int i = 0; i < 3; i++)
                     if (Button(new Rect(x + i * (gw + 10), y + 26, gw, 46), Appearance.GenderNames[i], d.gender == Appearance.Genders[i])) d.gender = Appearance.Genders[i];
                 y += 92;
-                Text(new Rect(x, y, 300, 22), "RACE", 14, GOLD, TextAnchor.UpperLeft, true);
+                Text(new Rect(x, y, 300, 22), "RACE", 14, ACCENT, TextAnchor.UpperLeft, true);
                 float cw = (w - 16) / 2, ch = 118;
                 for (int i = 0; i < Races.All.Length; i++)
                 {
@@ -672,8 +672,8 @@ namespace AdNostra
                     var rc = new Rect(x + (i % 2) * (cw + 16), y + 28 + (i / 2) * (ch + 14), cw, ch);
                     bool sel = r.id == d.race;
                     Tex(rc, sel ? slotSelT : slotT, Color.white);
-                    Fill(new Rect(rc.x + 12, rc.y + 12, rc.width - 24, 3), sel ? GOLD : new Color(1, 1, 1, 0.08f));
-                    Text(new Rect(rc.x + 20, rc.y + 24, rc.width - 40, 32), r.name, 24, sel ? GOLD : TEXT, TextAnchor.UpperLeft, true);
+                    Fill(new Rect(rc.x + 12, rc.y + 12, rc.width - 24, 3), sel ? ACCENT : new Color(1, 1, 1, 0.08f));
+                    Text(new Rect(rc.x + 20, rc.y + 24, rc.width - 40, 32), r.name, 24, sel ? ACCENT : TEXT, TextAnchor.UpperLeft, true);
                     Text(new Rect(rc.x + 20, rc.y + 60, rc.width - 40, 50), r.blurb, 15, DIM, TextAnchor.UpperLeft, false, false, true);
                     uiRects.Add(rc);
                     if (GUI.Button(rc, GUIContent.none, GUIStyle.none)) PickRace(r);
@@ -681,13 +681,13 @@ namespace AdNostra
             }
             else if (makerTab == "appearance")
             {
-                Text(new Rect(x, y, 300, 22), "FACE", 14, GOLD, TextAnchor.UpperLeft, true);
+                Text(new Rect(x, y, 300, 22), "FACE", 14, ACCENT, TextAnchor.UpperLeft, true);
                 var faces = Appearance.Faces(race);
                 float fw = (w - 3 * 10) / 4;
                 for (int i = 0; i < faces.Length; i++)
                     if (Button(new Rect(x + i * (fw + 10), y + 26, fw, 46), Appearance.FaceName(race, faces[i]), d.face == faces[i])) d.face = faces[i];
                 y += 82;
-                Text(new Rect(x, y, 300, 22), "CAPE", 14, GOLD, TextAnchor.UpperLeft, true);
+                Text(new Rect(x, y, 300, 22), "CAPE", 14, ACCENT, TextAnchor.UpperLeft, true);
                 if (Button(new Rect(x, y + 26, fw, 46), "NO CAPE", !d.cape)) { d.cape = false; capeTouched = true; }
                 if (Button(new Rect(x + fw + 10, y + 26, fw, 46), "CAPE", d.cape)) { d.cape = true; capeTouched = true; }
                 if (race.ownCape) Text(new Rect(x + 2 * (fw + 10), y + 26, w - 2 * (fw + 10), 46), "Her own cape, sculpted with her armour.", 14, DIM, TextAnchor.MiddleLeft);
@@ -714,7 +714,7 @@ namespace AdNostra
                     Text(new Rect(r.x + r.width - 330, r.y + 20, 300, 24), c.role, 14, DIM, TextAnchor.UpperRight);
                     Text(new Rect(r.x + 30, r.y + 52, r.width - 60, 48), c.desc, 15, TEXT, TextAnchor.UpperLeft, false, false, true);
                     string ab = "Health " + c.hp + "  ·  Energy " + c.en;
-                    foreach (var a in c.abil) ab += "  ·  <color=#e8c46a>" + a.icon + " " + a.name + "</color>";
+                    foreach (var a in c.abil) ab += "  ·  <color=#6fe3ff>" + a.icon + " " + a.name + "</color>";
                     Text(new Rect(r.x + 30, r.y + 110, r.width - 60, 30), ab, 14, TEXT);
                     uiRects.Add(r);
                     if (GUI.Button(r, GUIContent.none, GUIStyle.none)) d.cls = c.id;
@@ -726,7 +726,7 @@ namespace AdNostra
             uiRects.Add(b);
             Text(new Rect(b.x, b.y, b.width, 24), "Drag your Ascendant to turn them.", 14, FAINT, TextAnchor.UpperRight);
             string who = (string.IsNullOrWhiteSpace(d.name) ? "Unnamed Ascendant" : d.name.Trim()).ToUpperInvariant();
-            Text(new Rect(b.x, b.y + 28, b.width, 34), who, 28, GOLD, TextAnchor.UpperRight, true);
+            Text(new Rect(b.x, b.y + 28, b.width, 34), who, 28, ACCENT, TextAnchor.UpperRight, true);
             Text(new Rect(b.x, b.y + 62, b.width, 24), Appearance.GenderNames[System.Math.Max(0, System.Array.IndexOf(Appearance.Genders, d.gender))] + " " + race.name + " " + cls.name + "  ·  " + Appearance.Pronouns(d.gender), 16, TEXT, TextAnchor.UpperRight);
             if (Button(new Rect(b.xMax - 300, b.y + 96, 300, 54), "ENTER AD-NOSTRA", true))
             {
@@ -756,7 +756,7 @@ namespace AdNostra
         {
             var p = new Rect(240, 320, 820, 680);
             Panel(p);
-            Text(new Rect(p.x + 30, p.y + 22, 700, 40), "YOUR ASCENDANTS", 30, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(p.x + 30, p.y + 22, 700, 40), "YOUR ASCENDANTS", 30, ACCENT, TextAnchor.UpperLeft, true);
             Text(new Rect(p.x + 30, p.y + 62, 760, 40), "Play any of them, or make one a Resident: they live in the city as an ally, and will fight at your side if you ask.", 15, DIM, TextAnchor.UpperLeft, false, false, true);
             var list = Roster.All;
             var view = new Rect(p.x + 20, p.y + 110, p.width - 40, p.height - 200);
@@ -791,9 +791,9 @@ namespace AdNostra
         void Settings(Rect p)
         {
             Panel(p);
-            Text(new Rect(p.x + 30, p.y + 22, 500, 40), "SETTINGS", 30, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(p.x + 30, p.y + 22, 500, 40), "SETTINGS", 30, ACCENT, TextAnchor.UpperLeft, true);
             float y = p.y + 84;
-            Text(new Rect(p.x + 30, y, 300, 24), "GRAPHICS", 15, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(p.x + 30, y, 300, 24), "GRAPHICS", 15, ACCENT, TextAnchor.UpperLeft, true);
             y += 30;
             string[] opts = { "Auto", "Low", "Medium", "High", "Ultra" };
             float bw = (p.width - 60 - (opts.Length - 1) * 8) / opts.Length;
@@ -807,7 +807,7 @@ namespace AdNostra
                 }
             }
             y += 56;
-            Text(new Rect(p.x + 30, y, p.width - 60, 40), "In force: <color=#e8c46a>" + Quality.NAMES[(int)Quality.tier] + "</color>" + (Quality.choice < 0 ? " (picked for your " + SystemInfo.graphicsDeviceName + ")" : "") + ". Grass, crowds and character models change on the next start.", 14, DIM, TextAnchor.UpperLeft, false, false, true);
+            Text(new Rect(p.x + 30, y, p.width - 60, 40), "In force: <color=#6fe3ff>" + Quality.NAMES[(int)Quality.tier] + "</color>" + (Quality.choice < 0 ? " (picked for your " + SystemInfo.graphicsDeviceName + ")" : "") + ". Grass, crowds and character models change on the next start.", 14, DIM, TextAnchor.UpperLeft, false, false, true);
             y += 50;
             y = Toggle(p, y, "Bloom", ref Quality.bloom);
             y = Toggle(p, y, "Show frame rate", ref Quality.showFps);
@@ -828,10 +828,10 @@ namespace AdNostra
         float Slider(Rect p, float y, string label, ref float v, float a, float b, System.Func<float, string> fmt)
         {
             Text(new Rect(p.x + 30, y + 6, 220, 26), label, 18, TEXT);
-            Text(new Rect(p.xMax - 110, y + 6, 80, 26), fmt(v), 16, GOLD, TextAnchor.UpperRight);
+            Text(new Rect(p.xMax - 110, y + 6, 80, 26), fmt(v), 16, ACCENT, TextAnchor.UpperRight);
             var r = new Rect(p.x + 250, y + 10, p.width - 380, 20);
             uiRects.Add(r);
-            Bar(new Rect(r.x, r.y + 5, r.width, 10), (v - a) / (b - a), GOLD);
+            Bar(new Rect(r.x, r.y + 5, r.width, 10), (v - a) / (b - a), ACCENT);
             float nv = GUI.HorizontalSlider(r, v, a, b, GUIStyle.none, GUIStyle.none);
             if (Mathf.Abs(nv - v) > 1e-4f) { v = nv; Quality.Save(); }
             float k = (v - a) / (b - a);
@@ -883,14 +883,14 @@ namespace AdNostra
             Text(new Rect(r.x + 14, r.y + 14, 52, 52), c.icon, 30, cc, TextAnchor.MiddleCenter, true);
             Text(new Rect(r.x + 78, r.y + 12, 280, 26), "<b>" + G.save.name + "</b>", 20, TEXT);
             Text(new Rect(r.x + 78, r.y + 38, 280, 22), "Level " + G.save.level + " " + c.name, 14, DIM);
-            Text(new Rect(r.xMax - 92, r.y + 14, 78, 30), "◆" + G.PlayerPL, 24, GOLD, TextAnchor.UpperRight, true);
+            Text(new Rect(r.xMax - 92, r.y + 14, 78, 30), "◆" + G.PlayerPL, 24, ACCENT, TextAnchor.UpperRight, true);
             Text(new Rect(r.xMax - 180, r.y + 44, 166, 20), Armour(G.PlayerPL), 13, DIM, TextAnchor.UpperRight);
             float k = P.hp / P.MaxHp; hpTrail = Mathf.Max(k, Mathf.MoveTowards(hpTrail, k, Time.deltaTime * 0.35f));
             Bar(new Rect(r.x + 14, r.y + 74, r.width - 28, 20), k, RED, Mathf.CeilToInt(Mathf.Max(0, P.hp)) + " / " + P.MaxHp, hpTrail);
             if (P.shield > 0) Tex(new Rect(r.x + 14, r.y + 72, (r.width - 28) * Mathf.Clamp01(P.shield / P.MaxHp), 4), fillT, new Color(0.6f, 0.85f, 1f));
             Bar(new Rect(r.x + 14, r.y + 98, r.width - 28, 8), P.en / P.MaxEn, cc);
             Bar(new Rect(r.x + 14, r.y + 112, r.width - 28, 4), G.save.xp / (float)Data.XpNext(G.save.level), new Color(0.7f, 0.55f, 1f));
-            string extra = "<color=#9fdcff>⚗ " + G.save.flasks + "/" + G.save.flaskMax + "</color>    <color=#e8c46a>⬡ " + G.save.credits.ToString("N0") + "</color>" + (G.save.aleT > 0 ? "    <color=#ffb347>Ale " + Mathf.FloorToInt(G.save.aleT / 60) + ":" + Mathf.FloorToInt(G.save.aleT % 60).ToString("00") + "</color>" : "");
+            string extra = "<color=#9fdcff>⚗ " + G.save.flasks + "/" + G.save.flaskMax + "</color>    <color=#6fe3ff>⬡ " + G.save.credits.ToString("N0") + "</color>" + (G.save.aleT > 0 ? "    <color=#ffb347>Ale " + Mathf.FloorToInt(G.save.aleT / 60) + ":" + Mathf.FloorToInt(G.save.aleT % 60).ToString("00") + "</color>" : "");
             Text(new Rect(r.x + 8, r.yMax + 4, 440, 22), extra, 15, TEXT);
         }
 
@@ -915,7 +915,7 @@ namespace AdNostra
             Panel(r);
             int gap = t.pl - G.PlayerPL; var pc = gap >= 2 ? RED : gap == 1 ? new Color(1, 0.6f, 0.24f) : gap == 0 ? new Color(1, 0.85f, 0.29f) : GREEN;
             Text(new Rect(r.x + 14, r.y + 8, 300, 22), "<b>" + t.name + "</b>  <color=#a8a8a8>" + t.level + "</color>", 17, new Color(1, 0.62f, 0.62f));
-            Text(new Rect(r.xMax - 140, r.y + 8, 126, 22), (P.lockOn == t ? "<color=#e8c46a>◎ </color>" : "") + "◆" + t.pl + (gap >= 2 ? " ☠" : ""), 17, pc, TextAnchor.UpperRight, true);
+            Text(new Rect(r.xMax - 140, r.y + 8, 126, 22), (P.lockOn == t ? "<color=#6fe3ff>◎ </color>" : "") + "◆" + t.pl + (gap >= 2 ? " ☠" : ""), 17, pc, TextAnchor.UpperRight, true);
             Bar(new Rect(r.x + 14, r.y + 36, r.width - 28, 16), t.hp / t.maxHp, RED, Mathf.CeilToInt(t.hp) + " / " + t.maxHp, -1, 12);
         }
 
@@ -944,7 +944,7 @@ namespace AdNostra
             {
                 if (!n.alive || (n.pos - P.pos).sqrMagnitude > 28 * 28) continue;
                 var sp = ToGui(n.pos + Vector3.up * 2.3f); if (!sp.HasValue) continue;
-                var col = n.legend ? GOLD : n.party ? GREEN : n.resSave != null ? CYAN : new Color(0.85f, 0.9f, 1f);
+                var col = n.legend ? ACCENT : n.party ? GREEN : n.resSave != null ? CYAN : new Color(0.85f, 0.9f, 1f);
                 Text(new Rect(sp.Value.x - 140, sp.Value.y - 36, 280, 20), (n.legend || n.resSave != null ? "◆" + n.pl + " " : "") + n.name + (n.legend ? "" : " " + n.level), 15, col, TextAnchor.MiddleCenter, true);
                 string sub = n.legend || n.resSave != null ? n.title : n.guild.Length > 0 ? "‹" + n.guild + "›" : "";
                 if (!string.IsNullOrEmpty(sub)) Text(new Rect(sp.Value.x - 140, sp.Value.y - 18, 280, 16), sub, 12, new Color(col.r, col.g, col.b, 0.7f), TextAnchor.MiddleCenter);
@@ -978,7 +978,7 @@ namespace AdNostra
             int n = P.cls.abil.Length + 1;
             float w = 78, gap = 10, total = n * (w + gap) - gap, x0 = W / 2 - total / 2, y = H - 112;
             // stamina, the souls way: a gold bar over the hotbar
-            Bar(new Rect(W / 2 - 220, y - 26, 440, 10), P.st / P.MaxSt, P.st < 15 ? RED : GOLD);
+            Bar(new Rect(W / 2 - 220, y - 26, 440, 10), P.st / P.MaxSt, P.st < 15 ? RED : ACCENT);
             for (int i = 0; i < n; i++)
             {
                 var r = new Rect(x0 + i * (w + gap), y, w, w);
@@ -1027,7 +1027,7 @@ namespace AdNostra
             var r = new Rect(W / 2 - 180, H - 210, 360, 18);
             Text(new Rect(r.x, r.y - 24, r.width, 22), g.n.N.verb + " " + g.n.N.name, 15, TEXT, TextAnchor.MiddleCenter, true);
             var sk = Crafting.SkillDef(g.n.N.skill);
-            Bar(r, g.t / g.period, sk != null ? sk.col : GOLD);
+            Bar(r, g.t / g.period, sk != null ? sk.col : ACCENT);
         }
 
         void Minimap(Player P)
@@ -1053,9 +1053,9 @@ namespace AdNostra
             foreach (var e in G.enemies) if (e.alive && (e.dragon || e.isBoss) && (e.pos - P.pos).sqrMagnitude < SPAN * SPAN) Dot(e.pos, new Color(1, 0.35f, 0.25f), 10, false);
             foreach (var b in G.world.beacons) Dot(b.pos, CYAN, 8, false);
             if (G.places != null) foreach (var t in G.places.trams) if (G.save.trams.Contains(t.id)) Dot(t.pos, new Color(0.55f, 0.8f, 1f), 7, false);
-            Dot(G.world.daisPos, GOLD, 10, true);
+            Dot(G.world.daisPos, ACCENT, 10, true);
             var tgt = QuestTarget(); if (tgt.HasValue) Dot(tgt.Value, new Color(1, 0.85f, 0.3f), 11, true);
-            foreach (var n in G.npcs) if (n.alive && n.legend && !n.party) Dot(n.pos, GOLD, 7, false);   // the named characters
+            foreach (var n in G.npcs) if (n.alive && n.legend && !n.party) Dot(n.pos, ACCENT, 7, false);   // the named characters
             foreach (var n in G.npcs) if (n.alive && n.party) Dot(n.pos, GREEN, 9, true);   // companions stay on the edge when far
             // you: an arrow along your facing
             var o = GUI.matrix;
@@ -1063,9 +1063,9 @@ namespace AdNostra
             Tex(new Rect(c.x - 4, c.y - 10, 8, 16), fillT, Color.white);
             Tex(new Rect(c.x - 8, c.y + 2, 16, 5), fillT, Color.white);
             GUI.matrix = o;
-            Text(new Rect(r.x, r.y + 8, r.width, 20), "N", 15, GOLD, TextAnchor.UpperCenter, true);
+            Text(new Rect(r.x, r.y + 8, r.width, 20), "N", 15, ACCENT, TextAnchor.UpperCenter, true);
             var z = G.zone;
-            Color zc = z != null && z.pl > 0 ? (z.pl - G.PlayerPL >= 2 ? RED : z.pl > G.PlayerPL ? new Color(1, 0.6f, 0.24f) : GOLD) : TEXT;
+            Color zc = z != null && z.pl > 0 ? (z.pl - G.PlayerPL >= 2 ? RED : z.pl > G.PlayerPL ? new Color(1, 0.6f, 0.24f) : ACCENT) : TEXT;
             Text(new Rect(r.x - 160, r.yMax + 6, r.width + 160, 22), z != null ? z.name : "THE SAVANNAH", 16, zc, TextAnchor.UpperRight, true);
             Text(new Rect(r.x - 160, r.yMax + 28, r.width + 160, 20), z != null && z.pl > 0 ? "◆ POWER LEVEL " + z.pl : z != null && z.safe ? "SANCTUARY" : "", 13, DIM, TextAnchor.UpperRight);
             // the local time (the world's sun follows it) and who governs today
@@ -1090,7 +1090,7 @@ namespace AdNostra
             float h = 48 + TextH(body, 15, 332);
             var r = new Rect(W - 384, 344, 360, h);
             Panel(r);
-            Text(new Rect(r.x + 14, r.y + 10, 332, 24), q.title.ToUpperInvariant(), 16, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(r.x + 14, r.y + 10, 332, 24), q.title.ToUpperInvariant(), 16, ACCENT, TextAnchor.UpperLeft, true);
             Text(new Rect(r.x + 14, r.y + 36, 332, h - 40), body, 15, TEXT, TextAnchor.UpperLeft, false, false, true);
         }
 
@@ -1155,9 +1155,9 @@ namespace AdNostra
             if (G.bannerT <= 0 || G.banner == null) return;
             float a = Mathf.Clamp01(G.bannerT * 2) * Mathf.Clamp01((2.8f - G.bannerT) * 4), y = H * 0.17f;
             Text(new Rect(0, y, W, 26), G.banner[0], 17, new Color(1, 1, 1, 0.8f * a), TextAnchor.MiddleCenter, true);
-            Fill(new Rect(W / 2 - 260, y + 30, 520, 1), new Color(GOLD.r, GOLD.g, GOLD.b, 0.5f * a));
-            Text(new Rect(0, y + 34, W, 60), G.banner[1], 50, new Color(GOLD.r, GOLD.g, GOLD.b, a), TextAnchor.MiddleCenter, true);
-            Fill(new Rect(W / 2 - 260, y + 98, 520, 1), new Color(GOLD.r, GOLD.g, GOLD.b, 0.5f * a));
+            Fill(new Rect(W / 2 - 260, y + 30, 520, 1), new Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.5f * a));
+            Text(new Rect(0, y + 34, W, 60), G.banner[1], 50, new Color(ACCENT.r, ACCENT.g, ACCENT.b, a), TextAnchor.MiddleCenter, true);
+            Fill(new Rect(W / 2 - 260, y + 98, 520, 1), new Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.5f * a));
             Text(new Rect(0, y + 104, W, 26), G.banner[2], 16, new Color(1, 0.92f, 0.8f, 0.8f * a), TextAnchor.MiddleCenter);
         }
 
@@ -1170,9 +1170,9 @@ namespace AdNostra
             float h = 110 + textH + 30 + rows * (bh + gap);
             var r = new Rect(W / 2 - 480, Mathf.Max(60, H / 2 - h / 2), 960, h);
             Panel(r);
-            Text(new Rect(r.x + 30, r.y + 22, 900, 30), G.dialogueTitle, 20, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(r.x + 30, r.y + 22, 900, 30), G.dialogueTitle, 20, ACCENT, TextAnchor.UpperLeft, true);
             if (!string.IsNullOrEmpty(G.dialogueSub)) Text(new Rect(r.x + 30, r.y + 52, 900, 22), G.dialogueSub, 14, DIM);
-            Fill(new Rect(r.x + 30, r.y + 82, 900, 1), new Color(GOLD.r, GOLD.g, GOLD.b, 0.25f));
+            Fill(new Rect(r.x + 30, r.y + 82, 900, 1), new Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.25f));
             Text(new Rect(r.x + 30, r.y + 96, 900, textH), G.dialogueText ?? "", 19, TEXT, TextAnchor.UpperLeft, false, false, true);
             float top = r.yMax - 24 - rows * (bh + gap) + gap;
             for (int i = 0; i < n; i++)
@@ -1203,7 +1203,7 @@ namespace AdNostra
                     {
                         Text(new Rect(s.x, s.y + 6, s.width, 56), it.icon, 38, it.col, TextAnchor.MiddleCenter, true);
                         Text(new Rect(s.x + 6, s.y + 62, s.width - 12, 30), it.name, 12, TEXT, TextAnchor.UpperCenter, false, true, true);
-                        if (D.inv[i].n > 1) Text(new Rect(s.x, s.y + 4, s.width - 8, 20), D.inv[i].n.ToString(), 15, GOLD, TextAnchor.UpperRight, true);
+                        if (D.inv[i].n > 1) Text(new Rect(s.x, s.y + 4, s.width - 8, 20), D.inv[i].n.ToString(), 15, ACCENT, TextAnchor.UpperRight, true);
                         if (GUI.Button(s, GUIContent.none, GUIStyle.none)) G.satSel = G.satSel == i ? -1 : i;
                     }
                 }
@@ -1217,7 +1217,7 @@ namespace AdNostra
             }
             else if (G.satTab == 1)
             {
-                Text(new Rect(body.x, body.y, body.width, 30), "TOTAL LEVEL  <b>" + Crafting.TotalLv(D) + "</b> / " + Crafting.SKILL_IDS.Length * 99, 20, GOLD);
+                Text(new Rect(body.x, body.y, body.width, 30), "TOTAL LEVEL  <b>" + Crafting.TotalLv(D) + "</b> / " + Crafting.SKILL_IDS.Length * 99, 20, ACCENT);
                 float y = body.y + 50;
                 foreach (var sk in Crafting.SKILLS)
                 {
@@ -1226,7 +1226,7 @@ namespace AdNostra
                     Tex(row, slotT, Color.white);
                     Text(new Rect(row.x + 20, row.y + 14, 60, 60), sk.icon, 40, sk.col, TextAnchor.MiddleCenter, true);
                     Text(new Rect(row.x + 96, row.y + 14, 400, 26), sk.name.ToUpperInvariant(), 19, TEXT, TextAnchor.UpperLeft, true);
-                    Text(new Rect(row.xMax - 220, row.y + 14, 200, 26), L + " / 99", 19, GOLD, TextAnchor.UpperRight, true);
+                    Text(new Rect(row.xMax - 220, row.y + 14, 200, 26), L + " / 99", 19, ACCENT, TextAnchor.UpperRight, true);
                     Bar(new Rect(row.x + 96, row.y + 48, row.width - 116, 14), L < 99 ? (x - lo) / (float)Mathf.Max(1, hi - lo) : 1, sk.col);
                     Text(new Rect(row.x + 96, row.y + 66, row.width - 116, 20), x.ToString("N0") + " xp" + (L < 99 ? "  ·  " + (hi - x).ToString("N0") + " to level " + (L + 1) : ""), 13, DIM);
                     y += 104;
@@ -1243,7 +1243,7 @@ namespace AdNostra
                 foreach (var sk in CRAFT_SKILLS)
                 {
                     var sd = Crafting.SkillDef(sk); if (sd == null) continue;
-                    Text(new Rect(0, y + 8, 600, 30), sd.icon + "  " + sd.name.ToUpperInvariant() + "   <size=15><color=#a8a8a8>LEVEL " + Crafting.SkillLv(D, sk) + "</color></size>", 20, GOLD, TextAnchor.UpperLeft, true);
+                    Text(new Rect(0, y + 8, 600, 30), sd.icon + "  " + sd.name.ToUpperInvariant() + "   <size=15><color=#a8a8a8>LEVEL " + Crafting.SkillLv(D, sk) + "</color></size>", 20, ACCENT, TextAnchor.UpperLeft, true);
                     y += 44;
                     foreach (var rc in Crafting.RECIPES)
                     {
@@ -1283,7 +1283,7 @@ namespace AdNostra
                 if (z.id == "city" || z.id == "lantern") continue;
                 var p = ToMap(z.c);
                 Text(new Rect(p.x - 120, p.y - 12, 240, 22), z.name, 14, z.pl >= 4 ? new Color(1, 0.5f, 0.45f) : z.pl > 0 ? new Color(1, 0.85f, 0.6f) : Color.white, TextAnchor.MiddleCenter, true);
-                if (z.pl > 0) Text(new Rect(p.x - 120, p.y + 8, 240, 18), "◆" + z.pl, 13, z.pl - G.PlayerPL >= 2 ? RED : GOLD, TextAnchor.MiddleCenter, true);
+                if (z.pl > 0) Text(new Rect(p.x - 120, p.y + 8, 240, 18), "◆" + z.pl, 13, z.pl - G.PlayerPL >= 2 ? RED : ACCENT, TextAnchor.MiddleCenter, true);
             }
             foreach (var b in G.world.beacons) Pin(ToMap(b.pos), 11, CYAN);
             if (G.places != null)
@@ -1293,8 +1293,8 @@ namespace AdNostra
                     Pin(ToMap(t.pos), 11, known ? new Color(0.55f, 0.8f, 1f) : new Color(1, 1, 1, 0.35f), known);
                 }
             {   // the Governor's dais, with today's Governor (Croxian, or the deputy standing in)
-                var p = ToMap(G.world.daisPos); Pin(p, 13, GOLD);
-                Text(new Rect(p.x - 110, p.y + 9, 220, 18), G.GovernorName, 13, GOLD, TextAnchor.UpperCenter, true);
+                var p = ToMap(G.world.daisPos); Pin(p, 13, Color.white);
+                Text(new Rect(p.x - 110, p.y + 9, 220, 18), G.GovernorName, 13, ACCENT, TextAnchor.UpperCenter, true);
             }
             var q = QuestTarget(); if (q.HasValue) { var p = ToMap(q.Value); float pulse = 1 + 0.25f * Mathf.Sin(Time.unscaledTime * 4); Pin(p, 16 * pulse, new Color(1, 0.85f, 0.3f)); }
             // the named characters where they are now, with their names (your companions in green; the deputy on the
@@ -1315,7 +1315,7 @@ namespace AdNostra
             GUI.matrix = o;
             var lg = new Rect(r.x + 20, r.yMax - 52, size - 40, 32);
             Tex(lg, pillT, Color.white);
-            Text(lg, "<color=#3ee6ff>●</color> Beacons     <color=#8cccff>●</color> Tram stops (yours bright)     <color=#e8c46a>●</color> Governor     <color=#ffd84a>●</color> Quest     <color=#ffdb8c>●</color> Named characters     <color=#52db80>●</color> Companions     ·     M or Esc to close", 14, TEXT, TextAnchor.MiddleCenter);
+            Text(lg, "<color=#3ee6ff>●</color> Beacons     <color=#8cccff>●</color> Tram stops (yours bright)     <color=#ffffff>●</color> Governor     <color=#ffd84a>●</color> Quest     <color=#ffdb8c>●</color> Named characters     <color=#52db80>●</color> Companions     ·     M or Esc to close", 14, TEXT, TextAnchor.MiddleCenter);
         }
 
         void Sheet(Player P)
@@ -1323,7 +1323,7 @@ namespace AdNostra
             var r = new Rect(24, 230, 440, 420);
             Panel(r);
             var c = P.cls; var D = G.save;
-            Text(new Rect(r.x + 24, r.y + 20, 400, 30), D.name.ToUpperInvariant(), 24, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(r.x + 24, r.y + 20, 400, 30), D.name.ToUpperInvariant(), 24, ACCENT, TextAnchor.UpperLeft, true);
             Text(new Rect(r.x + 24, r.y + 56, 400, 340),
                 c.icon + " " + c.name + "  ·  " + c.role + "\n\n" +
                 "Level " + D.level + "   <color=#a8a8a8>" + D.xp + " / " + Data.XpNext(D.level) + " xp</color>\n" +
@@ -1351,13 +1351,13 @@ namespace AdNostra
         {
             var r = new Rect(W / 2 - 420, H / 2 - 400, 840, 800);
             Panel(r);
-            Text(new Rect(r.x + 30, r.y + 22, 780, 30), "CONTROLS", 26, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(r.x + 30, r.y + 22, 780, 30), "CONTROLS", 26, ACCENT, TextAnchor.UpperLeft, true);
             for (int i = 0; i < HELP.GetLength(0); i++)
             {
-                Text(new Rect(r.x + 30, r.y + 72 + i * 32, 230, 28), HELP[i, 0], 16, GOLD, TextAnchor.UpperLeft, true);
+                Text(new Rect(r.x + 30, r.y + 72 + i * 32, 230, 28), HELP[i, 0], 16, ACCENT, TextAnchor.UpperLeft, true);
                 Text(new Rect(r.x + 270, r.y + 72 + i * 32, 540, 28), HELP[i, 1], 16, TEXT);
             }
-            Text(new Rect(r.x + 30, r.y + 600, 780, 180), "<color=#e8c46a><b>COMBAT</b></color>   Stamina pays for attacks, rolls, sprinting and blocked blows, and comes back once you stop. Remnants telegraph every blow with a red glint: roll through it, block it or parry it. Strike one that's turned away for a backstab. Something two power levels above you hits far harder and shrugs off your blows: Ilse Varn in the plaza sells stronger armour. Rest at a Concord Beacon to refill your flasks.", 15, TEXT, TextAnchor.UpperLeft, false, false, true);
+            Text(new Rect(r.x + 30, r.y + 600, 780, 180), "<color=#6fe3ff><b>COMBAT</b></color>   Stamina pays for attacks, rolls, sprinting and blocked blows, and comes back once you stop. Remnants telegraph every blow with a red glint: roll through it, block it or parry it. Strike one that's turned away for a backstab. Something two power levels above you hits far harder and shrugs off your blows: Ilse Varn in the plaza sells stronger armour. Rest at a Concord Beacon to refill your flasks.", 15, TEXT, TextAnchor.UpperLeft, false, false, true);
         }
 
         void Death()
@@ -1379,7 +1379,7 @@ namespace AdNostra
                 return;
             }
             if (codexInPause) { Codex(); return; }
-            Text(new Rect(0, H * 0.22f, W, 70), "PAUSED", 56, GOLD, TextAnchor.MiddleCenter, true);
+            Text(new Rect(0, H * 0.22f, W, 70), "PAUSED", 56, ACCENT, TextAnchor.MiddleCenter, true);
             float y = H * 0.22f + 110;
             if (Button(new Rect(W / 2 - 220, y, 440, 56), "RESUME", true)) { G.paused = false; Time.timeScale = 1; }
             if (Button(new Rect(W / 2 - 220, y + 68, 440, 56), "SETTINGS")) pauseSettings = true;
@@ -1394,13 +1394,13 @@ namespace AdNostra
             var r = new Rect(W / 2 - 620, 70, 1240, 920);
             Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.5f));
             Panel(r);
-            Text(new Rect(r.x + 30, r.y + 22, 600, 40), "THE CODEX", 30, GOLD, TextAnchor.UpperLeft, true);
+            Text(new Rect(r.x + 30, r.y + 22, 600, 40), "THE CODEX", 30, ACCENT, TextAnchor.UpperLeft, true);
             for (int i = 0; i < cx.Length; i++)
             {
                 var br = new Rect(r.x + 24, r.y + 76 + i * 34, 340, 30);
                 if (br.yMax > r.yMax - 80) break;
                 if (i == codexIndex) Tex(br, slotSelT, Color.white);
-                Text(new Rect(br.x + 12, br.y, br.width - 12, br.height), cx[i].title, 15, i == codexIndex ? GOLD : TEXT, TextAnchor.MiddleLeft);
+                Text(new Rect(br.x + 12, br.y, br.width - 12, br.height), cx[i].title, 15, i == codexIndex ? ACCENT : TEXT, TextAnchor.MiddleLeft);
                 uiRects.Add(br);
                 if (GUI.Button(br, GUIContent.none, GUIStyle.none)) { codexIndex = i; codexScroll = Vector2.zero; }
             }

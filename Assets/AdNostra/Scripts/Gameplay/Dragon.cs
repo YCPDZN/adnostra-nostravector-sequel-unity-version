@@ -279,7 +279,7 @@ namespace AdNostra
         {
             Say(G, lair.fall);
             G.fx.Burst(mouth, lair.glow, 160, 10); G.fx.Ring(pos, lair.glow, radius + 24, 1.6f);
-            if (tagged) G.Chat(G.save.name + " has slain " + lair.name + ", " + lair.title + "!", Mats.Hex(0xe8c46a));
+            if (tagged) G.Chat(G.save.name + " has slain " + lair.name + ", " + lair.title + "!", Mats.Hex(0x6fe3ff));
             if (G.activeDragon == this) G.activeDragon = null;
         }
 

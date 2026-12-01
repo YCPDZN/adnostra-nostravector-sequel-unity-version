@@ -488,7 +488,7 @@ namespace AdNostra
                 else { maxHp = 260 + level * 12; dmg = 6 + level * 0.7f; pl = Mathf.Clamp(1 + level / 4, 1, 5); }
                 hp = maxHp;
                 if (G.player != null && Flat(pos - G.player.pos) < 40) { G.fx.Ring(pos, Mats.Hex(0xe8c46a), 5, 1.1f); G.fx.Float(pos, "LEVEL UP", Mats.Hex(0xe8c46a), 2.8f, true); }
-                if (ally) G.Chat(name + " has reached level " + level + (pl > oldPl ? " and power level " + pl : "") + "!", Mats.Hex(0xe8c46a));
+                if (ally) G.Chat(name + " has reached level " + level + (pl > oldPl ? " and power level " + pl : "") + "!", Mats.Hex(0x6fe3ff));
                 if (legend) LegendStore.Save(G.npcs);
             }
         }

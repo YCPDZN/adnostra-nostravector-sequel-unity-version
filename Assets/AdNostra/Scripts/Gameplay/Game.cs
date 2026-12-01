@@ -124,8 +124,8 @@ namespace AdNostra
             RestoreParty();
             mode = Mode.World;
             sound.EnterWorld();
-            if (deputy != null) Chat("Welcome to Ad-Nostra, " + save.name + ". Croxian Mascar is away today; " + deputy.name + " waits on his dais as Deputy Governor, just ahead.", Mats.Hex(0xe8c46a));
-            else Chat("Welcome to Ad-Nostra, " + save.name + ". The Governor waits on his dais, just ahead.", Mats.Hex(0xe8c46a));
+            if (deputy != null) Chat("Welcome to Ad-Nostra, " + save.name + ". Croxian Mascar is away today; " + deputy.name + " waits on his dais as Deputy Governor, just ahead.", Mats.Hex(0x6fe3ff));
+            else Chat("Welcome to Ad-Nostra, " + save.name + ". The Governor waits on his dais, just ahead.", Mats.Hex(0x6fe3ff));
             if (deputy != null) Chat(Deputy.Line(deputy, "announce"), GOV);
             Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
             Banner("SANCTUARY", "CONCORDIA PLAZA", "AD-NOSTRA · ANNO DOMINI 2137");
@@ -346,11 +346,11 @@ namespace AdNostra
                 if (player != null && mode == Mode.World && Flat(player.pos - world.daisPos) < 16 && (govLineT -= dt) <= 0)
                 {
                     govLineT = Random.Range(35f, 60f);
-                    if (deputy != null && deputyNpc != null) Chat(deputy.name + " (Deputy Governor): " + Deputy.Line(deputy, "idle", save != null ? save.name : null), Mats.Hex(0xe8c46a));
+                    if (deputy != null && deputyNpc != null) Chat(deputy.name + " (Deputy Governor): " + Deputy.Line(deputy, "idle", save != null ? save.name : null), Mats.Hex(0x6fe3ff));
                     else
                     {
                         var lines = Data.D.mascarIdle;
-                        if (lines != null && lines.Length > 0) Chat("Croxian Mascar: " + lines[Random.Range(0, lines.Length)], Mats.Hex(0xe8c46a));
+                        if (lines != null && lines.Length > 0) Chat("Croxian Mascar: " + lines[Random.Range(0, lines.Length)], Mats.Hex(0x6fe3ff));
                     }
                 }
             }
@@ -448,7 +448,7 @@ namespace AdNostra
                 {
                     dialogueOpen = false;
                     GainXp(q.xp); save.credits += q.cr;
-                    Chat("Quest complete: " + q.title + ". +" + q.xp + " XP, +" + q.cr + " credits.", Mats.Hex(0xe8c46a));
+                    Chat("Quest complete: " + q.title + ". +" + q.xp + " XP, +" + q.cr + " credits.", Mats.Hex(0x6fe3ff));
                     Banner("QUEST COMPLETE", q.title.ToUpperInvariant(), "+" + q.xp + " XP · +" + q.cr + " CREDITS");
                     if (!q.repeat) save.questIndex = Mathf.Min(save.questIndex + 1, Data.D.quests.Length - 1);
                     save.questState = "offer"; save.questProgress = 0;
@@ -464,7 +464,7 @@ namespace AdNostra
             if (q == null || save.questState != "active") return;
             if (q.type != type && !(q.type == "any" && (type == "hollowed" || type == "drone"))) return;
             save.questProgress++;
-            Chat(q.obj + ": " + Mathf.Min(save.questProgress, q.count) + " / " + q.count, Mats.Hex(0xffd166));
+            Chat(q.obj + ": " + Mathf.Min(save.questProgress, q.count) + " / " + q.count, Mats.Hex(0x9fe9ff));
             if (save.questProgress >= q.count)
             {
                 save.questState = "ready";
@@ -523,9 +523,9 @@ namespace AdNostra
             GainXp(Mathf.RoundToInt(xp));
             int cr = e.isBoss ? 300 : e.dragon ? 1500 : Random.Range(2 + e.level, 7 + e.level * 3);
             save.credits += cr; save.kills++;
-            Chat("You loot " + cr + " credits.", new Color(0.85f, 0.85f, 0.6f));
+            Chat("You loot " + cr + " credits.", new Color(0.7f, 0.88f, 0.95f));
             QuestEvent(e.isBoss ? "boss" : e.type);
-            if (e.isBoss) { Chat(save.name + " has destroyed the Remnant of the Catharsis!", Mats.Hex(0xe8c46a)); BossDisengage(); }
+            if (e.isBoss) { Chat(save.name + " has destroyed the Remnant of the Catharsis!", Mats.Hex(0x6fe3ff)); BossDisengage(); }
         }
 
         void GainXp(int n)
@@ -539,7 +539,7 @@ namespace AdNostra
                 player.hp = player.MaxHp; player.en = player.MaxEn;
                 Banner("LEVEL UP", "LEVEL " + save.level, "YOUR POWER GROWS");
                 fx.Ring(player.pos, Mats.Hex(0xe8c46a), 6, 1.2f); fx.Burst(player.pos + Vector3.up, Mats.Hex(0xe8c46a), 40, 4);
-                Chat("Congratulations, you have reached level " + save.level + "!", Mats.Hex(0xe8c46a));
+                Chat("Congratulations, you have reached level " + save.level + "!", Mats.Hex(0x6fe3ff));
                 save.Save();
             }
         }
