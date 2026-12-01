@@ -127,7 +127,6 @@ namespace AdNostra
             if (deputy != null) Chat("Welcome to Ad-Nostra, " + save.name + ". Croxian Mascar is away today; " + deputy.name + " waits on his dais as Deputy Governor, just ahead.", Mats.Hex(0xe8c46a));
             else Chat("Welcome to Ad-Nostra, " + save.name + ". The Governor waits on his dais, just ahead.", Mats.Hex(0xe8c46a));
             if (deputy != null) Chat(Deputy.Line(deputy, "announce"), GOV);
-            if (restingNpc != null) Chat(Deputy.Line(offDuty, "offday"), GOV);
             Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
             Banner("SANCTUARY", "CONCORDIA PLAZA", "AD-NOSTRA · ANNO DOMINI 2137");
             zone = world.ZoneAt(player.pos); zoneInit = true;

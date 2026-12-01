@@ -38,7 +38,6 @@ namespace AdNostra
         void ClearPeople()
         {
             if (deputyNpc != null) { deputyNpc = null; if (world != null && world.governor) world.governor.SetActive(true); }
-            if (restingNpc != null) { restingNpc.Destroy(); restingNpc = null; }
             foreach (var n in npcs) n.Destroy();
             npcs.Clear();
         }
@@ -58,13 +57,10 @@ namespace AdNostra
         void SaveParty()
         {
             // a companion who is Deputy Governor today keeps their place: they rejoin you when they step down
-            // (and so does one who is home resting after their day in office)
             bool keepDeputy = deputyNpc != null && save.party != null && save.party.Contains(deputyNpc.id);
-            bool keepResting = restingNpc != null && save.party != null && save.party.Contains(restingNpc.id);
             save.party = new List<string>();
             foreach (var n in Party()) save.party.Add(n.id);
             if (keepDeputy) save.party.Add(deputyNpc.id);
-            if (keepResting) save.party.Add(restingNpc.id);
         }
 
         void SpawnZuri()
