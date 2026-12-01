@@ -29,7 +29,7 @@ namespace AdNostra
         bool ready;
 
         string page = "main";
-        string newName = ""; int clsIndex, visorIndex;
+        string newName = ""; int clsIndex, visorIndex, raceIndex;
         int codexIndex; Vector2 codexScroll, craftScroll, rosterScroll;
         string chatText = "";
         float hpTrail = 1;
@@ -604,19 +604,27 @@ namespace AdNostra
             Text(new Rect(p.x + 40, p.y + 80, 1200, 30), "Sworn to Croxian Mascar, Governor of Ad-Nostra. Your task: clear out the Remnants the war left behind.", 18, TEXT);
             Text(new Rect(p.x + 40, p.y + 128, 200, 24), "NAME", 15, GOLD, TextAnchor.UpperLeft, true);
             GUI.SetNextControlName("name");
-            newName = GUI.TextField(new Rect(p.x + 40, p.y + 154, 440, 46), newName, 18, field);
-            uiRects.Add(new Rect(p.x + 40, p.y + 154, 440, 46));
-            Text(new Rect(p.x + 520, p.y + 128, 200, 24), "VISOR", 15, GOLD, TextAnchor.UpperLeft, true);
+            newName = GUI.TextField(new Rect(p.x + 40, p.y + 154, 360, 46), newName, 18, field);
+            uiRects.Add(new Rect(p.x + 40, p.y + 154, 360, 46));
+            Text(new Rect(p.x + 440, p.y + 128, 200, 24), "VISOR", 15, GOLD, TextAnchor.UpperLeft, true);
             var vis = Data.D.visors;
             for (int i = 0; i < vis.Length; i++)
             {
-                var r = new Rect(p.x + 520 + i * 58, p.y + 154, 46, 46);
+                var r = new Rect(p.x + 440 + i * 58, p.y + 154, 46, 46);
                 if (visorIndex == i) Tex(new Rect(r.x - 3, r.y - 3, 52, 52), slotSelT, Color.white);
                 Tex(r, slotT, Color.white);
                 Tex(new Rect(r.x + 7, r.y + 7, 32, 32), fillT, Mats.Hex(vis[i]));
                 uiRects.Add(r);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) visorIndex = i;
             }
+            // the race: the body you wear (every class suits every race)
+            Text(new Rect(p.x + 820, p.y + 128, 200, 24), "RACE", 15, GOLD, TextAnchor.UpperLeft, true);
+            var races = Races.All;
+            float rw = (p.xMax - 40 - (p.x + 820) - (races.Length - 1) * 8) / races.Length;
+            for (int i = 0; i < races.Length; i++)
+                if (Button(new Rect(p.x + 820 + i * (rw + 8), p.y + 154, rw, 46), races[i].name, raceIndex == i)) raceIndex = i;
+            raceIndex = Mathf.Clamp(raceIndex, 0, races.Length - 1);
+            Text(new Rect(p.x + 820, p.y + 202, p.xMax - 40 - (p.x + 820), 26), races[raceIndex].blurb, 14, DIM);
             var classes = Data.D.classes;
             float cw = (p.width - 80 - (classes.Length - 1) * 20) / classes.Length;
             for (int i = 0; i < classes.Length; i++)
@@ -635,7 +643,7 @@ namespace AdNostra
                 uiRects.Add(r);
                 if (GUI.Button(r, GUIContent.none, GUIStyle.none)) clsIndex = i;
             }
-            if (Button(new Rect(p.xMax - 480, p.yMax - 84, 440, 60), "ENTER AD-NOSTRA", true)) { G.NewAscendant(newName, classes[clsIndex].id, vis[visorIndex]); page = "main"; }
+            if (Button(new Rect(p.xMax - 480, p.yMax - 84, 440, 60), "ENTER AD-NOSTRA", true)) { G.NewAscendant(newName, classes[clsIndex].id, vis[visorIndex], races[raceIndex].id); page = "main"; }
             if (Button(new Rect(p.xMax - 660, p.yMax - 84, 160, 60), "BACK")) { page = "main"; G.mode = Game.Mode.Menu; }
         }
 
@@ -655,7 +663,7 @@ namespace AdNostra
                 var r = new Rect(0, i * 92, view.width - 24, 82);
                 Tex(r, slotT, Color.white);
                 Tex(new Rect(r.x + 14, r.y + 20, 42, 42), fillT, Mats.Hex(s.visor));
-                Text(new Rect(r.x + 70, r.y + 12, 400, 30), "<b>" + s.name + "</b>  <color=#a8a8a8>Lv " + s.level + " " + c.name + "  ·  ◆" + s.armour + "</color>", 20, TEXT);
+                Text(new Rect(r.x + 70, r.y + 12, 400, 30), "<b>" + s.name + "</b>  <color=#a8a8a8>Lv " + s.level + " " + Races.Get(s.race).name + " " + c.name + "  ·  ◆" + s.armour + "</color>", 20, TEXT);
                 Text(new Rect(r.x + 70, r.y + 44, 420, 24), s.resident ? "<color=#4dff9a>Resident of Ad-Nostra since " + s.residentSince + "</color>" : "Kills " + s.kills + "  ·  Played " + Mathf.FloorToInt(s.played / 3600) + "h " + Mathf.FloorToInt(s.played % 3600 / 60) + "m", 14, DIM);
                 if (GUI.Button(new Rect(r.xMax - 330, r.y + 18, 100, 46), "PLAY", btnGold)) { G.PlayAscendant(s); page = "main"; }
                 if (GUI.Button(new Rect(r.xMax - 222, r.y + 18, 110, 46), s.resident ? "RECALL" : "RESIDENT", btn)) { if (s.resident) G.Recall(s); else G.MakeResident(s); }

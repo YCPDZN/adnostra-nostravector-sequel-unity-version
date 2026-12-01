@@ -41,7 +41,7 @@ namespace AdNostra
             G = g; D = save;
             cls = Data.Class(D.cls);
             A = Data.Attacks.TryGetValue(cls.id, out var a) ? a : Data.Attacks["vanguard"];
-            rig = Models.Rig("soldier", cls.weapon, Energy, Energy);
+            rig = Models.Rig(Races.Get(D.race).model, cls.weapon, Energy, Energy);
             rig.group.name = "Player · " + D.name;
             pos = at; yaw = Mathf.PI; // facing the Governor's dais
             hp = MaxHp; en = MaxEn; st = MaxSt;

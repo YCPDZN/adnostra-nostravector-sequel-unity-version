@@ -79,6 +79,21 @@ namespace AdNostra
         public static int XpNext(int level) => Mathf.RoundToInt(140 * Mathf.Pow(level, 1.55f));
     }
 
+    // The playable races. They all wear the same 19-bone skeleton, so every class, weapon and animation fits each of
+    // them; a race decides the body (its model in StreamingAssets/Models), nothing else.
+    public static class Races
+    {
+        public class Race { public string id, name, model, blurb; }
+        public static readonly Race[] All =
+        {
+            new Race { id = "human", name = "HUMAN", model = "soldier", blurb = "The people of Ad-Nostra, in the Ascendant armour." },
+            new Race { id = "chompy", name = "CHOMPY", model = "chompy", blurb = "Blue-skinned aliens in violet plate." },
+            new Race { id = "grek", name = "GREK", model = "grek", blurb = "Broad, long-bearded warriors." },
+            new Race { id = "erisian", name = "ERISIAN", model = "erisian", blurb = "An armoured race in rose and black, cloaked for war." },
+        };
+        public static Race Get(string id) { foreach (var r in All) if (r.id == id) return r; return All[0]; }
+    }
+
     [Serializable] public class InvSlot { public string id; public int n; }
 
     // A saved Ascendant. Every Ascendant you make is kept in the roster (PlayerPrefs, as JSON): play any of them,
@@ -89,6 +104,7 @@ namespace AdNostra
         public string id = Guid.NewGuid().ToString("N").Substring(0, 10);
         public string name = "Ascendant";
         public string cls = "vanguard";
+        public string race = "human";      // Races.All (saves from before races load as human)
         public string visor = "#3ee6ff";
         public int level = 1, xp, credits, kills, deaths;
         public int questIndex;
