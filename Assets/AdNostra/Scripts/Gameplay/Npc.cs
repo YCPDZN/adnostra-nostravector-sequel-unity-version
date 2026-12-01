@@ -13,6 +13,7 @@ namespace AdNostra
     public class Npc
     {
         public string id, name, title, cls, guild = "", who, linesKey, weapon;
+        public string race = "human";   // bots and Residents (Races.All)
         public bool ally, legend, mascar, noParty, grows, party, gun;
         // Deputy Governor for the day (Deputy.cs): on the dais, giving out the Governor's orders, not joining parties
         public Deputy.Info deputy;
@@ -70,7 +71,11 @@ namespace AdNostra
             var guilds = Lines.List("GUILDS"); n.guild = guilds.Count > 0 ? guilds[Random.Range(0, guilds.Count)] : "";
             n.level = Random.Range(3, 19); n.pl = Mathf.Clamp(1 + n.level / 4, 1, 5);
             n.maxHp = 260 + n.level * 12; n.hp = n.maxHp; n.dmg = 6 + n.level * 0.7f; n.glow = Mats.Hex(c.color);
-            n.rig = Models.Rig("soldier", c.weapon, Mats.Hex(c.color), visor, BOT_TINTS[Random.Range(0, BOT_TINTS.Length)]);
+            // other Ascendants are of every race (humans the most); only the human armour takes a paint tint
+            float rr = Random.value;
+            var race = rr < 0.4f ? Races.All[0] : Races.All[1 + Mathf.Min(2, (int)((rr - 0.4f) / 0.2f))];
+            n.race = race.id;
+            n.rig = Models.Rig(race.model, c.weapon, Mats.Hex(c.color), visor, race.id == "human" ? BOT_TINTS[Random.Range(0, BOT_TINTS.Length)] : (Color?)null);
             n.rig.group.name = name;
             n.respawnT = 12;
             n.pos = g.world.PlazaPoint();
@@ -87,7 +92,8 @@ namespace AdNostra
             var n = new Npc { G = g, ally = true, id = "res:" + s.id, name = s.name, title = "Resident of Ad-Nostra", who = "RESIDENT OF AD-NOSTRA", cls = c.id, weapon = c.weapon, linesKey = "RESIDENT_LINES", resSave = s };
             n.level = s.level; n.pl = Mathf.Max(1, s.armour); n.xp = s.xp; n.respawnT = 15;
             n.maxHp = Mathf.Round(c.hp * (1 + 0.1f * (s.level - 1)) * 1.6f); n.hp = n.maxHp; n.dmg = 6 + s.level * 1.4f; n.glow = Mats.Hex(c.color);
-            n.rig = Models.Rig("soldier", c.weapon, Mats.Hex(c.color), Mats.Hex(s.visor));
+            n.race = Races.Get(s.race).id;
+            n.rig = Models.Rig(Races.Get(s.race).model, c.weapon, Mats.Hex(c.color), Mats.Hex(s.visor));
             n.rig.group.name = s.name + " (Resident)";
             n.pos = g.world.PlazaPoint(); n.idleT = Random.Range(3f, 15f);
             if (Random.value < 0.6f) { n.act = n.PickHuntZone(); n.pos = g.world.ZonePoint(n.act); n.state = "hunt"; n.actT = Random.Range(40f, 160f); }

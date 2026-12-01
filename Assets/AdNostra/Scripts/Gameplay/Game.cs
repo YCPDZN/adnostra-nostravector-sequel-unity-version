@@ -97,9 +97,9 @@ namespace AdNostra
         }
 
         // ---------------------------------------------------------------- entering the world
-        public void NewAscendant(string name, string cls, string visor)
+        public void NewAscendant(string name, string cls, string visor, string race = "human")
         {
-            save = new SaveData { name = string.IsNullOrWhiteSpace(name) ? "Ascendant" : name.Trim(), cls = cls, visor = visor };
+            save = new SaveData { name = string.IsNullOrWhiteSpace(name) ? "Ascendant" : name.Trim(), cls = cls, visor = visor, race = Races.Get(race).id };
             save.Save();
             EnterWorld();
         }

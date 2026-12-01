@@ -16,6 +16,9 @@ namespace AdNostra
         {
             { "soldier", "ascendant_soldier.glb" },
             { "alien", "catharsis_alien.glb" },
+            { "chompy", "chompy.glb" },
+            { "grek", "grek.glb" },
+            { "erisian", "erisian.glb" },
             { "orion", "orion_mascar.glb" },
             { "croxian", "croxian_mascar.glb" },
             { "malia", "malia_mascar.glb" },
@@ -75,6 +78,7 @@ namespace AdNostra
                                 maxTexture = named ? (tier == Quality.Tier.Low ? 512 : tier == Quality.Tier.Medium ? 1024 : 2048) : Quality.maxTexture,
                                 simplify = kv.Key == "soldier" ? 0
                                     : kv.Key == "alien" ? (tier == Quality.Tier.Low ? 50 : tier == Quality.Tier.Medium ? 60 : tier == Quality.Tier.High ? 75 : 90)
+                                    : Race(kv.Key) ? (tier == Quality.Tier.Low ? 60 : tier == Quality.Tier.Medium ? 85 : tier == Quality.Tier.High ? 110 : 140)   // other Ascendants wear them too
                                     : tier == Quality.Tier.Low ? 60 : tier == Quality.Tier.Medium ? 85 : tier == Quality.Tier.High ? 130 : 0,
                             };
                             try { go = GlbLoader.Load(req.downloadHandler.data, kv.Key, opt); }
@@ -105,6 +109,9 @@ namespace AdNostra
             System.GC.Collect();
             progress(1, "done");
         }
+
+        // the playable races' bodies (besides the soldier armour, which is the human's)
+        public static bool Race(string id) => id == "chompy" || id == "grek" || id == "erisian";
 
         // the named characters (everyone but the Ascendant armour, the Catharsis alien and the dragons)
         public static bool Named(string id) => id != "soldier" && id != "alien" && id != "tuldran" && id != "taiman";
