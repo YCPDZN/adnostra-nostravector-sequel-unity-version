@@ -19,6 +19,8 @@ namespace AdNostra
         public float windK;            // 0..1: a Remnant winding up a blow (arms raised)
         public float slow = 1;         // a Hollowed's sluggish, dragging gait
         public bool crossArms;         // standing with arms folded across the chest (a deputy on the dais)
+        public Gesture gesture;        // a title-screen gesture over the folded arms (TitleGestures), and how far into it
+        public float gestureT;
     }
 
     // The rigged Ascendant model and its procedural animation: a C# port of src/soldier.js. Any model with the
@@ -412,9 +414,12 @@ namespace AdNostra
                     k = Mathf.Max(k, 22);
                 }
                 // ---- arms folded across the chest (deputies on duty); fades out if they move, block or fight
-                bool folding = e.crossArms && !e.block && !e.combat && wMove < 0.5f && grounded;
+                bool gesturing = e.gesture != null && e.gestureT > 0 && e.gestureT < e.gesture.dur;
+                bool folding = (e.crossArms || gesturing) && !e.block && !e.combat && wMove < 0.5f && grounded;
                 cross += ((folding ? 1 : 0) - cross) * (1 - Mathf.Exp(-dt * 6));
                 if (cross > 0.01f) { PoseCrossArms(cross); k = Mathf.Max(k, 12); }
+                // ---- a title gesture: keyframes over the folded arms, which it leaves and returns to
+                if (gesturing && folding) { e.gesture.Apply(T, e.gestureT); k = Mathf.Max(k, 24); }
                 // ---- a Remnant winding up a blow: both arms drawn back overhead
                 if (e.windK > 0.001f) { O("uarmR.x", -2.6f, e.windK); O("uarmL.x", -2.6f, e.windK); O("farmR.x", -0.4f, e.windK); O("farmL.x", -0.4f, e.windK); O("spine.x", -0.15f, e.windK); k = Mathf.Max(k, 18); }
                 // ---- act overlay (only its own channels)
@@ -451,9 +456,12 @@ namespace AdNostra
                 if (act != null && act.name == "spin") C[PIVY] = T[PIVY];
             }
             // ---- apply
-            bool armed = cross < 0.5f;   // weapons are put away while the arms are folded
-            if (weaponR && weaponR.gameObject.activeSelf != armed) weaponR.gameObject.SetActive(armed);
-            if (weaponL && weaponL.gameObject.activeSelf != armed) weaponL.gameObject.SetActive(armed);
+            // weapons are put away while the arms are folded (a gesture says when its weapon is out); they come and
+            // go quickly in scale, materialising rather than popping
+            bool armed = e.gesture != null && e.gestureT > 0 && e.gestureT < e.gesture.dur && !dead ? e.gesture.Shows(e.gestureT) : cross < 0.5f;
+            armK = Mathf.MoveTowards(armK, armed ? 1 : 0, dt / 0.22f);
+            ShowWeapon(weaponR, ref weaponRScale);
+            ShowWeapon(weaponL, ref weaponLScale);
             if (hold != null && cross < 0.5f) foreach (int i in hold) if (i >= 0) C[i * 3] = C[i * 3 + 1] = C[i * 3 + 2] = 0;
             for (int i = 0; i < bones.Length; i++) bones[i].localRotation = FromThree(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]);
             bones[0].localPosition = new Vector3(hipsRest.x, hipsRest.y + C[HIPSY], hipsRest.z);
@@ -464,8 +472,12 @@ namespace AdNostra
         // Arms folded across the chest: upper arms hang a little forward, rotated inward so the bent forearms
         // lie across the body, right forearm over the left. (three.js space like the other poses; tune here.)
         public static float CrossUpX = -0.30f, CrossUpZ = 0.10f, CrossTwist = -1.15f, CrossElbow = -1.95f;
+        // per model (TitleGestures.CrossFor): its own numbers, and channels set outright on top of them
+        public float crossUpX = CrossUpX, crossUpZ = CrossUpZ, crossTwist = CrossTwist, crossElbow = CrossElbow;
+        public Dictionary<string, float> crossExtra;
         void PoseCrossArms(float w)
         {
+            float CrossUpX = crossUpX, CrossUpZ = crossUpZ, CrossTwist = crossTwist, CrossElbow = crossElbow;
             O("clavL.x", 0, w); O("clavL.y", 0.05f, w); O("clavL.z", 0, w);
             O("clavR.x", 0, w); O("clavR.y", -0.05f, w); O("clavR.z", 0, w);
             O("uarmL.x", CrossUpX + 0.05f, w); O("uarmL.y", CrossTwist, w); O("uarmL.z", CrossUpZ, w);
@@ -475,6 +487,18 @@ namespace AdNostra
             O("handL.x", 0.1f, w); O("handL.y", 0, w); O("handL.z", 0.15f, w);
             O("handR.x", 0.1f, w); O("handR.y", 0, w); O("handR.z", -0.15f, w);
             O("chest.x", -0.03f, w); O("chest.y", 0, w); O("chest.z", 0, w); O("hips.z", 0, w);
+            if (crossExtra != null) foreach (var kv in crossExtra) O(kv.Key, kv.Value, w);
+        }
+
+        float armK = 1; Vector3 weaponRScale, weaponLScale;
+        void ShowWeapon(Transform w, ref Vector3 baseScale)
+        {
+            if (!w) return;
+            if (baseScale == Vector3.zero) baseScale = w.localScale;
+            bool on = armK > 0.01f;
+            if (w.gameObject.activeSelf != on) w.gameObject.SetActive(on);
+            float s = armK * armK * (3 - 2 * armK);
+            w.localScale = baseScale * s;
         }
 
         // override a channel toward v by weight w

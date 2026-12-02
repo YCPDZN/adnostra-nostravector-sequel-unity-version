@@ -173,7 +173,200 @@ namespace AdNostra
         public static SoldierRig Rig(string id, string weapon, Color accent, Color? energy = null, Color? tint = null, string[] hold = null)
         {
             var inst = Instance(id) ?? StandIn(id);
-            return new SoldierRig(inst, weapon, accent, energy, tint, hold);
+            var rig = new SoldierRig(inst, weapon, accent, energy, tint, hold);
+            TitleGestures.CrossFor(id, rig);
+            return rig;
+        }
+
+        // ---------------------------------------------------------------- Croxian, rigged
+        // His sculpt has no skeleton, so here he is given one: the soldier's 19 bones placed on his own joints, and
+        // every vertex weighted to them by where it lies (the trunk by height, the arms and legs by distance to their
+        // bones, the cape kept with the trunk). Then the same SoldierRig drives him as everyone else, and his scythe
+        // rides in his right fist. Built once (about 140k vertices) and copied after that. Joints in his model's
+        // units, three.js space (right side at -x), as measured from the sculpt.
+        static readonly Dictionary<string, Vector3> CROX_J = new Dictionary<string, Vector3>
+        {
+            { "hips", new Vector3(0, 0.47f, 0) }, { "spine", new Vector3(0, 0.56f, 0) }, { "chest", new Vector3(0, 0.65f, 0) },
+            { "neck", new Vector3(0, 0.775f, 0) }, { "head", new Vector3(0, 0.815f, 0.01f) },
+            { "clavR", new Vector3(-0.04f, 0.735f, 0) }, { "uarmR", new Vector3(-0.165f, 0.705f, 0) }, { "farmR", new Vector3(-0.195f, 0.578f, -0.005f) },
+            { "handR", new Vector3(-0.2f, 0.49f, 0.02f) }, { "thighR", new Vector3(-0.075f, 0.445f, 0) }, { "shinR", new Vector3(-0.09f, 0.255f, 0.005f) },
+            { "footR", new Vector3(-0.105f, 0.07f, -0.01f) },
+        };
+        static readonly Dictionary<string, string> BONE_PARENT = new Dictionary<string, string>
+        {
+            { "hips", null }, { "spine", "hips" }, { "chest", "spine" }, { "neck", "chest" }, { "head", "neck" },
+            { "clavL", "chest" }, { "uarmL", "clavL" }, { "farmL", "uarmL" }, { "handL", "farmL" }, { "thighL", "hips" }, { "shinL", "thighL" }, { "footL", "shinL" },
+            { "clavR", "chest" }, { "uarmR", "clavR" }, { "farmR", "uarmR" }, { "handR", "farmR" }, { "thighR", "hips" }, { "shinR", "thighR" }, { "footR", "shinR" },
+        };
+        public const float RIG_HEIGHT = 1.9f;   // the rig's numbers (crouch depth...) are for a body this tall
+        static Mesh croxMesh;
+
+        static Vector3 CJ(string b)
+        {
+            if (CROX_J.TryGetValue(b, out var v)) return v;
+            var r = CROX_J[b.Substring(0, b.Length - 1) + "R"]; return new Vector3(-r.x, r.y, r.z);
+        }
+
+        static float Sm(float a, float b, float v) { float t = Mathf.Clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); }
+
+        static float SegDist(Vector3 p, Vector3 a, Vector3 b)
+        {
+            var d = b - a; float t = Mathf.Clamp01(Vector3.Dot(p - a, d) / d.sqrMagnitude);
+            return (p - (a + d * t)).magnitude;
+        }
+
+        // the weights of one vertex (three.js space, model units) over SoldierRig.Bones
+        class Limb { public int[] bone = new int[3]; public Vector3[] a = new Vector3[3], b = new Vector3[3]; }
+        static Limb[] limbs;   // per side (R, L): the leg, then the arm
+        static int iHips, iSpine, iChest, iNeck, iHead; static readonly int[] iClav = new int[2];
+
+        static Limb MakeLimb(string a, string b, string c)
+        {
+            var l = new Limb(); var n = new[] { a, b, c };
+            for (int i = 0; i < 3; i++)
+            {
+                l.bone[i] = System.Array.IndexOf(SoldierRig.Bones, n[i]);
+                l.a[i] = CJ(n[i]);
+                l.b[i] = i < 2 ? CJ(n[i + 1]) : n[i].StartsWith("hand") ? l.a[i] + new Vector3(0, -0.07f, 0.045f) : l.a[i] + new Vector3(0, -0.06f, 0.1f);
+            }
+            return l;
+        }
+
+        static void CroxWeights(Vector3 p, float[] W, float[] aw)
+        {
+            if (limbs == null)
+            {
+                limbs = new[] { MakeLimb("thighR", "shinR", "footR"), MakeLimb("uarmR", "farmR", "handR"), MakeLimb("thighL", "shinL", "footL"), MakeLimb("uarmL", "farmL", "handL") };
+                int B(string n) => System.Array.IndexOf(SoldierRig.Bones, n);
+                iHips = B("hips"); iSpine = B("spine"); iChest = B("chest"); iNeck = B("neck"); iHead = B("head"); iClav[0] = B("clavR"); iClav[1] = B("clavL");
+            }
+            System.Array.Clear(W, 0, W.Length);
+            float x = p.x, y = p.y, z = p.z, ax = Mathf.Abs(x);
+            W[iHips] = 1 - Sm(0.47f, 0.56f, y);
+            W[iSpine] = y < 0.56f ? Sm(0.47f, 0.56f, y) : 1 - Sm(0.56f, 0.66f, y);
+            W[iChest] = y < 0.66f ? Sm(0.56f, 0.66f, y) : 1 - Sm(0.66f, 0.775f, y);
+            W[iNeck] = y < 0.775f ? Sm(0.66f, 0.775f, y) : 1 - Sm(0.775f, 0.84f, y);
+            W[iHead] = Sm(0.775f, 0.84f, y);
+            bool cape = (z < -0.062f || (z < -0.046f && ax > 0.125f)) && y < 0.70f;   // the sheet behind him stays with the trunk
+            if (cape || x == 0) return;
+            int s = x < 0 ? 0 : 1;
+            // the leg
+            var leg = limbs[s * 2];
+            Chain(p, leg, aw);
+            float k = 1 - Sm(0.40f, 0.47f, y);
+            if (k > 0)
+            {
+                for (int i = 0; i < W.Length; i++) W[i] *= 1 - k;
+                for (int j = 0; j < 3; j++) W[leg.bone[j]] += aw[j] * k;
+            }
+            // the arm: the hanging limb, and the shoulder cap shared with the collarbone
+            var arm = limbs[s * 2 + 1];
+            float dmin = Chain(p, arm, aw);
+            float limb = Sm(0.125f, 0.15f, ax) * (1 - Sm(0.655f, 0.70f, y));
+            float cap = Sm(0.105f, 0.165f, ax) * Sm(0.64f, 0.69f, y) * (1 - Sm(0.77f, 0.80f, y)) * 0.9f;
+            float near = 1 - Sm(0.065f, 0.085f, dmin);
+            k = y > 0.36f ? Mathf.Max(limb * near, cap) : 0;
+            float clav = cap * (1 - limb) * 0.35f;
+            if (k > 0 || clav > 0)
+            {
+                float keep = Mathf.Clamp01(1 - k - clav);
+                for (int i = 0; i < W.Length; i++) W[i] *= keep;
+                for (int j = 0; j < 3; j++) W[arm.bone[j]] += aw[j] * k;
+                W[iClav[s]] += clav;
+            }
+        }
+
+        // inverse-distance weights over a three-bone chain; returns the nearest distance
+        static float Chain(Vector3 p, Limb l, float[] aw)
+        {
+            float sum = 0, dmin = 9;
+            for (int i = 0; i < 3; i++)
+            {
+                float d = SegDist(p, l.a[i], l.b[i]); dmin = Mathf.Min(dmin, d);
+                float q = Mathf.Max(d, 0.004f); aw[i] = 1 / (q * q * q * q); sum += aw[i];
+            }
+            for (int i = 0; i < 3; i++) aw[i] /= sum;
+            return dmin;
+        }
+
+        // Croxian on the 19-bone skeleton, RIG_HEIGHT tall, scythe in hand; null if his model didn't load
+        public static SoldierRig CroxianRig()
+        {
+            var inst = Instance("croxian");
+            if (!inst) return null;
+            MeshFilter mf = null; Transform scythe = null;
+            foreach (var t in inst.GetComponentsInChildren<Transform>(true)) if (t.name == "scythe") scythe = t;
+            foreach (var f in inst.GetComponentsInChildren<MeshFilter>(true))
+                if (!scythe || !f.transform.IsChildOf(scythe)) { mf = f; break; }
+            if (!mf) { Object.Destroy(inst); return null; }
+            float h = heights.TryGetValue("croxian", out var hh) && hh > 0.01f ? hh : 0.978f;
+            float K = RIG_HEIGHT / h;
+            var root = new GameObject("croxian");
+            // the skeleton, rest rotations identity (as the other models')
+            var bones = new Transform[SoldierRig.Bones.Length];
+            for (int i = 0; i < bones.Length; i++) bones[i] = new GameObject(SoldierRig.Bones[i]).transform;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                string b = SoldierRig.Bones[i], par = BONE_PARENT[b];
+                var rel = CJ(b) - (par != null ? CJ(par) : Vector3.zero);
+                bones[i].SetParent(par != null ? bones[System.Array.IndexOf(SoldierRig.Bones, par)] : root.transform, false);
+                bones[i].localPosition = new Vector3(-rel.x, rel.y, rel.z) * K;
+            }
+            var nodeOff = mf.transform.localPosition;   // (the sculpt's node sits a hair off the origin)
+            if (!croxMesh)
+            {
+                var src = mf.sharedMesh;
+                var v = src.vertices; var bw = new BoneWeight[v.Length]; var W = new float[bones.Length]; var aw = new float[3];
+                var idx = new int[4]; var wt = new float[4];
+                for (int i = 0; i < v.Length; i++)
+                {
+                    var q = v[i] + nodeOff;
+                    CroxWeights(new Vector3(-q.x, q.y, q.z), W, aw);
+                    for (int j = 0; j < 4; j++) { idx[j] = 0; wt[j] = -1; }
+                    for (int b = 0; b < W.Length; b++)
+                    {
+                        float w = W[b]; if (w <= wt[3]) continue;
+                        int j = 3; while (j > 0 && w > wt[j - 1]) { wt[j] = wt[j - 1]; idx[j] = idx[j - 1]; j--; }
+                        wt[j] = w; idx[j] = b;
+                    }
+                    float s = 0; for (int j = 0; j < 4; j++) { wt[j] = Mathf.Max(0, wt[j]); s += wt[j]; }
+                    if (s <= 0) { wt[0] = 1; idx[0] = 0; s = 1; }
+                    bw[i] = new BoneWeight { boneIndex0 = idx[0], weight0 = wt[0] / s, boneIndex1 = idx[1], weight1 = wt[1] / s, boneIndex2 = idx[2], weight2 = wt[2] / s, boneIndex3 = idx[3], weight3 = wt[3] / s };
+                    v[i] = q * K;
+                }
+                croxMesh = new Mesh { name = "croxian (rigged)", indexFormat = src.indexFormat };
+                croxMesh.vertices = v;
+                croxMesh.normals = src.normals;
+                if (src.tangents != null && src.tangents.Length == v.Length) croxMesh.tangents = src.tangents;
+                croxMesh.uv = src.uv;
+                croxMesh.subMeshCount = src.subMeshCount;
+                for (int sm = 0; sm < src.subMeshCount; sm++) croxMesh.SetTriangles(src.GetTriangles(sm), sm);
+                croxMesh.boneWeights = bw;
+                var bind = new Matrix4x4[bones.Length];
+                for (int i = 0; i < bones.Length; i++) bind[i] = bones[i].worldToLocalMatrix * root.transform.localToWorldMatrix;
+                croxMesh.bindposes = bind;
+                croxMesh.RecalculateBounds();
+            }
+            var body = new GameObject("croxian body");
+            body.transform.SetParent(root.transform, false);
+            var smr = body.AddComponent<SkinnedMeshRenderer>();
+            smr.sharedMesh = croxMesh; smr.bones = bones; smr.rootBone = bones[0];
+            smr.sharedMaterials = mf.GetComponent<MeshRenderer>().sharedMaterials;
+            smr.localBounds = new Bounds(Vector3.zero, Vector3.one * 4.5f);
+            smr.quality = SkinQuality.Bone4;
+            smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; smr.receiveShadows = true;
+            // his scythe, kept where the sculpt holds it, now in his right fist
+            if (scythe)
+            {
+                scythe.SetParent(root.transform, false);
+                scythe.localPosition = Vector3.zero; scythe.localRotation = Quaternion.identity; scythe.localScale = Vector3.one * K;
+                scythe.SetParent(bones[System.Array.IndexOf(SoldierRig.Bones, "handR")], true);
+            }
+            Object.Destroy(inst);
+            var rig = new SoldierRig(root, "none", Color.white, null, null);
+            rig.weaponR = scythe;
+            TitleGestures.CrossFor("croxian", rig);
+            return rig;
         }
 
         // Croxian Mascar (or his statue) scaled to a height in metres. With stone, his textures give way to the

@@ -483,6 +483,35 @@ namespace AdNostra
                 GUI.color = o;
             }
             GUI.matrix = keepM; W = keepW; H = keepH;
+            TitleCrack();
+        }
+
+        // Darius's shot: the screen cracks from where his muzzle points, then knits back together under his palm, the
+        // cracks drawing in to the point of impact with a cyan glow. Drawn in screen pixels, over everything.
+        void TitleCrack()
+        {
+            var st = G.stage;
+            if (st == null || st.crackShow <= 0.001f || Event.current.type != EventType.Repaint) return;
+            var keep = GUI.matrix; GUI.matrix = Matrix4x4.identity;
+            float sw = Screen.width, sh = Screen.height, heal = st.crackHeal;
+            float size = Mathf.Max(sw, sh) * 1.25f * Mathf.Lerp(1, 0.06f, Mathf.SmoothStep(0, 1, heal));
+            var c = st.crackAt;
+            var r = new Rect(c.x - size / 2, c.y - size / 2, size, size);
+            var o = GUI.color;
+            // a faint darkening where the glass took the round, then the cracks, white going to cyan as they mend
+            GUI.color = new Color(0, 0, 0, 0.35f * st.crackShow * (1 - heal));
+            GUI.DrawTexture(new Rect(c.x - 90, c.y - 90, 180, 180), glowT, ScaleMode.StretchToFill);
+            var col = Color.Lerp(new Color(0.92f, 0.97f, 1f), new Color(0.3f, 0.88f, 1f), Mathf.Clamp01(heal * 3));
+            GUI.color = new Color(col.r, col.g, col.b, st.crackShow * (1 - heal * heal));
+            GUI.DrawTexture(r, TitleStage.CrackTex, ScaleMode.StretchToFill);
+            if (heal > 0)
+            {   // the mending glow, flaring as the last of it closes
+                float g = Mathf.Sin(Mathf.Clamp01(heal) * Mathf.PI) * st.crackShow;
+                GUI.color = new Color(0.3f, 0.88f, 1f, 0.55f * g);
+                float gs = 260 + 420 * heal;
+                GUI.DrawTexture(new Rect(c.x - gs / 2, c.y - gs / 2, gs, gs), glowT, ScaleMode.StretchToFill);
+            }
+            GUI.color = o; GUI.matrix = keep;
         }
 
         string lastPage; float pageT; int menuIndex;
@@ -585,6 +614,13 @@ namespace AdNostra
             // the hour over Ad-Nostra (the scene behind follows it)
             float se = G.world != null && G.world.day != null ? G.world.day.SunElevation : 20;
             Spaced(rx, 288, DayCycle.Clock + "  ·  " + DayCycle.Phase(se) + " OVER THE SAVANNAH", 18, FAINT, false, 0.35f, TextAnchor.MiddleRight);
+            // a line from whoever holds the pedestal, changed each time they act (TitleStage)
+            var st = G.stage;
+            if (st != null && !string.IsNullOrEmpty(st.Quote))
+            {
+                float qa = Mathf.Clamp01(st.QuoteAge / 0.9f);
+                Text(new Rect(rx - 820, 318, 820, 120), "<i>\u201C" + st.Quote + "\u201D</i>", 24, new Color(ICE.r, ICE.g, ICE.b, 0.88f * qa), TextAnchor.UpperRight, false, true, true);
+            }
 
             // the footer
             float fy = H - 95;

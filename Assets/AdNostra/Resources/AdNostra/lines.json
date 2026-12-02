@@ -510,6 +510,36 @@
   "announce": "[Governor's Office] Governor Croxian Mascar is unwell today. Malia Mascar serves as Deputy Governor in his place.",
   "party": "Not today, {name}. I hold his dais until he is well. Ask me tomorrow."
  },
+ "TITLE_QUOTES": {
+  "croxian": [
+   "I went to Carax and came back. The city is what I brought home.",
+   "The scythe is for the Catharsis. The dais is for everyone else.",
+   "A city is not saved once. It is saved every morning.",
+   "Stand where I can see you, Ascendant. I watch over all of Ad-Nostra.",
+   "My father fought so we could build. So I build."
+  ],
+  "malia": [
+   "Kisses for the Ascendants who come home in one piece.",
+   "And that one is for the Concord.",
+   "My husband has guards. I have this blade, and a very good aim.",
+   "I mend wounds all day. Do not make me open new ones.",
+   "Ad-Nostra answers to me today. Be charming about it."
+  ],
+  "darius": [
+   "Relax. I fixed it. Service is the whole job.",
+   "I was President of the Human Federation. Now I walk a beat, and I've never been happier.",
+   "One shot, one report. Short reports are how he likes them.",
+   "Glass breaks. Cities too. You put them back together.",
+   "Everything all right out there? Good. Keep it that way."
+  ],
+  "orion": [
+   "I commanded a battalion at nineteen. I can hold a dais for one day.",
+   "Fifteen years of war, so people could cross open country without fear.",
+   "The blade remembers Harbin. So do I.",
+   "Walk with me or step aside. I have ground to cover.",
+   "My son builds. I stand guard while he does."
+  ]
+ },
  "CHARACTERS": [
   {
    "id": "orion",
