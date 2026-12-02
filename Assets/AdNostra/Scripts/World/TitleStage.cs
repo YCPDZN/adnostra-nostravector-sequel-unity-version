@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -7,6 +8,11 @@ namespace AdNostra
     // pedestal with a glowing cyan rim, out on the savannah at sunset. A wide cyan ring on the ground around him and a
     // holographic sigil (a circle and two crossed triangles) turning slowly behind. The camera looks west into the low
     // sun, with acacias, baobabs and grazing giraffes beyond, and the frame is graded darker than the game.
+    //
+    // Whoever holds the pedestal (Croxian, or the deputy of the day) stands with arms folded and every so often acts
+    // (TitleGestures): Croxian takes up his scythe, Malia blows the camera a kiss and then gives it the finger, Darius
+    // shoots the screen and mends it, Orion holds his sword upright before him. Each time, a new line of theirs shows
+    // under their name (lines.json, TITLE_QUOTES).
     //
     // The stage is only switched on while the title screen is up. Its lights touch only the stage (layer 31).
     public class TitleStage
@@ -63,6 +69,38 @@ namespace AdNostra
 
         // on a deputy's day the deputy stands on the pedestal instead (Deputy.cs), idling with their own weapon
         SoldierRig depRig; string depId; readonly RigInput depIn = new RigInput();
+        // Croxian, rigged (Models.CroxianRig) so he can fold his arms and take up his scythe; the static sculpt stays
+        // as the fallback
+        SoldierRig croxRig; readonly RigInput croxIn = new RigInput();
+
+        // ---- the gestures: who is acting, how far in, and when the next one starts
+        string actor; float gestT = -1, nextGest = 3;
+        Transform finger, thumb, flash; Light flashL;
+        bool shot, mended;
+        float shakeT;
+        public string Quote { get; private set; }
+        public float QuoteAge => Time.unscaledTime - quoteAt;
+        float quoteAt; readonly Dictionary<string, int> quoteNext = new Dictionary<string, int>();
+        // Darius's crack in the screen (drawn by the Hud): how visible, how far mended, and where, in GUI pixels
+        public float crackShow, crackHeal; public Vector2 crackAt;
+
+        void NextQuote(string who)
+        {
+            var g = Lines.Group("TITLE_QUOTES");
+            var l = g != null && g.TryGetValue(who, out var v) ? v as List<object> : null;
+            if (l == null || l.Count == 0) { Quote = null; return; }
+            if (!quoteNext.TryGetValue(who, out int i)) i = Random.Range(0, l.Count);
+            Quote = l[i % l.Count] as string; quoteNext[who] = (i + 1) % l.Count;
+            quoteAt = Time.unscaledTime;
+        }
+
+        // a small piece held on a bone (the finger, the thumb), in the hand's own space
+        static Transform Bit(SoldierRig rig, string bone, Vector3 centre, Vector3 size, Color c)
+        {
+            var go = MeshKit.Part(rig.Bone(bone), MeshKit.Box(), Mats.Solid(c, 0.2f, 0.4f), new Vector3(-centre.x, centre.y, centre.z), size);
+            go.layer = LAYER; go.SetActive(false);
+            return go.transform;
+        }
 
         void SetOccupant(Deputy.Info d)
         {
@@ -85,9 +123,20 @@ namespace AdNostra
                     depRig.group.transform.localPosition = new Vector3(0, PED_H + 0.02f, 0);
                     depRig.group.transform.localRotation = Quaternion.Euler(0, 100, 0);
                     SetLayer(depRig.group.transform, LAYER);
+                    // her middle finger; his thumb (the hands have no finger bones); his muzzle flash
+                    finger = d.id == "malia" ? Bit(depRig, "handR", new Vector3(0, -0.15f, 0.025f), new Vector3(0.02f, 0.07f, 0.02f), new Color(0.12f, 0.16f, 0.18f)) : null;
+                    thumb = d.id == "darius" ? Bit(depRig, "handL", new Vector3(0, -0.06f, 0.08f), new Vector3(0.024f, 0.024f, 0.05f), new Color(0.21f, 0.235f, 0.24f)) : null;
+                    flash = null;
+                    if (flashL) { Object.Destroy(flashL.gameObject); flashL = null; }
+                    if (d.id == "darius" && depRig.weaponR)
+                    {
+                        var f = MeshKit.Part(depRig.weaponR, MeshKit.Octahedron(), Mats.Glow(new Color(1f, 0.85f, 0.55f), 4), new Vector3(0, -0.68f, 0.06f), Vector3.one * 0.09f, null, false);
+                        f.layer = LAYER; f.SetActive(false); flash = f.transform;
+                        flashL = Lamp("muzzle flash", Vector3.zero, new Color(1f, 0.8f, 0.5f), 0, 6);
+                    }
                 }
             }
-            governor.gameObject.SetActive(depRig == null && preview == null);   // Croxian, unless a deputy (with a model) holds the day
+            governor.gameObject.SetActive(depRig == null && croxRig == null && preview == null);   // Croxian, unless a deputy (with a model) holds the day
         }
 
         public TitleStage(World world)
@@ -114,6 +163,16 @@ namespace AdNostra
             governor.localPosition = new Vector3(0, PED_H + 0.02f, 0);
             governor.localRotation = Quaternion.Euler(0, 100, 0);
             govScale = governor.localScale;
+            croxRig = Models.CroxianRig();
+            if (croxRig != null)
+            {
+                croxRig.group.name = "Croxian Mascar (title, rigged)";
+                croxRig.group.transform.SetParent(root, false);
+                croxRig.group.transform.localPosition = new Vector3(0, PED_H + 0.02f, 0);
+                croxRig.group.transform.localRotation = Quaternion.Euler(0, 100, 0);
+                croxRig.group.transform.localScale = Vector3.one * (2.25f / Models.RIG_HEIGHT);
+                governor.gameObject.SetActive(false);
+            }
 
             // the wide ring on the ground, and the sigil behind him
             groundRingMat = Mats.AddNew(CYAN * 0.55f, RingTex);
@@ -267,16 +326,26 @@ namespace AdNostra
             }
             SetOccupant(Game.I != null ? Game.I.GovernorToday() : null);
             if (depRig != null) depRig.group.SetActive(preview == null);
-            governor.gameObject.SetActive(depRig == null && preview == null);
+            if (croxRig != null) croxRig.group.SetActive(depRig == null && preview == null);
+            governor.gameObject.SetActive(depRig == null && croxRig == null && preview == null);
+            var who = depRig != null ? depId : "croxian";
+            if (who != actor) { actor = who; gestT = -1; nextGest = 3; NextQuote(who); EndGesture(); }
             if (preview != null)
             {
                 prevIn.pos = preview.group.transform.position; prevIn.yaw = previewYaw * Mathf.Deg2Rad;
                 preview.Animate(prevIn, Time.deltaTime, t);
+                if (gestT >= 0) { EndGesture(); gestT = -1; nextGest = 3; depIn.gesture = croxIn.gesture = null; }
             }
-            else if (depRig != null)
+            else
             {
-                depIn.pos = depRig.group.transform.position; depIn.yaw = 100 * Mathf.Deg2Rad; depIn.crossArms = true;
-                depRig.Animate(depIn, Time.deltaTime, t);
+                var rig = depRig ?? croxRig;
+                var inp = depRig != null ? depIn : croxIn;
+                if (rig != null)
+                {
+                    Gestures(rig, inp, cam, Time.deltaTime);
+                    inp.pos = rig.group.transform.position; inp.yaw = 100 * Mathf.Deg2Rad; inp.crossArms = true;
+                    rig.Animate(inp, Time.deltaTime, t);
+                }
             }
             cam.cullingMask = ~0;
             cam.clearFlags = CameraClearFlags.Skybox;
@@ -289,6 +358,12 @@ namespace AdNostra
             {   // the maker: in close, your Ascendant right of centre, the maker's panel on the left
                 pos = AT + new Vector3(4.4f, 1.55f + bob * 0.4f, -1.15f + sway * 0.2f);
                 look = AT + new Vector3(0, 1.42f, -1.15f + sway * 0.2f);
+            }
+            if (shakeT > 0)
+            {   // the shot jolts the view
+                shakeT -= Time.deltaTime;
+                float a = Mathf.Max(0, shakeT) / 0.35f;
+                pos += new Vector3(0, Mathf.Sin(t * 90) * 0.04f, Mathf.Cos(t * 77) * 0.05f) * a;
             }
             cam.transform.position = pos;
             cam.transform.rotation = Quaternion.LookRotation(look - pos);
@@ -306,10 +381,113 @@ namespace AdNostra
             rimMat.SetColor("_EmissionColor", CYAN * 2.6f * 0.9f * pulse);
         }
 
+        // ---------------------------------------------------------------- the gestures
+        // Folded arms for 7 to 11 seconds, then the gesture, then folded again; a new line each time.
+        void Gestures(SoldierRig rig, RigInput inp, Camera cam, float dt)
+        {
+            var g = TitleGestures.For(actor);
+            if (g == null) { inp.gesture = null; return; }
+            if (gestT < 0)
+            {
+                if ((nextGest -= dt) > 0) { inp.gesture = null; return; }
+                gestT = 0; shot = mended = false; NextQuote(actor);
+            }
+            gestT += dt;
+            inp.gesture = g; inp.gestureT = gestT;
+            if (finger) finger.gameObject.SetActive(gestT > 4.1f && gestT < 6.3f);
+            if (thumb) thumb.gameObject.SetActive(gestT > 4.8f && gestT < 6.7f);
+            if (actor == "darius") DariusShot(rig, cam, dt);
+            if (gestT >= g.dur) { EndGesture(); gestT = -1; nextGest = Random.Range(7f, 11f); inp.gesture = null; }
+        }
+
+        // Darius: the shot at 1.55 s (flash, jolt, crack), the palm on the glass from 3.3 s mending it by 4.5 s
+        void DariusShot(SoldierRig rig, Camera cam, float dt)
+        {
+            if (!shot && gestT >= 1.55f && rig.weaponR)
+            {
+                shot = true; shakeT = 0.35f;
+                var muzzle = rig.weaponR.TransformPoint(new Vector3(0, -0.68f, 0.06f));
+                var sp = cam.WorldToScreenPoint(muzzle);
+                crackAt = new Vector2(sp.x, Screen.height - sp.y);
+                crackShow = 1; crackHeal = 0;
+                CrackSeed = Random.Range(0, 1 << 20);
+                if (flash) { flash.gameObject.SetActive(true); flash.localScale = Vector3.one * 0.09f; }
+                if (flashL) { flashL.transform.position = muzzle; flashL.intensity = 6; }
+            }
+            if (flash && flash.gameObject.activeSelf)
+            {
+                flash.localScale *= Mathf.Exp(-dt * 18);
+                if (flash.localScale.x < 0.01f) flash.gameObject.SetActive(false);
+            }
+            if (flashL && flashL.intensity > 0) flashL.intensity = Mathf.Max(0, flashL.intensity - dt * 50);
+            if (shot && gestT >= 3.3f) crackHeal = Mathf.Clamp01((gestT - 3.3f) / 1.2f);
+            if (shot && crackHeal >= 1 && !mended) { mended = true; crackShow = 0; }
+        }
+
+        void EndGesture()
+        {
+            crackShow = 0; crackHeal = 0;
+            if (finger) finger.gameObject.SetActive(false);
+            if (thumb) thumb.gameObject.SetActive(false);
+            if (flash) flash.gameObject.SetActive(false);
+            if (flashL) flashL.intensity = 0;
+        }
+
+        // the crack, drawn once per shot: jagged lines out from the centre, branching, with rings of short cracks
+        // between them, white on clear
+        public static int CrackSeed;
+        static Texture2D crackTex; static int crackTexSeed = -1;
+        public static Texture2D CrackTex
+        {
+            get
+            {
+                if (crackTex && crackTexSeed == CrackSeed) return crackTex;
+                crackTexSeed = CrackSeed;
+                var rnd = new System.Random(CrackSeed);
+                float R() => (float)rnd.NextDouble();
+                const int N = 1024; var a = new float[N * N]; var c = new Vector2(N / 2f, N / 2f);
+                int spokes = 13 + (int)(R() * 5);
+                var ends = new List<Vector2>[spokes];
+                for (int i = 0; i < spokes; i++)
+                {
+                    ends[i] = new List<Vector2>();
+                    float ang = (i + R() * 0.6f) / spokes * Mathf.PI * 2, len = 260 + R() * 250, w = 3.2f;
+                    var p = c + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * (6 + R() * 10);
+                    while ((p - c).magnitude < len)
+                    {
+                        ang += (R() - 0.5f) * 0.5f;
+                        var q = p + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * (18 + R() * 26);
+                        Line(a, N, p, q, w); w = Mathf.Max(1.1f, w * 0.93f);
+                        if (R() < 0.16f)
+                        {   // a branch
+                            float b = ang + (R() < 0.5f ? -1 : 1) * (0.4f + R() * 0.5f); var bp = q;
+                            for (int k = 0, n = 2 + (int)(R() * 4); k < n; k++) { var bq = bp + new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * (14 + R() * 20); Line(a, N, bp, bq, 1.2f); bp = bq; b += (R() - 0.5f) * 0.6f; }
+                        }
+                        ends[i].Add(q); p = q;
+                    }
+                }
+                // the rings: short cracks joining neighbouring spokes at a few distances out
+                foreach (float rr in new[] { 40f, 95f, 170f })
+                    for (int i = 0; i < spokes; i++)
+                    {
+                        if (R() < 0.25f) continue;
+                        Vector2 Near(List<Vector2> l) { var best = c; float bd = 1e9f; foreach (var v in l) { float d = Mathf.Abs((v - c).magnitude - rr * (0.85f + R() * 0.3f)); if (d < bd) { bd = d; best = v; } } return best; }
+                        var u = Near(ends[i]); var v2 = Near(ends[(i + 1) % spokes]);
+                        var mid = (u + v2) / 2 + (R() - 0.5f) * 14 * Vector2.one;
+                        Line(a, N, u, mid, 1.4f); Line(a, N, mid, v2, 1.4f);
+                    }
+                Circle(a, N, c, 7, 5);   // the hole
+                if (crackTex) Object.Destroy(crackTex);
+                crackTex = ToTex(a, N, "title crack");
+                return crackTex;
+            }
+        }
+
         // back to the world
         public void Leave(Camera cam)
         {
             EndPreview();
+            EndGesture(); gestT = -1; nextGest = 3;
             root.gameObject.SetActive(false);
             cam.cullingMask = ~(1 << LAYER);
             cam.clearFlags = CameraClearFlags.Skybox;
