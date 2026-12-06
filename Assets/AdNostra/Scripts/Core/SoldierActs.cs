@@ -21,6 +21,15 @@ namespace AdNostra
         {
             Define();
             All["stabL"] = Mirror(All["stabR"], "stabL");
+            // Darius's rifle, fired from the shoulder (the aim of SoldierRig.PoseCombat): the muzzle climbs and the
+            // shoulder rocks back, then it settles
+            Add("shootRifle", 0.32f, new Dictionary<string, float[]> {
+                { "uarmR.x", new[] { 0f, -0.929f, 0.12f, -0.99f, 0.45f, -0.94f, 1f, -0.929f } },
+                { "farmR.x", new[] { 0f, -1.311f, 0.12f, -1.36f, 1f, -1.311f } },
+                { "handR.x", new[] { 0f, 0.253f, 0.12f, 0.19f, 1f, 0.253f } },
+                { "chest.x", new[] { 0f, 0.06f, 0.12f, 0f, 1f, 0.06f } },
+                { "neck.x", new[] { 0f, 0f, 0.12f, 0.04f, 1f, 0f } },
+            });
         }
 
         public static Act Get(string name)

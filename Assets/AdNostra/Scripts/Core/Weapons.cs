@@ -95,6 +95,27 @@ namespace AdNostra
                 Box(g, 0.008f, 0.3f, 0.012f, GLOW, -0.032f, -0.15f, 0.065f);
                 Box(g, 0.03f, 0.06f, 0.03f, FRAME, 0, -0.06f, 0.115f);
             }
+            else if (kind == "rifle")
+            {   // Darius Ancin's battle rifle, about 1.2 m from butt to muzzle: gripped as the old rifle (bore along the
+                // forearm's line, so his title gesture still aims with it), with a full stock for the shoulder, a scope,
+                // a magazine, a long handguard where his left hand goes, and a muzzle brake
+                g.localPosition = P(0, -0.09f, 0.035f);
+                Material DARK = Mats.Dark(), FRAME = Mats.Armor(0x3a4048), STEEL = Mats.Armor(0x6d7682), GLOW = Mats.Glow(accent, 2.6f);
+                Box(g, 0.035f, 0.10f, 0.05f, DARK, 0, 0, 0);              // pistol grip
+                Box(g, 0.065f, 0.40f, 0.09f, FRAME, 0, -0.10f, 0.075f);   // receiver
+                Box(g, 0.05f, 0.24f, 0.095f, FRAME, 0, 0.24f, 0.065f);    // stock
+                Box(g, 0.06f, 0.035f, 0.13f, DARK, 0, 0.375f, 0.055f);    // butt pad
+                Box(g, 0.045f, 0.12f, 0.03f, DARK, 0, 0.20f, 0.125f);     // cheek riser
+                Box(g, 0.06f, 0.28f, 0.075f, DARK, 0, -0.44f, 0.075f);    // handguard
+                MeshKit.Part(g, MeshKit.Cylinder(0.016f, 0.016f, 0.22f, 8), STEEL, P(0, -0.69f, 0.08f), Vector3.one);   // barrel
+                Box(g, 0.036f, 0.07f, 0.036f, FRAME, 0, -0.83f, 0.08f);   // muzzle brake
+                Box(g, 0.04f, 0.075f, 0.17f, DARK, 0, -0.20f, -0.015f);   // magazine
+                Box(g, 0.042f, 0.24f, 0.045f, DARK, 0, -0.12f, 0.155f);   // scope
+                foreach (float y in new[] { -0.05f, -0.19f }) Box(g, 0.03f, 0.02f, 0.03f, STEEL, 0, y, 0.125f);   // its rings
+                Box(g, 0.034f, 0.006f, 0.034f, GLOW, 0, -0.243f, 0.155f); // the lens
+                foreach (float x in new[] { 0.034f, -0.034f }) Box(g, 0.008f, 0.36f, 0.012f, GLOW, x, -0.12f, 0.075f);
+                foreach (float x in new[] { 0.031f, -0.031f }) Box(g, 0.008f, 0.24f, 0.012f, GLOW, x, -0.44f, 0.075f);
+            }
             else
             {
                 Object.Destroy(g.gameObject);
@@ -103,6 +124,9 @@ namespace AdNostra
             MeshKit.Merge(g);
             return g;
         }
+
+        // where a gun's shots leave it, in the weapon's own space
+        public static Vector3 Muzzle(string kind) => kind == "rifle" ? P(0, -0.87f, 0.08f) : P(0, -0.68f, 0.06f);
 
         // a flat polygon in (y, z) with thickness th along x (the greatsword's blade)
         static void Slab(Transform g, float[] yz, float th, Material m)

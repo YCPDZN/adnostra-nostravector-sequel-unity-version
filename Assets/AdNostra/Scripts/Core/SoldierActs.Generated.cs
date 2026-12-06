@@ -172,6 +172,7 @@ namespace AdNostra
             { "staff", new[] { "cast" } },
             { "scythe", new[] { "reapA", "reapB", "reapA", "harvest" } },
             { "gun", new[] { "shoot" } },
+            { "rifle", new[] { "shootRifle" } },
             { "none", new[] { "slashA", "slashB" } },
         };
 
@@ -185,6 +186,7 @@ namespace AdNostra
             { "riposte", "heavy" },
             { "slam", "slam" },
             { "guard", "guard" },
+            { "shootRifle", "shootRifle" },
             { "restore", "heal" },
             { "bolt", "cast" },
             { "chain", "cast" },

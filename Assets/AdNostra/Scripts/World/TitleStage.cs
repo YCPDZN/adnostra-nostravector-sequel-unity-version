@@ -36,7 +36,8 @@ namespace AdNostra
 
         // the Ascendant maker's preview: your draft Ascendant on the pedestal in the Governor's place, turned by dragging
         SoldierRig preview; string previewKey; readonly RigInput prevIn = new RigInput();
-        public float previewYaw = 100;
+        public float previewYaw = 100;   // where the drag has turned them (degrees; 100 faces the camera, like the Governor)
+        float previewShown = 100;        // where they are drawn, easing after previewYaw
         public bool Previewing => preview != null;
 
         // shows (or rebuilds, when the body, face, cape or class changed) the draft; colours apply every call
@@ -55,6 +56,7 @@ namespace AdNostra
                 preview.group.name = "Ascendant maker preview";
                 preview.group.transform.SetParent(root, false);
                 preview.group.transform.localPosition = new Vector3(0, PED_H + 0.02f, 0);
+                preview.group.transform.localRotation = Quaternion.Euler(0, previewShown, 0);
                 SetLayer(preview.group.transform, LAYER);
             }
             preview.SetEnergy(Mats.Hex(string.IsNullOrEmpty(d.visor) ? "#3ee6ff" : d.visor));
@@ -130,7 +132,7 @@ namespace AdNostra
                     if (flashL) { Object.Destroy(flashL.gameObject); flashL = null; }
                     if (d.id == "darius" && depRig.weaponR)
                     {
-                        var f = MeshKit.Part(depRig.weaponR, MeshKit.Octahedron(), Mats.Glow(new Color(1f, 0.85f, 0.55f), 4), new Vector3(0, -0.68f, 0.06f), Vector3.one * 0.09f, null, false);
+                        var f = MeshKit.Part(depRig.weaponR, MeshKit.Octahedron(), Mats.Glow(new Color(1f, 0.85f, 0.55f), 4), Weapons.Muzzle(depRig.weapon), Vector3.one * 0.09f, null, false);
                         f.layer = LAYER; f.SetActive(false); flash = f.transform;
                         flashL = Lamp("muzzle flash", Vector3.zero, new Color(1f, 0.8f, 0.5f), 0, 6);
                     }
@@ -385,7 +387,10 @@ namespace AdNostra
             {
                 // standing on the pedestal: its top is the ground (left at 0, the rig thought it was in mid-air
                 // and drew the jump pose, knees tucked and feet off the pedestal)
-                prevIn.pos = preview.group.transform.position; prevIn.gy = prevIn.pos.y; prevIn.yaw = previewYaw * Mathf.Deg2Rad;
+                // turned by dragging (Hud.Create): the rig only leans into turns, so the turn itself is applied here
+                previewShown = Mathf.LerpAngle(previewShown, previewYaw, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 14));
+                preview.group.transform.localRotation = Quaternion.Euler(0, previewShown, 0);
+                prevIn.pos = preview.group.transform.position; prevIn.gy = prevIn.pos.y; prevIn.yaw = previewShown * Mathf.Deg2Rad;
                 preview.Animate(prevIn, Time.deltaTime, t);
                 Contact(preview);
                 if (gestT >= 0) { EndGesture(); gestT = -1; nextGest = 3; depIn.gesture = croxIn.gesture = null; }
@@ -461,7 +466,7 @@ namespace AdNostra
             if (!shot && gestT >= 1.55f && rig.weaponR)
             {
                 shot = true; shakeT = 0.35f;
-                var muzzle = rig.weaponR.TransformPoint(new Vector3(0, -0.68f, 0.06f));
+                var muzzle = rig.weaponR.TransformPoint(Weapons.Muzzle(rig.weapon));
                 var sp = cam.WorldToScreenPoint(muzzle);
                 crackAt = new Vector2(sp.x, Screen.height - sp.y);
                 crackShow = 1; crackHeal = 0;

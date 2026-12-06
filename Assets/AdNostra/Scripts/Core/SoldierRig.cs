@@ -23,6 +23,55 @@ namespace AdNostra
         public float gestureT;
     }
 
+    // How someone walks: dials over the shared gait (SoldierRig.PoseGait), so each of the named characters moves like
+    // themselves. 1 (or 0 for the added amounts) is the plain walk the Ascendants share. The extras are for walking
+    // and fade as they break into a run, where everyone has to move like a runner.
+    public class GaitStyle
+    {
+        public float strideLen = 1;   // metres per step against the plain walk: longer means fewer, slower steps
+        public float stride = 1;      // how far the legs swing
+        public float knee = 1;        // how high the knees lift
+        public float bounce = 1;      // the rise and fall of each step
+        public float sway = 1;        // the pelvis dipping toward the swinging leg
+        public float twist = 1;       // hips and shoulders turning against each other
+        public float arms = 1;        // free arm swing
+        public float elbow;           // added elbow bend (radians; negative straightens)
+        public float lean;            // added forward lean (radians)
+        public float chest;           // chest pitch (radians; negative lifts the chest, positive hunches)
+        public float head;            // head pitch (radians; negative lifts the chin, positive bows it)
+        public float narrow;          // feet placed toward the midline (radians at the hip)
+        public float crouch;          // a low, bent-kneed prowl (metres the hips drop)
+        public float scan;            // the head turning to look about (radians)
+        public float shoulders;       // shoulders drawn back and square (radians; negative lets them roll forward)
+
+        // the named characters (lines.json CHARACTERS ids); anyone else walks the plain walk
+        public static GaitStyle For(string id)
+        {
+            switch (id)
+            {
+                // a long, deliberate march: square shoulders, chest out, no wasted motion, a man who has walked
+                // the whole savannah since the war
+                case "orion": return new GaitStyle { strideLen = 1.15f, stride = 1.1f, knee = 0.9f, bounce = 0.55f, sway = 0.4f, twist = 0.65f, arms = 0.8f, chest = -0.06f, shoulders = 0.06f };
+                // poised and composed: upright, chin up, feet placed in line, a soft natural sway of the hips
+                case "malia": return new GaitStyle { strideLen = 0.95f, stride = 0.95f, knee = 0.85f, bounce = 0.5f, sway = 1.1f, twist = 0.55f, arms = 0.7f, chest = -0.05f, head = -0.04f, narrow = 0.06f, shoulders = 0.04f };
+                // she does not sit still: quick, light, springy steps, loose arms, always looking around
+                case "nico": return new GaitStyle { strideLen = 0.82f, stride = 0.9f, knee = 1.15f, bounce = 1.5f, sway = 0.6f, twist = 1.1f, arms = 1.25f, elbow = 0.1f, lean = 0.05f, scan = 0.18f };
+                // the Pontifex: slow, measured and smooth, head a little bowed, hands kept close
+                case "james": return new GaitStyle { strideLen = 0.9f, stride = 0.75f, knee = 0.7f, bounce = 0.3f, sway = 0.3f, twist = 0.4f, arms = 0.35f, elbow = 0.25f, lean = 0.02f, head = 0.08f, narrow = 0.02f };
+                // a relaxed, confident patrol: chin up, easy stride, eyes on the street
+                case "darius": return new GaitStyle { strideLen = 1.05f, bounce = 0.8f, sway = 0.5f, twist = 0.8f, arms = 0.9f, chest = -0.04f, head = -0.04f, scan = 0.25f, shoulders = 0.03f };
+                // British service in his bones: straight-backed, even and precise, with the odd glance over his shoulder
+                case "josiah": return new GaitStyle { knee = 0.95f, bounce = 0.6f, sway = 0.3f, twist = 0.5f, elbow = -0.1f, chest = -0.05f, scan = 0.1f, shoulders = 0.05f };
+                // starting from nothing and in a hurry about it: brisk, driven, leaning into it, head down
+                case "tama": return new GaitStyle { strideLen = 0.92f, stride = 1.05f, knee = 1.1f, bounce = 1.1f, sway = 0.6f, twist = 0.9f, arms = 1.1f, lean = 0.08f, chest = 0.03f, head = 0.04f, shoulders = -0.03f };
+                // a veteran on a hunt: low and smooth, knees soft, head level and always turning
+                case "ines": return new GaitStyle { strideLen = 1.1f, knee = 1.15f, bounce = 0.35f, sway = 0.3f, twist = 0.6f, arms = 0.8f, lean = 0.06f, chest = 0.02f, head = -0.05f, crouch = 0.06f, scan = 0.22f };
+            }
+            return null;
+        }
+        public static readonly GaitStyle Plain = new GaitStyle();
+    }
+
     // The rigged Ascendant model and its procedural animation: a C# port of src/soldier.js. Any model with the
     // soldier's 19-bone skeleton (the soldier armour, Orion Mascar, Malia, Nico...) is driven by the same code.
     //
@@ -65,6 +114,7 @@ namespace AdNostra
         public SkinnedMeshRenderer mesh;
         SkinnedMeshRenderer[] meshes;   // the full mesh and its low-poly copy, if the model has one
         public Transform weaponR, weaponL;
+        public GaitStyle style;      // how this character walks (null: the plain walk)
         Vector3 hipsRest;
         int[] hold;
 
@@ -180,10 +230,39 @@ namespace AdNostra
             if (weapon == "staff") { R(p, "uarmR", -0.12f, 0, -0.18f, w); R(p, "farmR", -0.75f, -0.2f, 0, w); R(p, "handR", 0.85f, 0, 0, w); }
             if (weapon == "daggers") { M(p, "uarm", 0, 0, 0.08f, w); M(p, "farm", -0.15f, 0, 0, w); }
             if (weapon == "twinblades") { M(p, "uarm", 0, 0, 0.08f, w); M(p, "farm", -0.15f, 0, 0, w); M(p, "hand", -0.15f, 0, 0, w); }   // both blades low and forward
+            if (weapon == "rifle")   // the rifle at low ready (RifleCarry), over the hanging arms set above
+            {
+                R(p, "uarmR", 0.642f - 0.04f, 0.669f, -0.264f + 0.13f, w); R(p, "farmR", -1.151f + 0.32f, 0, 0, w); R(p, "handR", -0.481f, 0.543f, -0.173f, w);
+                R(p, "uarmL", -0.377f - 0.04f, -0.04f, -0.405f - 0.13f, w); R(p, "farmL", -0.421f + 0.32f, 0, 0, w); R(p, "handL", 0.415f, 0.092f, 0.115f, w);
+            }
             if (weapon == "scythe") { R(p, "uarmR", -0.04f, 0, 0.1f, w); R(p, "farmR", 0.22f, 0, 0, w); S(p, "chest.y", -0.06f, w); }
         }
+        // Darius's rifle, both hands on it. The angles were solved against his skeleton: at low ready the grip at his
+        // right hip, the muzzle down and across to his left, the scope up, the left hand on the front of the receiver
+        // and the stock clear of his arm; shouldered, the butt in the pocket of his right shoulder, the bore level at
+        // whatever he faces, the left hand on the handguard, his chest turned right as a right-handed rifleman's.
+        static void RifleCarry(float[] p, float w, float bob)
+        {
+            R(p, "uarmR", 0.642f + bob, 0.669f, -0.264f, w); R(p, "farmR", -1.151f, 0, 0, w); R(p, "handR", -0.481f, 0.543f, -0.173f, w);
+            R(p, "uarmL", -0.377f + bob, -0.04f, -0.405f, w); R(p, "farmL", -0.421f, 0, 0, w); R(p, "handL", 0.415f, 0.092f, 0.115f, w);
+        }
+        static void RifleAim(float[] p, float w)
+        {
+            R(p, "uarmR", -0.929f, 0.766f, 0.6f, w); R(p, "farmR", -1.311f, 0, 0, w); R(p, "handR", 0.253f, 0.013f, -0.444f, w);
+            R(p, "uarmL", -1.514f, 0.086f, -0.231f, w); R(p, "farmL", -0.05f, 0, 0, w); R(p, "handL", 0.202f, 0.063f, 0.11f, w);
+        }
+
         static void PoseCombat(float[] p, float w, float t, string weapon)
         {
+            if (weapon == "rifle")
+            {
+                Crouch(p, 0.14f, w);
+                R(p, "thighL", -0.28f, 0, 0.1f, w); R(p, "thighR", 0.22f, 0, -0.1f, w); R(p, "footR", -0.15f, 0, 0, w);
+                S(p, "spine.x", 0.10f, w); S(p, "chest.x", 0.06f, w); S(p, "chest.y", -0.35f, w); S(p, "neck.y", 0.3f, w); S(p, "head.x", 0.05f, w); S(p, "hips.y", -0.1f, w);
+                S(p, "hipsY", 0.012f * Sin(t * 5), w);
+                RifleAim(p, w);
+                return;
+            }
             Crouch(p, 0.14f, w);
             R(p, "thighL", -0.28f, 0, 0.1f, w); R(p, "thighR", 0.22f, 0, -0.1f, w); R(p, "footR", -0.15f, 0, 0, w);
             S(p, "spine.x", 0.15f, w); S(p, "chest.y", 0.3f, w); S(p, "neck.y", -0.3f, w); S(p, "hips.y", 0.1f, w);
@@ -207,26 +286,36 @@ namespace AdNostra
         // free arm swinging against the legs (relaxed at a walk, pumping with bent elbows at a sprint), and the weapon
         // carried the way it would be: a sword low at the side, a greatsword, staff or scythe braced and heavy, a rifle
         // at low ready in both hands.
-        static void PoseGait(float[] p, float w, float ph, float k, string weapon)
+        static void PoseGait(float[] p, float w, float ph, float k, string weapon, GaitStyle st, float t)
         {
+            st = st ?? GaitStyle.Plain;
             float run = Clamp(k, 0, 1), spr = Clamp(k - 1, 0, 1);
+            float walk = 1 - 0.6f * run;   // how much of the character's walking manner survives at this speed
             bool heavy = weapon == "greatsword" || weapon == "staff" || weapon == "scythe";
             float A = 0.40f + 0.36f * run + 0.14f * spr, B = 0.52f + 0.85f * run + 0.3f * spr, Bmin = 0.06f + 0.18f * run + 0.04f * spr;
             if (heavy) { A *= 0.92f; B *= 0.95f; }
-            float bas = 0.05f * run + 0.08f * spr, lean = 0.05f + 0.11f * run + 0.13f * spr + (heavy ? 0.03f : 0);
+            A *= 1 + (st.stride - 1) * walk; B *= 1 + (st.knee - 1) * walk; Bmin *= 1 + (st.knee - 1) * walk;
+            float bas = 0.05f * run + 0.08f * spr, lean = 0.05f + 0.11f * run + 0.13f * spr + (heavy ? 0.03f : 0) + st.lean * walk;
             float sL = Sin(ph), cL = Cos(ph);
+            if (st.crouch > 0) Crouch(p, st.crouch * walk, w);   // a low prowl
             GaitLeg(p, "L", ph, A, B, Bmin, bas, w); GaitLeg(p, "R", ph + Mathf.PI, A, B, Bmin, bas, w);
+            if (st.narrow != 0) { M(p, "thigh", 0, 0, -st.narrow * walk, w); M(p, "foot", 0, 0, st.narrow * walk, w); }   // feet toward the midline
             // weight: the body drops onto each step and rises between them, heavier with a big weapon
-            float bob = (0.022f - 0.06f * run - 0.008f * spr) * Cos(2 * ph) * (heavy ? 1.15f : 1);
+            float bob = (0.022f - 0.06f * run - 0.008f * spr) * Cos(2 * ph) * (heavy ? 1.15f : 1) * (1 + (st.bounce - 1) * walk);
             S(p, "hipsY", bob - 0.02f * run - 0.03f * spr, w);
-            S(p, "hips.y", -0.12f * sL * (1 - 0.3f * spr), w); S(p, "chest.y", 0.20f * sL * (1 - 0.35f * spr), w);
-            S(p, "hips.z", 0.035f * cL * (1 - run * 0.7f), w);
-            S(p, "spine.x", lean * 0.55f, w); S(p, "chest.x", lean * 0.45f, w); S(p, "neck.x", -lean * 0.65f, w); S(p, "head.x", -lean * 0.35f, w);
-            M(p, "clav", 0, 0, -0.04f * run, w);   // shoulders settle a little at speed
+            float tw = 1 + (st.twist - 1) * walk;
+            S(p, "hips.y", -0.12f * sL * (1 - 0.3f * spr) * tw, w); S(p, "chest.y", 0.20f * sL * (1 - 0.35f * spr) * tw, w);
+            // the pelvis dips toward the swinging leg and the spine takes it back out, so the shoulders stay level
+            // (it used to dip toward the standing leg and carry the whole torso with it: a waddle)
+            float roll = -0.035f * cL * (1 - run * 0.7f) * (1 + (st.sway - 1) * walk);
+            S(p, "hips.z", roll, w); S(p, "spine.z", -roll * 0.9f, w);
+            S(p, "spine.x", lean * 0.55f, w); S(p, "chest.x", lean * 0.45f + st.chest * walk, w); S(p, "neck.x", -lean * 0.65f - st.chest * 0.6f * walk, w); S(p, "head.x", -lean * 0.35f + st.head * walk, w);
+            M(p, "clav", 0, st.shoulders * walk, -0.04f * run, w);   // shoulders settle a little at speed; drawn back (+y, as the bullet jump) or rolled forward
+            if (st.scan > 0) S(p, "neck.y", st.scan * Sin(t * 0.55f) * Sin(t * 0.23f + 1.3f) * (1 - run), w);   // looking about
 
             // the free (left) arm: swings opposite the left leg; elbows bend more the faster you go
-            float swing = (0.26f + 0.40f * run + 0.16f * spr) * (heavy ? 0.6f : 1);
-            float elbow = 0.28f + 0.75f * run + 0.45f * spr;
+            float swing = (0.26f + 0.40f * run + 0.16f * spr) * (heavy ? 0.6f : 1) * (1 + (st.arms - 1) * walk);
+            float elbow = 0.28f + 0.75f * run + 0.45f * spr + st.elbow * walk;
             void FreeArm(bool left, float s, float zOut)
             {
                 R(p, left ? "uarmL" : "uarmR", swing * s, 0, zOut + (left ? 0.04f : -0.04f) * run, w);
@@ -246,6 +335,9 @@ namespace AdNostra
                     R(p, "uarmR", -0.18f - 0.18f * run - 0.04f * sL, 0, -0.12f, w);
                     R(p, "farmR", -0.55f - 0.25f * run, weapon == "staff" ? -0.15f : 0, 0, w);
                     R(p, "handR", weapon == "staff" ? 0.6f : 0.35f + 0.1f * run, 0, 0, w);
+                    break;
+                case "rifle":   // Darius's rifle at low ready across the body, both hands on it, riding with the stride
+                    RifleCarry(p, w, 0.03f * sL);
                     break;
                 case "gun":   // rifle at low ready, both hands on it, barely moving with the stride
                     R(p, "uarmR", -0.45f - 0.1f * run + 0.03f * sL, -0.15f, -0.08f, w); R(p, "farmR", -1.15f, 0, 0, w); R(p, "handR", 0.15f, 0, 0, w);
@@ -389,12 +481,12 @@ namespace AdNostra
             {
                 // ---- locomotion
                 float gk = Ss(2.4f, 4.6f, spd) + Ss(10.5f, 13, spd);
-                float stride = 1.45f + 1.25f * Clamp(gk, 0, 1) + 0.95f * Clamp(gk - 1, 0, 1);
+                float stride = (1.45f + 1.25f * Clamp(gk, 0, 1) + 0.95f * Clamp(gk - 1, 0, 1)) * (style != null ? 1 + (style.strideLen - 1) * (1 - 0.6f * Clamp(gk, 0, 1)) : 1);
                 if (grounded && !(e.slideT >= 0)) phase += dt * spd / stride * TAU * e.slow;
                 float wMove = Ss(0.25f, 1.1f, spd);
                 combatW += ((e.combat ? 1 : 0) - combatW) * (1 - Mathf.Exp(-dt * 6));
                 if (wMove < 1) { float wi = 1 - wMove; PoseIdle(T, wi * (1 - combatW), t, seed, weapon); PoseCombat(T, wi * combatW, t, weapon); }
-                if (wMove > 0) PoseGait(T, wMove, phase, gk, weapon);
+                if (wMove > 0) PoseGait(T, wMove, phase, gk, weapon, style, t);
                 // ---- airborne
                 air += ((grounded ? 0 : 1) - air) * (1 - Mathf.Exp(-dt * (grounded ? 22 : 12)));
                 if (air > 0.01f) { System.Array.Clear(Q, 0, NCH); PoseAir(Q, 1, vy, spd); LerpInto(T, Q, air); }

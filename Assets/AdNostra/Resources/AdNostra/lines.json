@@ -735,7 +735,7 @@
    "name": "Darius Ancin",
    "title": "Patroller of Ad-Nostra",
    "model": "darius",
-   "weapon": "gun",
+   "weapon": "rifle",
    "accent": "#5fb8ff",
    "cls": "vanguard",
    "level": 15,
