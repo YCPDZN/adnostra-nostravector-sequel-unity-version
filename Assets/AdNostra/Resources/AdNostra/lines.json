@@ -1305,5 +1305,233 @@
   "* {name} was muted for 5 minutes. it did nothing *",
   "* {name} rage-quit *",
   "* {name} is back and still salty *"
+ ],
+ "BIO_ORIGIN": [
+  "{name} claims to have been born mid-thunderstorm on Carax, which supposedly explains the hair.",
+  "{name} arrived in Ad-Nostra on the back of a hover-car that was, by every account, already on fire.",
+  "{name} was raised by a pride of savannah lions and still refuses to use doors.",
+  "Legend says {name} was found as a baby inside a beacon shard, glowing faintly and demanding snacks.",
+  "{name} grew up in the Dhow Quarter, apparently the only child ever to win an arm-wrestle against the tide.",
+  "{name} insists {their} family tree goes straight back to the first Mascar. Nobody has checked. Nobody dares.",
+  "{name} walked out of the Echo Plains one morning with no memory, no armour and a very confident smile.",
+  "{name} was the top student of a sword academy that, suspiciously, nobody else has ever heard of.",
+  "{name} once lived in the Sunken Rail Yards for three years, believing the war was still on.",
+  "{name} claims to have been personally knighted by a baobab. The baobab has not commented.",
+  "Before the Catharsis, {name} was a pastry chef, and still calls it {their} most dangerous job yet.",
+  "{name} fell out of the sky into the Crater the same week the beacon-ship did. Coincidence, apparently."
+ ],
+ "BIO_FEAT": [
+  "{name} once parried a Remnant so hard it apologised.",
+  "{name} has died to Tuldran forty-one times and calls every single one 'a tactical retreat'.",
+  "{name} single-handedly cleared the Ashfall Tenements, then went back because {their} favourite mug was still in there.",
+  "{name} out-stared an Echo Drone for six hours. The drone's battery gave out first.",
+  "{name} claims to have carried the Governor's scythe once. Croxian Mascar says that never happened.",
+  "{name} holds the unofficial record for most Lantern Ales drunk while still technically standing.",
+  "{name} once defeated a Hollowed using only a fork and a very stern voice.",
+  "{name} rode the tram round the whole city eleven times without getting off, just to prove it could be done.",
+  "{name} tamed a wild gazelle, named it Councillor, and now consults it on every big decision.",
+  "{name} survived a direct hit from Taiman's tail and walked away with nothing but a slightly bent ego.",
+  "{name} built a Homestead so tall the Concord asked for it to be made smaller. {name} added two more floors.",
+  "{name} once out-danced Nico Brown at the Salt Lantern. Nico remembers it differently."
+ ],
+ "BIO_QUIRK": [
+  "{name} names every weapon {they} {own} and gets visibly upset when they break.",
+  "{name} refuses to fight on Tuesdays for 'spiritual reasons'.",
+  "{name} narrates {their} own fights out loud, in the third person, at all times.",
+  "{name} is terrified of exactly one thing: the plaza fountain. Nobody knows why.",
+  "{name} keeps a list of everyone who has ever stolen {their} kills. It is very long and colour-coded.",
+  "{name} salutes every statue of Croxian Mascar, including the small ones on shop counters.",
+  "{name} always carries a spare cape, just in case the first one isn't dramatic enough.",
+  "{name} talks to the minimap and swears it talks back.",
+  "{name} has never once used the tram stairs, preferring to jump the gap and hope.",
+  "{name} still owes Zuri Adeyemi a tab that could fund a small war.",
+  "{name} insists on a power stance before every single gather, even at the tiniest rock.",
+  "{name} believes Lord Zark is still out there, and checks under the bed every night to be sure."
+ ],
+ "BIO_GOAL": [
+  "{name}'s dream: to be painted on the side of a tram.",
+  "{name} plans to become Governor one day, ideally without Croxian noticing.",
+  "{name} wants to slay both dragons in a single afternoon and be home in time for supper.",
+  "{name} is saving every credit to buy the entire Lantern Market. So far: 312 credits.",
+  "{name} hopes to one day be mentioned, even briefly, in the Codex.",
+  "{name}'s life goal is to make Orion Mascar laugh. Progress so far: one nod.",
+  "{name} has sworn to find out what's behind the corner table at the Salt Lantern.",
+  "{name} wants to retire to a Homestead with a sea view and a very well-behaved Hollowed.",
+  "{name} intends to map every single lamp post in Ad-Nostra. All of them. By hand.",
+  "{name}'s goal is simple: become so famous that Ilse Varn gives {them} a discount."
+ ],
+ "BIO_PLAYER": [
+  "{name}, {race} {cls} of {home}, answered Croxian Mascar's call and has not stopped showing off since.",
+  "{name} is a {race} {cls} from {home} with a bright future and, frankly, far too many stories about it.",
+  "Some say {name} the {race} {cls} crossed half the galaxy from {home} for glory. {name} says it was mostly for the ale."
+ ],
+ "BIO_HOME": [
+  "Back on {home}, {name} was apparently a minor celebrity, mostly for losing arguments with the weather.",
+  "{name} still says {home} brews better ale than the Salt Lantern. Zuri has stopped replying.",
+  "{name} left {home} with one bag, one blade and an unshakeable belief in {their} own destiny.",
+  "{name} claims to have been banned from three different bars on {home}, all on the same night.",
+  "Ask {name} about {home} and you will hear about it for an hour. Minimum.",
+  "{name} insists everything on {home} is bigger: the Remnants, the sandwiches, the egos.",
+  "{name} sends a postcard back to {home} every week. Not one has ever arrived.",
+  "On {home}, {name} was voted 'most likely to be eaten by something', and took it as a compliment."
+ ],
+ "TI_MEMBERS": [
+  "Sgt_Halvorsen",
+  "ExCenturion_Vale",
+  "Cpl_Okafor",
+  "Major_Rusk_ret",
+  "Lt_Ibarra",
+  "Private_Nobody",
+  "Old_Trooper_Kask"
+ ],
+ "TI_CHAT": [
+  "still wake up at 0500 for drill. there is no drill. i drill alone",
+  "anyone else's armour still show the old Imperia crest through the paint when it rains",
+  "Mascar was Terra Imperia once too. if he could walk away, so can we. that's what i tell myself",
+  "civilian life update: i saluted a lamp post today. it did not salute back",
+  "reminder: we don't say 'for the Imperia' in the Salt Lantern any more. Zuri gets twitchy",
+  "twenty years and they never told us what the war was for",
+  "found an old service tag on a Hollowed in the Crater. didn't sleep much",
+  "the Concord pays better than the Imperia ever did. and nobody shoots you for asking questions",
+  "roll call: Okafor, Ibarra, Kask. still here. still breathing. good",
+  "i miss the rations. no i don't. i miss the people i ate them with",
+  "a kid asked if i was a hero in the war. told him no. told him to go and play",
+  "someone left a folded Imperia flag by the memorial plaque. it's fine. leave it there",
+  "Major Rusk is doing the 'when i was at Carax' speech again. brace yourselves",
+  "we were the Imperia. now we're just Ascendants. and that's alright",
+  "heard there are still Hawthorne loyalists meeting out in the rail yards. we walked away for a reason",
+  "if a loyalist ever messages you, tell the Governor's office. we are done with all that"
+ ],
+ "TI_REPLIES": [
+  "o7 {name}. welcome back to the unit",
+  "which division were you, {name}? doesn't matter. you're with us now",
+  "at ease, {name}. nobody here's going to ask what you did",
+  "{name}, you still salute with the old hand? me too",
+  "good to have another one of us, {name}. the nights are easier in company",
+  "copy that, {name}"
+ ],
+ "TI_WELCOME": [
+  "Another one made it out. Welcome, {name}. Lantern on Thursdays, we take the corner by the door.",
+  "Stand easy, {name}. You're among your own. The war's over for us."
+ ],
+ "TI_EVENTS": [
+  "* {name} stands to attention, out of habit *",
+  "* {name} has gone quiet. it's that time of year *"
+ ],
+ "CR_MEMBERS": [
+  "Formerly_Hollow",
+  "Ash_Who_Listened",
+  "Quiet_Vessel",
+  "Brother_Ninefold",
+  "Recovered_Mira",
+  "Not_A_Cultist_Anymore",
+  "Sable_of_the_Crater"
+ ],
+ "CR_CHAT": [
+  "day 214 without saying 'serve the Catharsis'. nearly slipped at the market. said 'serve the customer' instead",
+  "does anyone else flinch when a Remnant shouts RISE? asking for me",
+  "reminder: we do NOT go near the Crater alone. we all know why",
+  "the Concord cleared my file today. officially nobody now. best thing i've ever been",
+  "still dream in red sometimes. it's fine. coffee helps",
+  "my old robes are a curtain now. the curtain judges me",
+  "Lord Zark is gone. say it with me. Lord Zark is gone",
+  "someone in General said the Catharsis was 'kind of cool actually'. had to log off for a bit",
+  "Brother_Ninefold please stop signing your messages with the old sigil",
+  "helped a Hollowed find peace today. it used to be someone i knew. not ready to talk about it",
+  "group check-in: how is everyone. honestly",
+  "the Governor walked past and nodded at me. he knows. he nodded anyway",
+  "if anyone hears whispering out on the Echo Plains, it isn't us. we're here. typing",
+  "we chose to leave. that counts for something. it has to"
+ ],
+ "CR_REPLIES": [
+  "welcome, {name}. you're safe here. nobody's recruiting",
+  "{name}, we all have a past. what matters is you walked out",
+  "i remember your face from the old halls, {name}. no. i don't. let's both say i don't",
+  "breathe, {name}. one day at a time",
+  "{name}, if the red dreams come, message the group. any hour",
+  "{name} got out too? good. good."
+ ],
+ "CR_WELCOME": [
+  "Another one walked out of the dark. Welcome, {name}. No names from before, only the ones we chose.",
+  "{name}. You found us. Sit down, have some tea, nobody here serves anything but tea."
+ ],
+ "CR_EVENTS": [
+  "* {name} lit a candle for the ones who didn't leave *",
+  "* {name} is having a hard night. be kind *"
+ ],
+ "HL_MEMBERS": [
+  "Iron_Varrick",
+  "Loyal_Cassen",
+  "Brannoch_the_Faithful",
+  "Hollis_Grey",
+  "Dax_Merrow",
+  "Sentinel_Orla",
+  "Quill_Ravensworth"
+ ],
+ "HL_CHAT": [
+  "meeting moved. the old place was 'compromised'. by which i mean Dax told his mum",
+  "a Concord patrol walked past the safehouse twice today. stay off the Northgate avenues",
+  "reminder: we do NOT wear the crest in public. Hollis.",
+  "recruitment drive update: zero recruits. one Echo Drone followed me home. it doesn't count",
+  "Tama Hawthorne walked straight past me in the plaza. didn't even look at me. his own daughter",
+  "the veterans' channel called us idiots again",
+  "Iron_Varrick's grand plan, part seven: seize the tram network. step one: work out how the tram network works",
+  "someone told Zuri our code word. it was 'ale'. we now need a new code word and a new bar",
+  "the Governor's office put out another warning about us. they're scared. / they're not scared, Brannoch, they're bored",
+  "who keeps leaving the meeting minutes on a bench in the Lantern Market",
+  "Orla says the old banners are in a crate at the harbour. the crate is at the BOTTOM of the harbour",
+  "Sentinel_Orla proposes we 'lie low for a while'. motion carried. again.",
+  "Croxian Mascar wore the colours and walked away. we don't talk about Croxian Mascar.",
+  "the Hollowed in the Crater used to be people like us. nobody likes it when i bring that up"
+ ],
+ "HL_REPLIES": [
+  "{name}. keep your voice down. this channel isn't as private as Quill thinks",
+  "welcome, {name}. we meet in the old rail yards. bring your own torch, the power's out",
+  "{name}, did anyone follow you here? look behind you. no, properly",
+  "noted, {name}. Iron_Varrick will add it to the plan. the plan is very long now",
+  "careful, {name}. the Concord reads everything. hello, Concord"
+ ],
+ "HL_WELCOME": [
+  "So you still believe, {name}. There are fewer of us every year.",
+  "{name}. Don't say his name in the plaza. Don't wear the crest. Don't trust the tram."
+ ],
+ "HL_EVENTS": [
+  "* {name} was picked up by a Concord patrol. again *",
+  "* {name} left the meeting early, 'for reasons' *"
+ ],
+ "HL_WARNING": [
+  "[Governor's Office] A reminder to all Ascendants: Terra Imperia is a banned organisation in Ad-Nostra. The Concord is watching.",
+  "[Governor's Office] Anyone working to revive Terra Imperia will answer to the Governor. He knows what it was. He was there."
+ ],
+ "TAMA_LOYALIST": [
+  "I know what you've been telling people about yourself. My father's 'revival' is a funeral that won't end. Stay out of my way.",
+  "You want him back? I watched what he became. There is nothing to bring back, only a man the Catharsis wore at Carax. Go home."
+ ],
+ "HOSTILE_SHOUTS": [
+  "You're not welcome in Ad-Nostra.",
+  "We know what you serve. Draw.",
+  "Not in this city. Not while I stand.",
+  "Leave. Now. Or don't, and find out.",
+  "The Governor's city doesn't shelter your kind.",
+  "There it is. Everyone back, I've got this one."
+ ],
+ "OUTLAW_GOVERNOR": [
+  "I wore Terra Imperia's colours once, and I walked away from them. You chose the other road. There is no work for you here. Leave my dais before my people remember their oaths.",
+  "I know what you are. Ad-Nostra has nothing to ask of you, and nothing to give you. Go."
+ ],
+ "OUTLAW_DEATH": [
+  "The Legends drove you out of Ad-Nostra.",
+  "The city's defenders cut you down."
+ ],
+ "HELP_ANARCHIST": [
+  "you literally wrote that you hate everything. help yourself",
+  "lol no. you hate all of us, remember",
+  "sorry, i'm part of 'everything'",
+  "go ask the nothing you don't hate",
+  "read your own bio, mate"
+ ],
+ "GUILD_ANARCHIST": [
+  "No guild will have someone who hates everything. You don't want them either.",
+  "‹{name}› read your bio and politely lost your application."
  ]
 }

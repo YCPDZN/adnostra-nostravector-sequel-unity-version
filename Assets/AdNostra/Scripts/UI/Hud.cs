@@ -663,6 +663,7 @@ namespace AdNostra
         {
             var d = Draft();
             d.race = r.id;
+            var h = Races.HomeOf(r, d.homeworld); d.homeworld = h != null ? h.name : "";   // (the first, unless it's one of this race's)
             if (System.Array.IndexOf(Appearance.Faces(r), d.face) < 0) d.face = "bare";
             if (!capeTouched) d.cape = r.ownCape;   // Erisian comes with her cape on
         }
@@ -696,9 +697,9 @@ namespace AdNostra
             Panel(p);
             Text(new Rect(p.x + 30, p.y + 20, 700, 44), "ASCENDANT MAKER", 34, ACCENT, TextAnchor.UpperLeft, true);
             Text(new Rect(p.x + 30, p.y + 62, 700, 24), "Shape the one who answers Croxian Mascar's call.", 16, DIM);
-            string[] tabs = { "identity", "appearance", "class" }, tabNames = { "1   IDENTITY", "2   APPEARANCE", "3   CLASS" };
-            float tw = (p.width - 60 - 2 * 10) / 3;
-            for (int i = 0; i < 3; i++)
+            string[] tabs = { "identity", "appearance", "class", "bio" }, tabNames = { "1  IDENTITY", "2  APPEARANCE", "3  CLASS", "4  BIO" };
+            float tw = (p.width - 60 - 3 * 10) / 4;
+            for (int i = 0; i < 4; i++)
                 if (Button(new Rect(p.x + 30 + i * (tw + 10), p.y + 100, tw, 48), tabNames[i], makerTab == tabs[i])) makerTab = tabs[i];
             Fill(new Rect(p.x + 30, p.y + 160, p.width - 60, 1), new Color(1, 1, 1, 0.08f));
             float x = p.x + 30, y = p.y + 176, w = p.width - 60;
@@ -718,13 +719,13 @@ namespace AdNostra
                 }
                 else d.name = GUI.TextField(new Rect(x, y + 26, 460, 46), d.name ?? "", 18, field);
                 uiRects.Add(new Rect(x, y + 26, 460, 46));
-                y += 92;
+                y += 84;
                 Text(new Rect(x, y, 300, 22), "GENDER", 14, ACCENT, TextAnchor.UpperLeft, true);
                 Text(new Rect(x + w - 260, y, 260, 22), "Pronouns: " + Appearance.Pronouns(d.gender), 14, DIM, TextAnchor.UpperRight);
                 float gw = (w - 2 * 10) / 3;
                 for (int i = 0; i < 3; i++)
                     if (Button(new Rect(x + i * (gw + 10), y + 26, gw, 46), Appearance.GenderNames[i], d.gender == Appearance.Genders[i])) d.gender = Appearance.Genders[i];
-                y += 92;
+                y += 84;
                 Text(new Rect(x, y, 300, 22), "RACE", 14, ACCENT, TextAnchor.UpperLeft, true);
                 float cw = (w - 16) / 2, ch = 118;
                 for (int i = 0; i < Races.All.Length; i++)
@@ -734,12 +735,31 @@ namespace AdNostra
                     bool sel = r.id == d.race;
                     Tex(rc, sel ? slotSelT : slotT, Color.white);
                     Fill(new Rect(rc.x + 12, rc.y + 12, rc.width - 24, 3), sel ? ACCENT : new Color(1, 1, 1, 0.08f));
-                    Text(new Rect(rc.x + 20, rc.y + 24, rc.width - 40, 32), r.name, 24, sel ? ACCENT : TEXT, TextAnchor.UpperLeft, true);
-                    Text(new Rect(rc.x + 20, rc.y + 60, rc.width - 40, 50), r.blurb, 15, DIM, TextAnchor.UpperLeft, false, false, true);
+                    Text(new Rect(rc.x + 20, rc.y + 18, rc.width - 40, 32), r.name, 24, sel ? ACCENT : TEXT, TextAnchor.UpperLeft, true);
+                    Text(new Rect(rc.x + 20, rc.y + 50, rc.width - 40, 40), r.blurb, 15, DIM, TextAnchor.UpperLeft, false, false, true);
+                    if (r.homes != null)   // where they come from
+                    {
+                        var hn = new System.Collections.Generic.List<string>(); foreach (var hm in r.homes) hn.Add(hm.name);
+                        Text(new Rect(rc.x + 20, rc.y + 92, rc.width - 40, 20), "◉ " + string.Join("  ·  ", hn), 12, new Color(ACCENT.r, ACCENT.g, ACCENT.b, sel ? 0.95f : 0.6f), TextAnchor.UpperLeft, true);
+                    }
                     uiRects.Add(rc);
                     if (GUI.Button(rc, GUIContent.none, GUIStyle.none)) PickRace(r);
                 }
+                // the homeworld: a choice where the race has more than one (Chompy, Grek)
+                y += 28 + 2 * (ch + 14);
+                var homes = race.homes ?? new Races.Home[0];
+                var home = Races.HomeOf(race, d.homeworld);
+                if (home != null) d.homeworld = home.name;
+                Text(new Rect(x, y + 6, 160, 22), "HOMEWORLD", 14, ACCENT, TextAnchor.UpperLeft, true);
+                float hw = (w - 160 - 10 * Mathf.Max(0, homes.Length - 1)) / Mathf.Max(1, homes.Length);
+                for (int i = 0; i < homes.Length; i++)
+                {
+                    var hm = homes[i];
+                    string lbl = (hm.name.Length > 16 ? "<size=15>" + hm.name + "</size>" : hm.name) + "\n<size=12><color=#a8b4bc>" + hm.system + "</color></size>";
+                    if (Button(new Rect(x + 160 + i * (hw + 10), y - 4, hw, 52), lbl, hm == home)) d.homeworld = hm.name;
+                }
             }
+            else if (makerTab == "bio") BioEditor(d, new Rect(x, y, w, p.yMax - 24 - y));   // Hud.Bios.cs
             else if (makerTab == "appearance")
             {
                 Text(new Rect(x, y, 300, 22), "FACE", 14, ACCENT, TextAnchor.UpperLeft, true);
@@ -788,7 +808,8 @@ namespace AdNostra
             Text(new Rect(b.x, b.y, b.width, 24), "Drag your Ascendant to turn them.", 14, FAINT, TextAnchor.UpperRight);
             string who = (string.IsNullOrWhiteSpace(d.name) ? "Unnamed Ascendant" : d.name.Trim()).ToUpperInvariant();
             Text(new Rect(b.x, b.y + 28, b.width, 34), who, 28, ACCENT, TextAnchor.UpperRight, true);
-            Text(new Rect(b.x, b.y + 62, b.width, 24), Appearance.GenderNames[System.Math.Max(0, System.Array.IndexOf(Appearance.Genders, d.gender))] + " " + race.name + " " + cls.name + "  ·  " + Appearance.Pronouns(d.gender), 16, TEXT, TextAnchor.UpperRight);
+            var dh = Races.HomeOf(race, d.homeworld);
+            Text(new Rect(b.x, b.y + 62, b.width, 24), Appearance.GenderNames[System.Math.Max(0, System.Array.IndexOf(Appearance.Genders, d.gender))] + " " + race.name + " " + cls.name + "  ·  " + Appearance.Pronouns(d.gender) + (dh != null ? "  ·  of " + Races.Proper(dh.name) : ""), 16, TEXT, TextAnchor.UpperRight);
             if (Button(new Rect(b.xMax - 300, b.y + 96, 300, 54), "ENTER AD-NOSTRA", true))
             {
                 G.NewAscendant(d); draft = null; page = "main"; return;
@@ -799,6 +820,7 @@ namespace AdNostra
                 var r = Races.All[Random.Range(0, Races.All.Length)];
                 var roll = Appearance.Roll(r.id);
                 d.race = r.id; d.gender = roll.gender; d.face = roll.face; d.cape = roll.cape; d.armourColour = roll.armourColour; d.skin = roll.skin; d.hair = roll.hair;
+                d.homeworld = r.homes != null && r.homes.Length > 0 ? r.homes[Random.Range(0, r.homes.Length)].name : "";
                 d.visor = Data.D.visors[Random.Range(0, Data.D.visors.Length)];
                 d.cls = Data.D.classes[Random.Range(0, Data.D.classes.Length)].id;
                 capeTouched = true;
@@ -815,13 +837,14 @@ namespace AdNostra
 
         void Ascendants()
         {
-            var p = new Rect(240, 320, 820, 680);
+            var p = new Rect(240, 320, 960, 680);
             Panel(p);
             Text(new Rect(p.x + 30, p.y + 22, 700, 40), "YOUR ASCENDANTS", 30, ACCENT, TextAnchor.UpperLeft, true);
             Text(new Rect(p.x + 30, p.y + 62, 760, 40), "Play any of them, or make one a Resident: they live in the city as an ally and will fight at your side if you ask. A Resident can't be played until you recall them.", 15, DIM, TextAnchor.UpperLeft, false, false, true);
             var list = Roster.All;
             var view = new Rect(p.x + 20, p.y + 110, p.width - 40, p.height - 200);
             uiRects.Add(view);
+            bool keepOn = GUI.enabled; GUI.enabled = bioFor == null && pendingDelete == null;   // the list waits while a bio or a delete is open
             rosterScroll = GUI.BeginScrollView(view, rosterScroll, new Rect(0, 0, view.width - 20, list.Count * 92));
             for (int i = 0; i < list.Count; i++)
             {
@@ -829,14 +852,23 @@ namespace AdNostra
                 var r = new Rect(0, i * 92, view.width - 24, 82);
                 Tex(r, slotT, Color.white);
                 Tex(new Rect(r.x + 14, r.y + 20, 42, 42), fillT, Mats.Hex(s.visor));
-                Text(new Rect(r.x + 70, r.y + 12, 400, 30), "<b>" + s.name + "</b>  <color=#a8a8a8>Lv " + s.level + " " + Races.Get(s.race).name + " " + c.name + "  ·  " + Appearance.Pronouns(s.gender) + "  ·  ◆" + s.armour + "</color>", 20, TEXT);
-                Text(new Rect(r.x + 70, r.y + 44, 420, 24), s.resident ? "<color=#4dff9a>Resident of Ad-Nostra since " + s.residentSince + "</color>" : "Kills " + s.kills + "  ·  Played " + Mathf.FloorToInt(s.played / 3600) + "h " + Mathf.FloorToInt(s.played % 3600 / 60) + "m", 14, DIM);
+                float tw = r.width - 70 - 450;   // the text, left of the buttons
+                Text(new Rect(r.x + 70, r.y + 10, tw, 28), "<b>" + s.name + "</b>  <color=#a8a8a8>Lv " + s.level + "  ·  ◆" + s.armour + "</color>", 20, TEXT);
+                var sh = Races.HomeOf(s);
+                Text(new Rect(r.x + 70, r.y + 38, tw, 40), Races.Get(s.race).name + " " + c.name + (sh != null ? " of " + Races.Proper(sh.name) : "") + "  ·  " + Appearance.Pronouns(s.gender) + "  ·  " + (s.resident ? "<color=#4dff9a>Resident since " + s.residentSince + "</color>" : "Kills " + s.kills + "  ·  Played " + Mathf.FloorToInt(s.played / 3600) + "h " + Mathf.FloorToInt(s.played % 3600 / 60) + "m"), 14, DIM, TextAnchor.UpperLeft, false, false, true);
+                if (GUI.Button(new Rect(r.xMax - 436, r.y + 18, 96, 46), string.IsNullOrWhiteSpace(s.bio) ? "+ BIO" : "BIO", btn)) { bioFor = s; bioEdit = s.bio ?? ""; pendingDelete = null; }
                 if (s.resident) Text(new Rect(r.xMax - 330, r.y + 18, 100, 46), "IN THE\nCITY", 13, new Color(0.3f, 1f, 0.6f, 0.8f), TextAnchor.MiddleCenter, true);   // recall them to play them
                 else if (GUI.Button(new Rect(r.xMax - 330, r.y + 18, 100, 46), "PLAY", btnGold)) { G.PlayAscendant(s); page = "main"; }
-                if (GUI.Button(new Rect(r.xMax - 222, r.y + 18, 110, 46), s.resident ? "RECALL" : "RESIDENT", btn)) { if (s.resident) G.Recall(s); else G.MakeResident(s); }
+                if (GUI.Button(new Rect(r.xMax - 222, r.y + 18, 110, 46), s.resident ? "RECALL" : "RESIDENT", btn))
+                {
+                    if (s.resident) G.Recall(s);
+                    else { G.MakeResident(s); if (string.IsNullOrWhiteSpace(s.bio)) { bioFor = s; bioEdit = ""; } }   // a new Resident with no story yet: write one
+                }
                 if (GUI.Button(new Rect(r.xMax - 104, r.y + 18, 92, 46), "DELETE", btn)) pendingDelete = s;
             }
             GUI.EndScrollView();
+            GUI.enabled = keepOn;
+            if (bioFor != null) RosterBio(p);   // Hud.Bios.cs
             if (pendingDelete != null)
             {
                 var d = new Rect(p.x + 120, p.y + 220, p.width - 240, 200);
@@ -845,7 +877,7 @@ namespace AdNostra
                 if (Button(new Rect(d.x + 24, d.yMax - 74, 200, 52), "DELETE", true)) { G.DeleteAscendant(pendingDelete); pendingDelete = null; }
                 if (Button(new Rect(d.xMax - 224, d.yMax - 74, 200, 52), "KEEP")) pendingDelete = null;
             }
-            if (Button(new Rect(p.x + 30, p.yMax - 76, 180, 52), "BACK")) page = "main";
+            if (Button(new Rect(p.x + 30, p.yMax - 76, 180, 52), "BACK")) { page = "main"; bioFor = null; }
             if (Button(new Rect(p.xMax - 330, p.yMax - 76, 300, 52), "NEW ASCENDANT")) { page = "create"; draft = null; }
         }
 
@@ -1017,12 +1049,13 @@ namespace AdNostra
             {
                 if (!n.alive || (n.pos - P.pos).sqrMagnitude > 28 * 28) continue;
                 var sp = ToGui(n.pos + Vector3.up * 2.3f); if (!sp.HasValue) continue;
-                var col = n.legend ? ACCENT : n.party ? GREEN : n.resSave != null ? CYAN : new Color(0.85f, 0.9f, 1f);
+                var col = n.hostile ? new Color(1f, 0.42f, 0.42f) : n.legend ? ACCENT : n.party ? GREEN : n.resSave != null ? CYAN : new Color(0.85f, 0.9f, 1f);
                 Text(new Rect(sp.Value.x - 140, sp.Value.y - 36, 280, 20), (n.legend || n.resSave != null ? "◆" + n.pl + " " : "") + n.name + (n.legend ? "" : " " + n.level), 15, col, TextAnchor.MiddleCenter, true);
-                string sub = n.legend || n.resSave != null ? n.title : n.guild.Length > 0 ? "‹" + n.guild + "›" + (n.helper ? " · in your group" : "") : n.helper ? "in your group" : "";
+                string sub = n.hostile ? "HOSTILE · " + n.title : n.legend || n.resSave != null ? n.title : n.guild.Length > 0 ? "‹" + n.guild + "›" + (n.helper ? " · in your group" : "") : n.helper ? "in your group" : "";
                 bool mate = !n.ally && G.InGuild && n.guild == G.save.guild;   // your guild's own: their tag in the guild's green
                 if (!string.IsNullOrEmpty(sub)) Text(new Rect(sp.Value.x - 140, sp.Value.y - 18, 280, 16), sub, 12, mate ? new Color(Game.GUILD_C.r, Game.GUILD_C.g, Game.GUILD_C.b, 0.85f) : new Color(col.r, col.g, col.b, 0.7f), TextAnchor.MiddleCenter);
-                if (n.party || n.hp < n.maxHp) Bar(new Rect(sp.Value.x - 40, sp.Value.y, 80, 6), n.hp / n.maxHp, GREEN);
+                if (n.hostile) Bar(new Rect(sp.Value.x - 60, sp.Value.y, 120, 8), n.hp / n.maxHp, RED);   // a Legend fighting you: their health, to wear down
+                else if (n.party || n.hp < n.maxHp) Bar(new Rect(sp.Value.x - 40, sp.Value.y, 80, 6), n.hp / n.maxHp, GREEN);
             }
             foreach (var e in G.enemies)
             {
@@ -1422,7 +1455,7 @@ namespace AdNostra
             Text(new Rect(0, H * 0.36f, W, 80), "YOU HAVE FALLEN", 58, new Color(1, 0.35f, 0.4f), TextAnchor.MiddleCenter, true);
             Text(new Rect(0, H * 0.36f + 80, W, 30), "The Concord medics will carry you back to the beacon.", 19, TEXT, TextAnchor.MiddleCenter);
             var b = G.world.BeaconById(G.save.rest);
-            if (Button(new Rect(W / 2 - 260, H * 0.36f + 140, 520, 62), "RISE AT THE BEACON · " + (b != null ? b.name.ToUpperInvariant() : "PLAZA"), true)) G.Respawn();
+            if (Button(new Rect(W / 2 - 260, H * 0.36f + 140, 520, 62), (G.Outlaw && b != null && G.InTown(b.pos) ? "RISE AT YOUR HOMESTEAD" : "RISE AT THE BEACON · " + (b != null ? b.name.ToUpperInvariant() : "PLAZA")), true)) G.Respawn();
         }
 
         void Pause()

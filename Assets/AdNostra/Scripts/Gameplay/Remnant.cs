@@ -216,7 +216,9 @@ namespace AdNostra
                 return;
             }
             float leash = isBoss ? 40 : 44;
-            bool pSafe = G.world.SafeAt(P.pos);
+            // an enemy of Ad-Nostra (a loyalist of Hawthorne or the Catharsis) is no prey of the Catharsis' creatures; the
+            // dragons answer to nobody
+            bool pSafe = G.world.SafeAt(P.pos) || (G.CatharsisFriend && !dragon);
             if (!chasing && !returning)
             {
                 wanderT -= dt;
