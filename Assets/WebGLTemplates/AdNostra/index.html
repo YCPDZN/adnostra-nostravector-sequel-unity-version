@@ -72,8 +72,8 @@
   <div id="pill"></div>
   <div id="fromdisk">
     <div class="title">AD-NOSTRA</div>
-    <div class="msg">Browsers won't run the game from <b>index.html</b> opened straight from your files.<br>
-      In this folder, double-click <b>Play Ad-Nostra.bat</b> instead: it opens the game in your browser.</div>
+    <div class="msg">This build can't be opened straight from your files: its <b>local</b> folder is missing.<br>
+      Build it again in Unity with <b>Ad-Nostra → Build for Web</b>, then open <b>index.html</b> in the new build.</div>
     <div class="small">Online (itch.io or any web host), the game opens normally from its link.</div>
   </div>
   <script>
@@ -143,11 +143,11 @@
       devicePixelRatio: pickPixelRatio(),
     };
 
-    // Opened straight from disk (file://), the browser blocks the game's files and Unity can only report
-    // "Script error". Say what to do instead, and don't try to load.
+    // Opened straight from disk (file://): the browser won't let the page fetch its own files, but it will run their
+    // scripts. The build writes every file the game needs as a script in local/ (Ad-Nostra → Build for Web), and
+    // the page serves the game's requests for those files from them (startFromDisk). No server, no launcher.
     if (location.protocol === "file:") {
-      loading.style.display = "none";
-      document.querySelector("#fromdisk").style.display = "flex";
+      startFromDisk();
     } else {
       // get the offline helper in place first (at most a few seconds), so this first load is saved for offline play
       Promise.race([prepareOffline(), new Promise(function (r) { setTimeout(r, 8000); })]).then(startGame, startGame);
@@ -211,6 +211,104 @@
       try { if (localStorage.getItem("adnostra.iosHint")) return; localStorage.setItem("adnostra.iosHint", "1"); } catch (e) { }
       pill("To play offline: tap Share, then Add to Home Screen", 14000);
     })();
+
+    // ---------------------------------------------------------------- playing from disk (local/)
+    var localData = {};
+    window.__adnPut = function (path, b64) { localData[path] = b64; };   // each local/p*.js calls this
+
+    function startFromDisk() {
+      document.querySelector("#loading .sub").textContent = "LOADING";
+      var s = document.createElement("script");
+      s.src = "local/local.js";
+      s.onload = function () {
+        if (!window.__adnLocal) { noLocal(); return; }
+        serveFromDisk(window.__adnLocal);
+        startGame();
+      };
+      s.onerror = noLocal;
+      document.head.appendChild(s);
+    }
+    function noLocal() {   // a build from before index.html could open by itself
+      loading.style.display = "none";
+      document.querySelector("#fromdisk").style.display = "flex";
+    }
+
+    // the game's fetches (and any XMLHttpRequest) for a file in local/: its script is loaded, its bytes decoded, and
+    // handed back as if they had come from a server. Each script is dropped once read, so the files aren't all
+    // held in memory at once.
+    function serveFromDisk(map) {
+      var base = location.href.replace(/[#?].*$/, "").replace(/[^\/]*$/, "");
+      var nativeFetch = window.fetch.bind(window);
+      var pending = {};
+      function relOf(url) {
+        try {
+          var u = new URL(url, location.href).href.replace(/[#?].*$/, "");
+          return u.indexOf(base) === 0 ? decodeURIComponent(u.slice(base.length)) : null;
+        } catch (e) { return null; }
+      }
+      function typeOf(rel) {
+        return /\.wasm$/.test(rel) ? "application/wasm" : /\.js$/.test(rel) ? "application/javascript" : /\.glb$/.test(rel) ? "model/gltf-binary" : "application/octet-stream";
+      }
+      function decode(b64) {
+        var bin = atob(b64), u = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        return u.buffer;
+      }
+      function bytes(rel) {
+        if (pending[rel]) return pending[rel];
+        var entry = map[rel];
+        pending[rel] = new Promise(function (resolve, reject) {
+          var sc = document.createElement("script");
+          sc.src = entry.src;
+          sc.onload = function () {
+            var b64 = localData[rel]; delete localData[rel]; sc.remove();
+            if (typeof b64 !== "string") { reject(new Error(rel + ": empty")); return; }
+            // the browser's own base64 decoder (a data: URL) is far quicker than a loop; the loop if it says no
+            nativeFetch("data:application/octet-stream;base64," + b64)
+              .then(function (r) { return r.arrayBuffer(); })
+              .then(resolve, function () { try { resolve(decode(b64)); } catch (e) { reject(e); } });
+          };
+          sc.onerror = function () { reject(new Error("missing " + entry.src)); };
+          document.head.appendChild(sc);
+        }).then(function (buf) { delete pending[rel]; return buf; }, function (e) { delete pending[rel]; throw e; });
+        return pending[rel];
+      }
+
+      window.fetch = function (input, init) {
+        var url = typeof input === "string" ? input : input && input.url;
+        var rel = url ? relOf(url) : null;
+        if (rel === null || !map[rel]) return nativeFetch(input, init);
+        return bytes(rel).then(function (buf) {
+          return new Response(buf, { status: 200, statusText: "OK", headers: { "Content-Type": typeOf(rel), "Content-Length": String(buf.byteLength) } });
+        }, function () {
+          return new Response(null, { status: 404, statusText: "Not Found" });
+        });
+      };
+
+      var X = XMLHttpRequest.prototype, open = X.open, send = X.send;
+      X.open = function (method, url) {
+        var rel = String(method).toUpperCase() === "GET" ? relOf(url) : null;
+        this.__adnRel = rel !== null && map[rel] ? rel : null;
+        return open.apply(this, arguments);
+      };
+      X.send = function () {
+        var x = this, rel = x.__adnRel;
+        if (!rel) return send.apply(this, arguments);
+        function set(k, v) { Object.defineProperty(x, k, { value: v, configurable: true }); }
+        function fire(t, n) { try { x.dispatchEvent(new ProgressEvent(t, { lengthComputable: n > 0, loaded: n, total: n })); } catch (e) { } }
+        bytes(rel).then(function (buf) {
+          var rt = x.responseType, body = rt === "arraybuffer" ? buf : rt === "blob" ? new Blob([buf]) : rt === "json" ? JSON.parse(new TextDecoder().decode(buf)) : (rt === "" || rt === "text") ? new TextDecoder().decode(buf) : buf;
+          set("readyState", 4); set("status", 200); set("statusText", "OK"); set("response", body); set("responseURL", base + rel);
+          if (typeof body === "string") set("responseText", body);
+          x.getResponseHeader = function (h) { h = String(h).toLowerCase(); return h === "content-length" ? String(buf.byteLength) : h === "content-type" ? typeOf(rel) : null; };
+          x.getAllResponseHeaders = function () { return "content-type: " + typeOf(rel) + "\r\ncontent-length: " + buf.byteLength + "\r\n"; };
+          fire("progress", buf.byteLength); fire("readystatechange", 0); fire("load", buf.byteLength); fire("loadend", buf.byteLength);
+        }, function () {
+          set("readyState", 4); set("status", 404); set("statusText", "Not Found");
+          fire("readystatechange", 0); fire("error", 0); fire("loadend", 0);
+        });
+      };
+    }
 
     function startGame() {
     var script = document.createElement("script");

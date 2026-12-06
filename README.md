@@ -74,7 +74,7 @@ The browser's world is right-handed and Unity's left-handed, so the loader mirro
 ## Play it in a browser (WebGL)
 1. In **Unity Hub**, add the **Web Build Support** module to your Unity 6 editor (Installs → gear → Add modules).
 2. In Unity, use the menu **Ad-Nostra → Build and Run for Web** to build and open the game in your browser, or **Ad-Nostra → Build for Web** to just build. The build goes to `Builds/Web`.
-3. To play a build on your PC, double-click **Play Ad-Nostra.bat** in `Builds/Web`: it starts a small local server (PowerShell, nothing to install) and opens the game in your browser; keep its window open while you play. Opening `index.html` itself won't run the game (browsers block that), so the page says to use the launcher instead.
+3. To play a build on your PC, open **index.html** in `Builds/Web` (double-click it): the game runs straight from your files, with no server or launcher. Browsers won't let a page opened from disk fetch its own files, but they do run its scripts, so Build for Web also writes every game file as a script in `Builds/Web/local`, and the page loads each one as the game asks for it. That folder roughly doubles the build's size on disk; it's only for playing from disk, and can be left out when you upload the build. A build made before this change has no `local` folder, and its page says to build again.
 4. To put it online, upload the contents of `Builds/Web` to a static host that serves it at its own address over https: GitHub Pages, Netlify or Cloudflare Pages. (itch.io works for playing, but runs the game inside its own page, so phones can't install it from there.)
 
 ### Installing and offline play
