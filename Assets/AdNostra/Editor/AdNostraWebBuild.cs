@@ -30,6 +30,18 @@ namespace AdNostra.EditorTools
 
         static void Build(bool run)
         {
+            // Unity can't build while the game is playing, or while scripts are still compiling
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                if (EditorUtility.DisplayDialog("Stop playing first", "The game is still running in Play mode. Stop it, then choose " + (run ? "Build and Run for Web" : "Build for Web") + " again.", "Stop Play mode", "Cancel"))
+                    EditorApplication.isPlaying = false;
+                return;
+            }
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+            {
+                EditorUtility.DisplayDialog("Still compiling", "Unity is still compiling the scripts. Wait for the spinner at the bottom right to stop, then build again.", "OK");
+                return;
+            }
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
             {
                 EditorUtility.DisplayDialog("Web Build Support is not installed",
@@ -86,7 +98,8 @@ namespace AdNostra.EditorTools
             }
             else
             {
-                Debug.LogError($"Ad-Nostra: web build {s.result} with {s.totalErrors} error(s). See the Console above.");
+                if (s.result == BuildResult.Cancelled) Debug.LogWarning("Ad-Nostra: web build cancelled. Nothing is wrong with the game; choose Build for Web again when you're ready (a full web build takes several minutes).");
+                else Debug.LogError($"Ad-Nostra: web build {s.result} with {s.totalErrors} error(s). See the Console above.");
             }
         }
 
