@@ -485,6 +485,7 @@ namespace AdNostra
                 case "create": Create(); break;
                 case "ascendants": Ascendants(); break;
                 case "settings": Settings(new Rect(240, 320, 560, 640)); if (Button(new Rect(240, 980, 200, 52), "BACK")) page = "main"; break;
+                case "savedata": SaveDataPanel(new Rect(240, 300, 660, 660), false); if (Button(new Rect(240, 980, 200, 52), "BACK")) { page = "main"; saveImport = null; saveMsg = null; } break;   // Hud.SaveData.cs
                 case "codex": Codex(); break;
                 default: MainMenu(); break;
             }
@@ -616,6 +617,8 @@ namespace AdNostra
             if (MenuItem(y, "CODEX")) page = "codex";
             y += STEP;
             if (MenuItem(y, "SETTINGS")) page = "settings";
+            y += STEP;
+            if (MenuItem(y, "SAVE DATA", "EXPORT · IMPORT")) { page = "savedata"; saveMsg = null; saveImport = null; }
             y += STEP;
             if (!WebClock.IsWeb && MenuItem(y, "QUIT")) Application.Quit();   // a browser tab can't be quit from inside
 
@@ -937,6 +940,7 @@ namespace AdNostra
         void World()
         {
             var P = G.player; if (P == null) return;
+            if (!G.paused) pauseSave = false;
             // On a touch screen the HUD is drawn larger (TouchControls.Ref lines instead of 1080); the windows below keep
             // the 1080 layout they were made for.
             bool touch = TouchControls.Active; var keepM = GUI.matrix; float keepS = S, keepW = W;
@@ -967,7 +971,7 @@ namespace AdNostra
             if (touch) { S = keepS; W = keepW; H = 1080; GUI.matrix = keepM; }
             if (G.ui == "satchel") Satchel();
             if (G.ui == "map") Map(P);
-            if (G.ui == "afk") AfkWindow();   // Hud.Afk.cs
+            if (G.ui == "afk") InTouchSpace(AfkWindow);   // Hud.Afk.cs (larger on a touch screen)
             // the guild and chat windows and conversations: laid out for touch (larger) on a touch screen
             InTouchSpace(() =>
             {
@@ -1479,13 +1483,20 @@ namespace AdNostra
                 return;
             }
             if (codexInPause) { Codex(); return; }
+            if (pauseSave)
+            {   // Hud.SaveData.cs
+                SaveDataPanel(new Rect(W / 2 - 330, 150, 660, 660), true);
+                if (G.mode == Game.Mode.World && Button(new Rect(W / 2 - 100, 840, 200, 52), "BACK")) { pauseSave = false; saveImport = null; saveMsg = null; }
+                return;
+            }
             Text(new Rect(0, H * 0.22f, W, 70), "PAUSED", 56, ACCENT, TextAnchor.MiddleCenter, true);
             float y = H * 0.22f + 110;
             if (Button(new Rect(W / 2 - 220, y, 440, 56), "RESUME", true)) { G.paused = false; Time.timeScale = 1; }
             if (Button(new Rect(W / 2 - 220, y + 68, 440, 56), "SETTINGS")) pauseSettings = true;
             if (Button(new Rect(W / 2 - 220, y + 136, 440, 56), "CONTROLS")) G.helpOpen = !G.helpOpen;
             if (Button(new Rect(W / 2 - 220, y + 204, 440, 56), "CODEX")) codexInPause = true;
-            if (Button(new Rect(W / 2 - 220, y + 272, 440, 56), "SAVE AND QUIT TO TITLE")) { G.QuitToTitle(); page = "main"; }
+            if (Button(new Rect(W / 2 - 220, y + 272, 440, 56), "SAVE DATA")) { pauseSave = true; saveMsg = null; saveImport = null; }
+            if (Button(new Rect(W / 2 - 220, y + 340, 440, 56), "SAVE AND QUIT TO TITLE")) { G.QuitToTitle(); page = "main"; }
         }
 
         void Codex()

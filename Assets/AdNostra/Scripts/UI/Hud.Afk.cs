@@ -22,7 +22,7 @@ namespace AdNostra
                 if (Button(br, "AFK MODE  ·  B")) G.ToggleWindow("afk");
                 return;
             }
-            float h = 132;
+            float bh = touch ? 46 : 34, h = touch ? 170 : 132;
             var r = new Rect(x, y, w, h);
             Panel(r);
             float pulse = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 4);
@@ -33,8 +33,9 @@ namespace AdNostra
             Text(new Rect(r.x + 14, r.y + 36, w - 28, 22), G.afkStatus, 14, TEXT);
             string stats = "<color=#ff8a9a>⚔ " + G.AfkKills + "</color>   <color=#c9a3ff>✦ " + G.afkXp.ToString("N0") + " XP</color>   <color=#6fe3ff>⬡ " + G.AfkCredits.ToString("N0") + "</color>   <color=#9fe0a8>✚ " + G.AfkItems + "</color>" + (G.afkDeaths > 0 ? "   <color=#a8a8a8>☠ " + G.afkDeaths + "</color>" : "");
             Text(new Rect(r.x + 14, r.y + 60, w - 28, 22), stats, 14, TEXT);
-            if (Button(new Rect(r.x + 14, r.y + 88, (w - 38) / 2, 34), "SETTINGS")) G.ToggleWindow("afk");
-            if (Button(new Rect(r.x + 24 + (w - 38) / 2, r.y + 88, (w - 38) / 2, 34), "STOP" + (touch ? "" : "  ·  B"), true)) G.StopAfk(null);
+            if (Button(new Rect(r.x + 14, r.y + 88, (w - 38) / 2, bh), "SETTINGS")) G.ToggleWindow("afk");
+            if (Button(new Rect(r.x + 24 + (w - 38) / 2, r.y + 88, (w - 38) / 2, bh), "STOP" + (touch ? "" : "  ·  B"), true)) G.StopAfk(null);
+            if (touch) Text(new Rect(r.x + 14, r.y + 88 + bh + 6, w - 28, 22), "Touch the left side of the screen to take over", 14, DIM);
             afkPanelH = h + 12;
         }
 
@@ -42,23 +43,24 @@ namespace AdNostra
         void AfkWindow()
         {
             G.AfkEnsureLoaded();
-            var r = new Rect(W / 2 - 400, H / 2 - 330, 800, 660);
+            bool touch = TouchControls.Active; int small = touch ? 16 : 13;   // (on touch this is drawn larger: Hud.cs calls it in touch space)
+            var r = new Rect(W / 2 - 400, Mathf.Max(10, H / 2 - 330), 800, 660);
             Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.35f));
             Panel(r);
             Text(new Rect(r.x + 30, r.y + 22, 600, 36), "AFK MODE", 30, AFK_C, TextAnchor.UpperLeft, true);
             if (Button(new Rect(r.xMax - 70, r.y + 20, 46, 46), "✕")) G.ui = null;
-            Text(new Rect(r.x + 30, r.y + 64, r.width - 60, 44), "Your Ascendant plays on its own while you're away. Press <b>B</b> any time to start or stop. Moving yourself (WASD, Space or Q) takes the controls straight back.", 15, DIM, TextAnchor.UpperLeft, false, false, true);
+            Text(new Rect(r.x + 30, r.y + 64, r.width - 60, 50), touch ? "Your Ascendant plays on its own while you're away. The screen stays on and the game runs at 30 fps to save battery. Touch the left side of the screen to take the controls back." : "Your Ascendant plays on its own while you're away. Press <b>B</b> any time to start or stop. Moving yourself (WASD, Space or Q) takes the controls straight back.", touch ? 16 : 15, DIM, TextAnchor.UpperLeft, false, false, true);
 
             // the job
             float y = r.y + 122;
             Text(new Rect(r.x + 30, y, 200, 24), "WHAT TO DO", 14, ACCENT, TextAnchor.UpperLeft, true);
-            string[] desc = { "Fight the Remnants of a district, kill after kill", "Mine, chop and salvage, node after node", "Hunt, and gather nearby while the Remnants come back" };
+            string[] desc = { "Fight a district's Remnants", "Mine, chop and salvage", "Hunt, and gather between fights" };
             float bw = (r.width - 60 - 24) / 3;
             for (int i = 0; i < 3; i++)
             {
-                var b = new Rect(r.x + 30 + i * (bw + 12), y + 28, bw, 50);
+                var b = new Rect(r.x + 30 + i * (bw + 12), y + 28, bw, touch ? 58 : 50);
                 if (Button(b, Game.AFK_JOB_NAMES[i], (int)G.afkJob == i)) { G.afkJob = (Game.AfkJob)i; G.AfkSave(); }
-                Text(new Rect(b.x + 4, b.yMax + 6, b.width - 8, 40), desc[i], 13, (int)G.afkJob == i ? TEXT : DIM, TextAnchor.UpperCenter, false, false, true);
+                Text(new Rect(b.x + 4, b.yMax + 6, b.width - 8, 40), desc[i], small, (int)G.afkJob == i ? TEXT : DIM, TextAnchor.UpperCenter, false, false, true);
             }
 
             // where, and what to gather
@@ -66,7 +68,7 @@ namespace AdNostra
             bool hunts = G.afkJob != Game.AfkJob.Gather, gathers = G.afkJob != Game.AfkJob.Hunt;
             AfkPicker(new Rect(r.x + 30, y, r.width - 60, 44), "DISTRICT", G.AfkZoneLabel(), hunts, d => G.AfkCycleZone(d));
             AfkPicker(new Rect(r.x + 30, y + 56, r.width - 60, 44), "GATHER", G.AfkSkillLabel(), gathers, d => G.AfkCycleSkill(d));
-            if (G.afkJob == Game.AfkJob.Grind) Text(new Rect(r.x + 30, y + 104, r.width - 60, 20), "Grinding gathers only at the nodes in and around the district.", 13, DIM);
+            if (G.afkJob == Game.AfkJob.Grind) Text(new Rect(r.x + 30, y + 104, r.width - 60, 22), "Grinding gathers only at the nodes in and around the district.", small, DIM);
 
             // what it may do on its own
             y += 134;
@@ -88,7 +90,7 @@ namespace AdNostra
             if (Button(left, "◀", false, on)) cycle(-1);
             if (Button(right, "▶", false, on)) cycle(1);
             Tex(new Rect(left.xMax + 8, r.y, right.x - left.xMax - 16, r.height), slotT, new Color(1, 1, 1, on ? 1 : 0.4f));
-            Text(new Rect(left.xMax + 8, r.y, right.x - left.xMax - 16, r.height), value, 16, on ? AFK_C : DIM, TextAnchor.MiddleCenter, true);
+            Text(new Rect(left.xMax + 8, r.y, right.x - left.xMax - 16, r.height), value, TouchControls.Active ? 18 : 16, on ? AFK_C : DIM, TextAnchor.MiddleCenter, true);
         }
 
         void AfkToggle(Rect r, string label, ref bool v)
@@ -96,7 +98,7 @@ namespace AdNostra
             var box = new Rect(r.x, r.y + 3, 30, 30);
             Tex(box, slotT, Color.white);
             if (v) Text(box, "✓", 20, AFK_C, TextAnchor.MiddleCenter, true);
-            Text(new Rect(r.x + 44, r.y, r.width - 44, r.height), label, 16, v ? TEXT : DIM, TextAnchor.MiddleLeft);
+            Text(new Rect(r.x + 44, r.y, r.width - 44, r.height), label, TouchControls.Active ? 18 : 16, v ? TEXT : DIM, TextAnchor.MiddleLeft);
             uiRects.Add(r);
             if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { v = !v; G.AfkSave(); }
         }

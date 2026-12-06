@@ -182,6 +182,7 @@ namespace AdNostra
             for (int i = 0; i < top.Count; i++) { var b = top[i]; b.pill = true; b.rect = new Rect(x0 + i * (bw + gap), 12, bw, 46); b.visible = true; }
 
             if (!gameplay) return;
+            if (G.afkOn) return;   // AFK mode plays: no buttons to knock by accident (the stick on the left still takes over)
 
             // the action cluster under the right thumb
             var C = new Vector2(W - 120, H - 120);

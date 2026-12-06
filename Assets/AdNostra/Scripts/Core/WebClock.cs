@@ -17,6 +17,9 @@ namespace AdNostra
         [DllImport("__Internal")] static extern int AdNostra_IsMobile();
         [DllImport("__Internal")] static extern string AdNostra_Prompt(string title, string value);
         [DllImport("__Internal")] static extern void AdNostra_Loaded();
+        [DllImport("__Internal")] static extern void AdNostra_WakeLock(int on);
+        // keep the screen awake (AFK mode on a phone); does nothing where the page isn't allowed to
+        public static void WakeLock(bool on) { try { AdNostra_WakeLock(on ? 1 : 0); } catch { } }
         // tell the page the game has finished loading (it saves everything for offline play then)
         public static void NotifyLoaded() { try { AdNostra_Loaded(); } catch { } }
 
@@ -54,6 +57,7 @@ namespace AdNostra
         public static bool IsMobileBrowser => false;
         public static string Prompt(string title, string value) => null;
         public static void NotifyLoaded() { }
+        public static void WakeLock(bool on) { }
 #endif
         public static bool IsWeb => Application.platform == RuntimePlatform.WebGLPlayer;
     }
