@@ -36,7 +36,7 @@ namespace AdNostra
         public int AfkItems => save != null ? Mathf.Max(0, InvTotal() - afkItems0) : 0;
 
         Vector3? afkMove; bool afkSprint, afkBlock;
-        Player afkPlayer; Vector3 afkAnchor; bool afkResting; float afkDt, afkAtkT, afkRollT, afkDeadT, afkWanderT;
+        Player afkPlayer; Vector3 afkAnchor; bool afkResting; float afkDt, afkAtkT, afkRollT, afkDeadT, afkWanderT, afkBlockHoldT, afkRestT = -100;
         Vector3 afkWander;
         readonly List<Vector3> afkPath = new List<Vector3>(); Vector3 afkGoal; float afkRepathT;
         float afkStuckT; Vector3 afkStuckPos; int afkStuck; float afkDetourT; int afkSide = 1; object afkGoalKey;
@@ -171,7 +171,7 @@ namespace AdNostra
             { StopAfk("you took the controls"); return; }
 
             afkDt = dt; afkTime += dt;
-            afkAtkT -= dt; afkRollT -= dt; afkDetourT -= dt;
+            afkAtkT -= dt; afkRollT -= dt; afkDetourT -= dt; afkBlockHoldT -= dt;
             afkMove = null; afkSprint = false; afkBlock = false;
             var P = player;
 
@@ -207,7 +207,14 @@ namespace AdNostra
                     {
                         afkStatus = (AfkTooStrong(P) != null ? "Running from something too strong · to " : "Hurt and out of flasks · back to ") + b.name;
                         afkGoalKey = b;
-                        if (Travel(b.pos, 2.6f, true)) { RestAt(b); afkResting = false; afkPath.Clear(); }
+                        if (Travel(b.pos, 2.6f, true))
+                        {
+                            bool needRest = P.hp < P.MaxHp * 0.95f || save.flasks < save.flaskMax;
+                            if (needRest && time - afkRestT > 15) { RestAt(b); afkRestT = time; }
+                            afkPath.Clear();
+                            if (AfkTooStrong(P) == null) afkResting = false;
+                            else afkStatus = "Holding at " + b.name + " until it's safe";
+                        }
                         return;
                     }
                     afkResting = false;
@@ -219,7 +226,7 @@ namespace AdNostra
 
             // something far above its power after it (a dragon's Sworn, say): run for a beacon instead of fighting
             var big = AfkTooStrong(P);
-            if (big != null && afkRest) { afkResting = true; afkPath.Clear(); P.SetLock(null); return; }
+            if (big != null) { afkResting = true; afkPath.Clear(); P.SetLock(null); return; }
 
             // anything coming for it gets fought first, whatever the job
             var foe = AfkAttacker(P);
@@ -262,7 +269,7 @@ namespace AdNostra
             if ((afkWanderT -= afkDt) <= 0 || Flat(P.pos - afkWander) < 3)
             {
                 afkWanderT = Random.Range(7f, 12f);
-                var rp = Random.insideUnitCircle * r * 0.55f; afkWander = new Vector3(c.x + rp.x, 0, c.z + rp.y);
+                afkWander = world.FreeSpot(c, r * 0.35f, r * 0.7f); afkWander.y = 0;
             }
             afkStatus = "Waiting for Remnants to come back · " + Title(name);
             afkGoalKey = "wander";
@@ -293,7 +300,7 @@ namespace AdNostra
             {
                 afkStatus = "Heading to the " + best.N.name.ToLowerInvariant();
                 afkGoalKey = best;
-                if (Travel(best.pos, 2.4f, bd > 25))
+                if (Travel(best.pos, 3.0f, bd > 25))
                 {
                     if (P.vel.magnitude < 1.2f && !P.Busy) { StartGather(best); afkStatus = best.N.verb + " the " + best.N.name.ToLowerInvariant(); }
                 }
@@ -320,7 +327,7 @@ namespace AdNostra
             Remnant best = null; float bd = 22;
             foreach (var e in enemies)
             {
-                if (!CanFight(e) || e.dragon || !e.chasing || e.npcTarget != null || e.pl > Mathf.Max(1, PlayerPL) + 2) continue;
+                if (!CanFight(e) || e.dragon || e.isBoss || !e.chasing || e.npcTarget != null || e.pl > Mathf.Max(1, PlayerPL) + 2) continue;
                 float d = Flat(e.pos - P.pos); if (d < bd) { bd = d; best = e; }
             }
             return best;
@@ -329,7 +336,7 @@ namespace AdNostra
         Remnant AfkTooStrong(Player P)
         {
             foreach (var e in enemies)
-                if (e.alive && !e.removed && e.chasing && e.npcTarget == null && !(CatharsisFriend && !e.dragon) && (e.dragon || e.pl > Mathf.Max(1, PlayerPL) + 2) && Flat(e.pos - P.pos) < 18) return e;
+                if (e.alive && !e.removed && e.chasing && e.npcTarget == null && !(CatharsisFriend && !e.dragon) && (e.dragon || e.isBoss || e.pl > Mathf.Max(1, PlayerPL) + 2) && Flat(e.pos - P.pos) < 18) return e;
             return null;
         }
 
@@ -340,7 +347,7 @@ namespace AdNostra
             Remnant best = null; float bs = float.MaxValue;
             foreach (var e in enemies)
             {
-                if (!CanFight(e) || e.dragon || e.isBoss || e.pl > pl + 1) continue;
+                if (!CanFight(e) || e.dragon || e.isBoss || e.returning || e.pl > pl + 1) continue;
                 if (Flat(e.pos - c) > r + 6) continue;
                 if (afkSkip.TryGetValue(e, out float until) && until > time) continue;
                 float s = Flat(e.pos - P.pos) + (e.pl > pl ? 25 : 0) + (e.chasing && e.npcTarget != null ? 15 : 0);   // leave others' fights for last
@@ -375,9 +382,15 @@ namespace AdNostra
             else { P.target = e; if (P.lockOn != null && P.lockOn != e) P.SetLock(null); }
 
             // its blow is coming: block it (and parry, with luck), or roll out of it without the stamina to block
+            if (afkBlockHoldT > 0 && P.st > 15 && !P.Busy) { afkBlock = true; return; }   // a bolt on its way
             if (e.wind > 0 && d < e.atkR + 1.5f && !P.Busy && P.rollT <= 0)
             {
-                if (P.st > 30) { afkBlock = true; return; }
+                if (P.st > 30)
+                {
+                    if (e.type == "drone") { afkBlockHoldT = e.wind + 0.9f; afkBlock = true; return; }
+                    if (e.wind <= 0.17f) { afkBlock = true; return; }   // inside the parry window as it lands
+                    afkMove = null; return;                             // wait for it, ready to parry
+                }
                 if (afkRollT <= 0 && P.st >= Data.Soul.roll)
                 {
                     var away = P.pos - e.pos; away.y = 0;
