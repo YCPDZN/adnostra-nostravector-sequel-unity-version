@@ -43,8 +43,22 @@ namespace AdNostra
 
         public static bool Has(string id) => protos.ContainsKey(id);
 
-        // loads every model; progress(0..1) after each
-        public static IEnumerator LoadAll(System.Action<float, string> progress)
+        // Loading is split so the title screen comes up quickly: Load(first) fetches only what the title and the
+        // world's build need (the soldier, Croxian, today's deputy); LoadRest() fetches everything else in the
+        // background while you're on the title screen. Entering the world waits for AllLoaded (Game.EnterWorld).
+        // The files are requested a few at a time ahead of the one being built, so reading (or, in a browser,
+        // downloading) the next ones overlaps building this one.
+        static readonly HashSet<string> attempted = new HashSet<string>();   // built, or failed: either way, done
+        public static bool AllLoaded { get; private set; }
+        public static float Progress => attempted.Count / (float)Files.Count;
+        public static string Current { get; private set; } = "";
+        const int AHEAD = 4;   // files held in memory at once (they are 2-8 MB each)
+
+        // the order the rest are loaded in: the playable bodies first (the Ascendant maker shows them), then the
+        // Hollowed, the Legends and the dragons
+        static readonly string[] ORDER = { "soldier", "croxian", "chompy", "grek", "erisian", "chompyf", "grekf", "erisianf", "alien", "orion", "malia", "darius", "nico", "james", "josiah", "tama", "ines", "tuldran", "taiman" };
+
+        public static IEnumerator Load(IList<string> ids, System.Action<float, string> progress = null)
         {
             if (!holder)
             {
@@ -52,69 +66,92 @@ namespace AdNostra
                 holder.gameObject.SetActive(false);
                 Object.DontDestroyOnLoad(holder.gameObject);
             }
-            int i = 0;
-            foreach (var kv in Files)
+            var queue = new List<string>();
+            foreach (var id in ids) if (Files.ContainsKey(id) && !attempted.Contains(id) && !queue.Contains(id)) queue.Add(id);
+            var reqs = new Dictionary<string, UnityWebRequest>();
+            int next = 0;
+            for (int i = 0; i < queue.Count; i++)
             {
-                progress(i / (float)Files.Count, kv.Key);
-                if (!protos.ContainsKey(kv.Key))
-                {
-                    string path = System.IO.Path.Combine(Application.streamingAssetsPath, "Models", kv.Value);
+                while (reqs.Count < AHEAD && next < queue.Count)
+                {   // keep the next few files on their way
+                    string nid = queue[next++];
+                    string path = System.IO.Path.Combine(Application.streamingAssetsPath, "Models", Files[nid]);
                     string url = path.Contains("://") ? path : new System.Uri(path).AbsoluteUri;   // file:///C:/... on Windows, file:///home/... elsewhere
-                    using (var req = UnityWebRequest.Get(url))
-                    {
-                        yield return req.SendWebRequest();
-                        if (req.result != UnityWebRequest.Result.Success)
-                        {
-                            error = "Could not load " + kv.Value + ": " + req.error;
-                            Debug.LogError(error);
-                        }
-                        else
-                        {
-                            GameObject go = null;
-                            // The named characters' 110k-triangle sculpts are simplified by tier: coarse on Low (about 10k
-                            // triangles), finer on Medium and High, and kept whole on Ultra; the shipped low-poly copy takes
-                            // over beyond ~20 m whatever the tier. Their textures get one step more resolution than the
-                            // world's. The soldier is already light (16k) and kept as is. The Catharsis alien fills whole districts, so it is
-                            // always cut down to the soldier's weight (about 8k triangles on Low to 20k on Ultra).
-                            bool named = Named(kv.Key);
-                            var tier = Quality.tier;
-                            var opt = new GlbLoader.Options
-                            {
-                                maxTexture = named ? (tier == Quality.Tier.Low ? 512 : tier == Quality.Tier.Medium ? 1024 : 2048) : Quality.maxTexture,
-                                simplify = kv.Key == "soldier" ? 0
-                                    : kv.Key == "alien" ? (tier == Quality.Tier.Low ? 50 : tier == Quality.Tier.Medium ? 60 : tier == Quality.Tier.High ? 75 : 90)
-                                    : Race(kv.Key) ? (tier == Quality.Tier.Low ? 60 : tier == Quality.Tier.Medium ? 85 : tier == Quality.Tier.High ? 110 : 140)   // other Ascendants wear them too
-                                    : tier == Quality.Tier.Low ? 60 : tier == Quality.Tier.Medium ? 85 : tier == Quality.Tier.High ? 130 : 0,
-                            };
-                            try { go = GlbLoader.Load(req.downloadHandler.data, kv.Key, opt); }
-                            catch (System.Exception ex) { error = kv.Value + ": " + ex.Message; Debug.LogException(ex); }
-                            if (go && (kv.Key == "tuldran" || kv.Key == "taiman"))
-                            {   // the dragons have no low-poly copy: make one (about 80k triangles down to 15k)
-                                foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-                                    smr.sharedMesh = MeshKit.Simplify(smr.sharedMesh, 60, 8);
-                            }
-                            if (go)
-                            {
-                                go.transform.SetParent(holder, false);
-                                var b = Measure(go);
-                                heights[kv.Key] = b.size.y;
-                                if (kv.Key == "croxian") Weapons.Scythe().SetParent(go.transform, false);
-                                if (named) Enhance(go);
-                                if (Race(kv.Key))   // Erisian's filled-in back and the shaved chins show only when chosen (Appearance)
-                                    foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name.EndsWith("_back") || t.name.EndsWith("_shaved")) t.gameObject.SetActive(false);
-                                protos[kv.Key] = go;
-                            }
-                        }
-                    }
+                    var r = UnityWebRequest.Get(url); r.SendWebRequest(); reqs[nid] = r;
                 }
-                i++;
+                string id = queue[i];
+                Current = id;
+                progress?.Invoke(i / (float)queue.Count, id);
+                var req = reqs[id];
+                while (!req.isDone) yield return null;
+                if (!attempted.Contains(id))   // (LoadRest and an urgent Load may overlap)
+                {
+                    if (req.result != UnityWebRequest.Result.Success)
+                    {
+                        error = "Could not load " + Files[id] + ": " + req.error;
+                        Debug.LogError(error);
+                    }
+                    else Build(id, req.downloadHandler.data);
+                    attempted.Add(id);
+                }
+                req.Dispose(); reqs.Remove(id);
                 yield return null;
             }
-            // the downloaded .glb files and the uncompressed texture copies are garbage now; give the memory back
-            // before the world is built (it matters on 4 GB machines)
+            progress?.Invoke(1, "done");
+        }
+
+        // everything not loaded yet, in ORDER; then the memory the files used is given back
+        public static IEnumerator LoadRest(System.Action<float, string> progress = null)
+        {
+            var all = new List<string>(ORDER);
+            foreach (var k in Files.Keys) if (!all.Contains(k)) all.Add(k);
+            yield return Load(all, progress);
+            // the downloaded .glb files and the uncompressed texture copies are garbage now (it matters on 4 GB machines)
             yield return Resources.UnloadUnusedAssets();
             System.GC.Collect();
-            progress(1, "done");
+            AllLoaded = true; Current = "";
+        }
+
+        // the old single step: everything, before going on
+        public static IEnumerator LoadAll(System.Action<float, string> progress) { yield return LoadRest(progress); }
+
+        static void Build(string key, byte[] data)
+        {
+            var kv = new KeyValuePair<string, string>(key, Files[key]);
+            GameObject go = null;
+            // The named characters' 110k-triangle sculpts are simplified by tier: coarse on Low (about 10k
+            // triangles), finer on Medium and High, and kept whole on Ultra; the shipped low-poly copy takes
+            // over beyond ~20 m whatever the tier. Their textures get one step more resolution than the
+            // world's. The soldier is already light (16k) and kept as is. The Catharsis alien fills whole districts, so it is
+            // always cut down to the soldier's weight (about 8k triangles on Low to 20k on Ultra).
+            bool named = Named(kv.Key);
+            var tier = Quality.tier;
+            var opt = new GlbLoader.Options
+            {
+                maxTexture = named ? (tier == Quality.Tier.Low ? 512 : tier == Quality.Tier.Medium ? 1024 : 2048) : Quality.maxTexture,
+                simplify = kv.Key == "soldier" ? 0
+                    : kv.Key == "alien" ? (tier == Quality.Tier.Low ? 50 : tier == Quality.Tier.Medium ? 60 : tier == Quality.Tier.High ? 75 : 90)
+                    : Race(kv.Key) ? (tier == Quality.Tier.Low ? 60 : tier == Quality.Tier.Medium ? 85 : tier == Quality.Tier.High ? 110 : 140)   // other Ascendants wear them too
+                    : tier == Quality.Tier.Low ? 60 : tier == Quality.Tier.Medium ? 85 : tier == Quality.Tier.High ? 130 : 0,
+            };
+            try { go = GlbLoader.Load(data, kv.Key, opt); }
+            catch (System.Exception ex) { error = kv.Value + ": " + ex.Message; Debug.LogException(ex); }
+            if (go && (kv.Key == "tuldran" || kv.Key == "taiman"))
+            {   // the dragons have no low-poly copy: make one (about 80k triangles down to 15k)
+                foreach (var smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    smr.sharedMesh = MeshKit.Simplify(smr.sharedMesh, 60, 8);
+            }
+            if (go)
+            {
+                go.transform.SetParent(holder, false);
+                var b = Measure(go);
+                heights[kv.Key] = b.size.y;
+                if (kv.Key == "croxian") Weapons.Scythe().SetParent(go.transform, false);
+                if (named) Enhance(go);
+                if (Race(kv.Key))   // Erisian's filled-in back and the shaved chins show only when chosen (Appearance)
+                    foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name.EndsWith("_back") || t.name.EndsWith("_shaved")) t.gameObject.SetActive(false);
+                protos[kv.Key] = go;
+            }
         }
 
         // the playable races' bodies (besides the soldier armour, which is the human's)

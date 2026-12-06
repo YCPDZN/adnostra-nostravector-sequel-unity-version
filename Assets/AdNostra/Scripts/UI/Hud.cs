@@ -10,7 +10,7 @@ namespace AdNostra
     //
     // The look: Bahnschrift (Segoe UI or Arial where it's missing), dark glass panels with rounded corners and a fine
     // cyan edge: the interface's accent is Concord cyan throughout. Every label goes through one reusable style.
-    public class Hud : MonoBehaviour
+    public partial class Hud : MonoBehaviour   // (the chat channels, notifications and the guild window: Hud.Social.cs)
     {
         public static bool MouseOverUI;
         static float hurtT;
@@ -367,7 +367,8 @@ namespace AdNostra
             // the progress bar: a track, the fill with a bright leading spark, the percentage and what is loading
             float lw = 640, ly = y + 192;
             float k = Mathf.Clamp01(G.loadProgress);
-            if (Event.current.type == EventType.Repaint) shownProgress = Mathf.MoveTowards(shownProgress, k, Time.unscaledDeltaTime * 0.9f);
+            if (k < shownProgress - 0.25f) shownProgress = k;   // a second wait (entering before everything loaded) starts its bar afresh
+            if (Event.current.type == EventType.Repaint) shownProgress = Mathf.MoveTowards(shownProgress, k, Time.unscaledDeltaTime * 2.5f);
             Fill(new Rect(cx - lw / 2, ly, lw, 1.5f), new Color(0.14f, 0.3f, 0.36f, 0.9f * intro));
             Fill(new Rect(cx - lw / 2 - 1, ly - 4, 1.5f, 9.5f), new Color(0.3f, 0.6f, 0.7f, 0.8f * intro));
             Fill(new Rect(cx + lw / 2 - 0.5f, ly - 4, 1.5f, 9.5f), new Color(0.3f, 0.6f, 0.7f, 0.8f * intro));
@@ -495,6 +496,8 @@ namespace AdNostra
                 GUI.DrawTexture(new Rect(0, 0, W, H), uplinkT, ScaleMode.StretchToFill);
                 GUI.color = o;
             }
+            if (!Models.AllLoaded)   // the rest of the models load behind the title
+                Spaced(247, H - 58, "PREPARING THE CITY  ·  " + Mathf.RoundToInt(Models.Progress * 100) + "%", 15, new Color(FAINT.r, FAINT.g, FAINT.b, 0.55f + 0.2f * Mathf.Sin(now * 2.2f)), false, 0.3f, TextAnchor.MiddleLeft);
             GUI.matrix = keepM; W = keepW; H = keepH;
             TitleCrack();
         }
@@ -815,7 +818,7 @@ namespace AdNostra
             var p = new Rect(240, 320, 820, 680);
             Panel(p);
             Text(new Rect(p.x + 30, p.y + 22, 700, 40), "YOUR ASCENDANTS", 30, ACCENT, TextAnchor.UpperLeft, true);
-            Text(new Rect(p.x + 30, p.y + 62, 760, 40), "Play any of them, or make one a Resident: they live in the city as an ally, and will fight at your side if you ask.", 15, DIM, TextAnchor.UpperLeft, false, false, true);
+            Text(new Rect(p.x + 30, p.y + 62, 760, 40), "Play any of them, or make one a Resident: they live in the city as an ally and will fight at your side if you ask. A Resident can't be played until you recall them.", 15, DIM, TextAnchor.UpperLeft, false, false, true);
             var list = Roster.All;
             var view = new Rect(p.x + 20, p.y + 110, p.width - 40, p.height - 200);
             uiRects.Add(view);
@@ -828,7 +831,8 @@ namespace AdNostra
                 Tex(new Rect(r.x + 14, r.y + 20, 42, 42), fillT, Mats.Hex(s.visor));
                 Text(new Rect(r.x + 70, r.y + 12, 400, 30), "<b>" + s.name + "</b>  <color=#a8a8a8>Lv " + s.level + " " + Races.Get(s.race).name + " " + c.name + "  ·  " + Appearance.Pronouns(s.gender) + "  ·  ◆" + s.armour + "</color>", 20, TEXT);
                 Text(new Rect(r.x + 70, r.y + 44, 420, 24), s.resident ? "<color=#4dff9a>Resident of Ad-Nostra since " + s.residentSince + "</color>" : "Kills " + s.kills + "  ·  Played " + Mathf.FloorToInt(s.played / 3600) + "h " + Mathf.FloorToInt(s.played % 3600 / 60) + "m", 14, DIM);
-                if (GUI.Button(new Rect(r.xMax - 330, r.y + 18, 100, 46), "PLAY", btnGold)) { G.PlayAscendant(s); page = "main"; }
+                if (s.resident) Text(new Rect(r.xMax - 330, r.y + 18, 100, 46), "IN THE\nCITY", 13, new Color(0.3f, 1f, 0.6f, 0.8f), TextAnchor.MiddleCenter, true);   // recall them to play them
+                else if (GUI.Button(new Rect(r.xMax - 330, r.y + 18, 100, 46), "PLAY", btnGold)) { G.PlayAscendant(s); page = "main"; }
                 if (GUI.Button(new Rect(r.xMax - 222, r.y + 18, 110, 46), s.resident ? "RECALL" : "RESIDENT", btn)) { if (s.resident) G.Recall(s); else G.MakeResident(s); }
                 if (GUI.Button(new Rect(r.xMax - 104, r.y + 18, 92, 46), "DELETE", btn)) pendingDelete = s;
             }
@@ -916,12 +920,12 @@ namespace AdNostra
             QuestTracker();
             if (G.home != null && G.home.building) BuildBar(); else Hotbar(P);
             CastBar();
-            ChatLog();
-            ChatInput();
+            if (G.ui != "chat") { ChatLog(); ChatInput(); }   // (on touch, the chat window shows it all)
             if (!touch) Hints();
             if (G.prompt != null && !G.dialogueOpen && G.ui == null && !touch) Prompt(G.prompt);   // on touch, the prompt is a button (TouchControls)
             if (G.centerMsgT > 0) Text(new Rect(0, H * 0.3f, W, 40), G.centerMsg, 24, new Color(1, 0.55f, 0.5f, Mathf.Clamp01(G.centerMsgT * 2)), TextAnchor.MiddleCenter, true);
             Banner();
+            Toasts();
             if (P.lockOn != null && P.lockOn.alive)
             {
                 var sp = ToGui(P.lockOn.pos + Vector3.up * (P.lockOn.type == "drone" ? 2.6f : P.lockOn.height * 0.6f));
@@ -930,7 +934,13 @@ namespace AdNostra
             if (touch) { S = keepS; W = keepW; H = 1080; GUI.matrix = keepM; }
             if (G.ui == "satchel") Satchel();
             if (G.ui == "map") Map(P);
-            if (G.dialogueOpen) Dialogue();
+            // the guild and chat windows and conversations: laid out for touch (larger) on a touch screen
+            InTouchSpace(() =>
+            {
+                if (G.ui == "guild") GuildWindow();
+                if (G.ui == "chat") ChatWindow(); else G.chatTyping = false;
+                if (G.dialogueOpen) Dialogue();
+            });
             if (G.sheetOpen) Sheet(P);
             if (G.helpOpen) Help();
             if (P.dead) Death();
@@ -964,7 +974,7 @@ namespace AdNostra
             {
                 var r = new Rect(24, y, 300, 50);
                 Panel(r, true);
-                Text(new Rect(r.x + 12, r.y + 5, 280, 22), "<b>" + b.name + "</b> <color=#a8a8a8>" + b.level + "</color>" + (b.alive ? "" : "  <color=#ff8a8a>FALLEN</color>"), 15, TEXT);
+                Text(new Rect(r.x + 12, r.y + 5, 280, 22), "<b>" + b.name + "</b> <color=#a8a8a8>" + b.level + "</color>" + (b.alive ? "" : "  <color=#ff8a8a>FALLEN</color>") + (b.helper && b.alive ? "  <color=#8fc2ff>HELPING</color>" : ""), 15, TEXT);
                 Bar(new Rect(r.x + 12, r.y + 30, 276, 10), b.alive ? b.hp / b.maxHp : 0, GREEN);
                 y += 58;
             }
@@ -1009,8 +1019,9 @@ namespace AdNostra
                 var sp = ToGui(n.pos + Vector3.up * 2.3f); if (!sp.HasValue) continue;
                 var col = n.legend ? ACCENT : n.party ? GREEN : n.resSave != null ? CYAN : new Color(0.85f, 0.9f, 1f);
                 Text(new Rect(sp.Value.x - 140, sp.Value.y - 36, 280, 20), (n.legend || n.resSave != null ? "◆" + n.pl + " " : "") + n.name + (n.legend ? "" : " " + n.level), 15, col, TextAnchor.MiddleCenter, true);
-                string sub = n.legend || n.resSave != null ? n.title : n.guild.Length > 0 ? "‹" + n.guild + "›" : "";
-                if (!string.IsNullOrEmpty(sub)) Text(new Rect(sp.Value.x - 140, sp.Value.y - 18, 280, 16), sub, 12, new Color(col.r, col.g, col.b, 0.7f), TextAnchor.MiddleCenter);
+                string sub = n.legend || n.resSave != null ? n.title : n.guild.Length > 0 ? "‹" + n.guild + "›" + (n.helper ? " · in your group" : "") : n.helper ? "in your group" : "";
+                bool mate = !n.ally && G.InGuild && n.guild == G.save.guild;   // your guild's own: their tag in the guild's green
+                if (!string.IsNullOrEmpty(sub)) Text(new Rect(sp.Value.x - 140, sp.Value.y - 18, 280, 16), sub, 12, mate ? new Color(Game.GUILD_C.r, Game.GUILD_C.g, Game.GUILD_C.b, 0.85f) : new Color(col.r, col.g, col.b, 0.7f), TextAnchor.MiddleCenter);
                 if (n.party || n.hp < n.maxHp) Bar(new Rect(sp.Value.x - 40, sp.Value.y, 80, 6), n.hp / n.maxHp, GREEN);
             }
             foreach (var e in G.enemies)
@@ -1161,41 +1172,9 @@ namespace AdNostra
             Text(new Rect(r.x + 14, r.y + 36, 332, h - 40), body, 15, TEXT, TextAnchor.UpperLeft, false, false, true);
         }
 
-        void ChatLog()
-        {
-            float x = 24, y = H - 70; int shown = 0;
-            if (G.chatOpen) Panel(new Rect(16, H - 330, 600, 320), true, false);
-            int most = TouchControls.Active && !G.chatOpen ? 4 : 10;   // under the thumb on touch: keep it short
-            for (int i = G.chat.Count - 1; i >= 0 && shown < most; i--)
-            {
-                var l = G.chat[i]; float age = G.time - l.t;
-                if (age > 30 && !G.chatOpen) break;
-                float a = G.chatOpen ? 1 : Mathf.Clamp01((30 - age) / 4);
-                Text(new Rect(x, y - 24 * (shown + 1), 580, 24), l.text, 15, new Color(l.col.r, l.col.g, l.col.b, a));
-                shown++;
-            }
-        }
+        // ChatLog and ChatInput: Hud.Social.cs
 
-        // Enter to talk; Enter again to send, Esc to cancel
-        void ChatInput()
-        {
-            var e = Event.current;
-            bool ret = e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
-            if (!G.chatOpen)
-            {
-                if (ret && !G.dialogueOpen && !G.paused && G.ui == null) { G.chatOpen = true; chatText = ""; e.Use(); }
-                return;
-            }
-            if (ret) { G.chatOpen = false; G.SendChat(chatText); chatText = ""; e.Use(); return; }
-            if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { G.chatOpen = false; chatText = ""; e.Use(); return; }
-            var r = new Rect(24, H - 54, 580, 38);
-            uiRects.Add(r);
-            GUI.SetNextControlName("chat");
-            chatText = GUI.TextField(r, chatText, 200, field);
-            GUI.FocusControl("chat");
-        }
-
-        static readonly string[] HINT_KEYS = { "F1", "M", "I", "C" }, HINT_WHAT = { "Controls", "Map", "Satchel", "Character" };
+        static readonly string[] HINT_KEYS = { "F1", "M", "I", "J", "C" }, HINT_WHAT = { "Controls", "Map", "Satchel", "Guilds", "Character" };
         void Hints()
         {
             if (G.chatOpen) return;
@@ -1232,22 +1211,30 @@ namespace AdNostra
         // ---------------------------------------------------------------- windows
         void Dialogue()
         {
-            int n = G.dialogueButtons.Count, cols = 3, rows = (n + cols - 1) / cols;
-            float bw = 296, bh = 50, gap = 12;
-            float textH = Mathf.Clamp(TextH(G.dialogueText ?? "", 19, 900), 60, 460);
+            // sized to the screen: on touch it is drawn larger (InTouchSpace), with taller buttons, and the text gets
+            // smaller rather than running off a short screen
+            bool touch = TouchControls.Active;
+            float pw = Mathf.Min(960, W - 32), tw = pw - 60;
+            int n = G.dialogueButtons.Count, cols = pw < 760 ? 2 : 3, rows = (n + cols - 1) / cols;
+            float gap = 12, bw = (tw - gap * (cols - 1)) / cols, bh = touch ? 60 : 50;
+            float top0 = touch ? 66 : 60, room = H - top0 - 16 - (110 + 30 + rows * (bh + gap));
+            int fs = 19;
+            float textH = Mathf.Max(60, TextH(G.dialogueText ?? "", fs, tw));
+            if (textH > room) { fs = 16; textH = Mathf.Max(60, TextH(G.dialogueText ?? "", fs, tw)); }
+            textH = Mathf.Min(textH, Mathf.Max(60, Mathf.Min(460, room)));
             float h = 110 + textH + 30 + rows * (bh + gap);
-            var r = new Rect(W / 2 - 480, Mathf.Max(60, H / 2 - h / 2), 960, h);
+            var r = new Rect(W / 2 - pw / 2, Mathf.Max(top0, H / 2 - h / 2), pw, h);
             Panel(r);
-            Text(new Rect(r.x + 30, r.y + 22, 900, 30), G.dialogueTitle, 20, ACCENT, TextAnchor.UpperLeft, true);
-            if (!string.IsNullOrEmpty(G.dialogueSub)) Text(new Rect(r.x + 30, r.y + 52, 900, 22), G.dialogueSub, 14, DIM);
-            Fill(new Rect(r.x + 30, r.y + 82, 900, 1), new Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.25f));
-            Text(new Rect(r.x + 30, r.y + 96, 900, textH), G.dialogueText ?? "", 19, TEXT, TextAnchor.UpperLeft, false, false, true);
+            Text(new Rect(r.x + 30, r.y + 22, tw, 30), G.dialogueTitle, 20, ACCENT, TextAnchor.UpperLeft, true);
+            if (!string.IsNullOrEmpty(G.dialogueSub)) Text(new Rect(r.x + 30, r.y + 52, tw, 22), G.dialogueSub, 14, DIM);
+            Fill(new Rect(r.x + 30, r.y + 82, tw, 1), new Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.25f));
+            Text(new Rect(r.x + 30, r.y + 96, tw, textH), G.dialogueText ?? "", fs, TEXT, TextAnchor.UpperLeft, false, false, true);
             float top = r.yMax - 24 - rows * (bh + gap) + gap;
             for (int i = 0; i < n; i++)
             {
                 var (lbl, act) = G.dialogueButtons[i];
                 int row = i / cols, col = i % cols;
-                bool primary = lbl.StartsWith("ACCEPT") || lbl.StartsWith("COMPLETE") || lbl.StartsWith("FIGHT") || lbl.StartsWith("LANTERN");
+                bool primary = lbl.StartsWith("ACCEPT") || lbl.StartsWith("COMPLETE") || lbl.StartsWith("FIGHT") || lbl.StartsWith("LANTERN") || lbl.StartsWith("JOIN") || lbl.StartsWith("NEED A HAND");
                 if (Button(new Rect(r.x + 30 + col * (bw + gap), top + row * (bh + gap), bw, bh), lbl, primary)) { act(); break; }
             }
         }
@@ -1413,7 +1400,8 @@ namespace AdNostra
             { "Tab  /  Z", "Lock on (Tab again to switch)  /  let go" }, { "1 – 2  ·  3", "Class abilities  ·  Concord Flask" },
             { "E", "Talk, rest at a beacon, ride the tram, gather, read the plaque" },
             { "I  ·  K", "Satchel, skills and crafting  ·  straight to crafting" }, { "M", "Map of Ad-Nostra" }, { "H", "Build at your Homestead" },
-            { "C  ·  G", "Character  ·  dance" }, { "Enter", "Chat (/help, /who, /party, /dismiss, /wave, /salute, /loc)" }, { "Esc", "Close a window, or the menu" } };
+            { "C  ·  G", "Character  ·  dance" }, { "J", "Guilds: join one, see who's online, ask them for help" },
+            { "Enter  ·  Tab", "Chat  ·  switch channel (General, Guild, Exciting RP, Beef)" }, { "/w  /r  /g", "Whisper  ·  reply  ·  guild chat (/help for the rest)" }, { "Esc", "Close a window, or the menu" } };
 
         void Help()
         {
@@ -1425,7 +1413,7 @@ namespace AdNostra
                 Text(new Rect(r.x + 30, r.y + 72 + i * 32, 230, 28), HELP[i, 0], 16, ACCENT, TextAnchor.UpperLeft, true);
                 Text(new Rect(r.x + 270, r.y + 72 + i * 32, 540, 28), HELP[i, 1], 16, TEXT);
             }
-            Text(new Rect(r.x + 30, r.y + 600, 780, 180), "<color=#6fe3ff><b>COMBAT</b></color>   Stamina pays for attacks, rolls, sprinting and blocked blows, and comes back once you stop. Remnants telegraph every blow with a red glint: roll through it, block it or parry it. Strike one that's turned away for a backstab. Something two power levels above you hits far harder and shrugs off your blows: Ilse Varn in the plaza sells stronger armour. Rest at a Concord Beacon to refill your flasks.", 15, TEXT, TextAnchor.UpperLeft, false, false, true);
+            Text(new Rect(r.x + 30, r.y + 662, 780, 130), "<color=#6fe3ff><b>COMBAT</b></color>   Stamina pays for attacks, rolls, sprinting and blocked blows, and comes back once you stop. Remnants telegraph every blow with a red glint: roll through it, block it or parry it. Strike one that's turned away for a backstab. Something two power levels above you hits far harder and shrugs off your blows: Ilse Varn in the plaza sells stronger armour. Rest at a Concord Beacon to refill your flasks.", 15, TEXT, TextAnchor.UpperLeft, false, false, true);
         }
 
         void Death()

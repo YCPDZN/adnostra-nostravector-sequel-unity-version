@@ -45,12 +45,16 @@ The browser's world is right-handed and Unity's left-handed, so the loader mirro
 - **The Homestead** south-west of the city: build with blocks you craft (H)
 - **Trams** between fifteen stops, five of them out in the new wards (ride from any stop you've found), and a **world map** (M) plus minimap
 - **Power levels and armour**: every district has a power level; Ilse Varn in the plaza sells armour, flask charges and weapon tuning
-- **Several Ascendants**, and **Residents**: retire an Ascendant and they live in the city as an ally who levels up
+- **Several Ascendants**, and **Residents**: retire an Ascendant and they live in the city as an ally who levels up. A Resident can't be played (no Play or Continue) until you **Recall** them from the Ascendants roster. When one levels up, a notification card slides in at the side of the screen
+- **Guilds** (J, `Game.Social.cs`): five of them, each with a motto, a leader, a message of the day and a level to join (Concord Legion, Savannah Watch, Lantern Regulars, Pale Hunters, Dawnbreakers). Join from the guild window, with `/guild join name`, or by talking to a member you meet in the city (E on another Ascendant: wave, ask for a hand, ask about their guild, or invite them into yours). Your guild has its own channel, a roster of who's here, online elsewhere or away, and ranks you climb by fighting for it (Initiate, Member, Veteran, Officer). Your guildmates' tags show in green over their heads, and they cheer when you level up
+- **Four chat channels**, as tabs over the chat (Tab switches while typing; on touch, the channel button in the top row): **General** (everyone, as before), **Guild** (only while you're in one), **Exciting Roleplay** (a SFW roleplay hangout with its own select regulars, in character and unhinged) and **Beef Chat** (a select few Ascendants trash-talking each other for no reason; it swears, so it stays hidden behind a language warning until you accept it, and `/beef off` hides it again). Talk in a channel and its people answer you. Whispers: `/w name message`, `/r` to reply
+- **Asking the other Ascendants for help**, like a real MMO: say you need a hand in General or Guild ("can someone help me at the crater?", "lfg tuldran"), or whisper someone, and they answer. Some come and join your group for a few minutes (up to two at once, on top of your three companions; across the city they take the tram), some give a tip, some are busy. Questions ("how do I craft?", "where do I get armour?") get answers. They ask too: reply "me" or "sure" and they join you, and send a few credits as thanks afterwards
 
 ## Graphics and performance
 - **Runs on low-end PCs on every setting, Ultra included** (aimed at 4 GB laptops with basic integrated graphics). What makes that possible, on all tiers:
   - The Legends' 110k-triangle sculpts are simplified to 10–22k when loaded (textures kept), and beyond about 20 m they switch to the low-poly copies shipped in the models (~2.6k)
   - Model textures are compressed when loaded (about 194 MB uncompressed down to roughly 10–35 MB); the dragons are simplified too
+  - **A quicker start**: the loading screen only waits for what the title screen and the city's build need (the Ascendant armour, Croxian, and today's deputy if there is one). The other models load behind the title screen ("PREPARING THE CITY" at the bottom left), the next few files on their way while each one is built. Press Continue before that's done and the loading screen comes back just for the rest. Textures that need shrinking are shrunk in one pass instead of halving repeatedly
   - In fullscreen the game never renders more than 1080 lines (a 4K panel gets a 1080p image scaled up); no MSAA; short shadow distances; 60 fps cap
 - Quality tiers (Low / Medium / High / Ultra) only change cheap extras: shadows (none / hard / soft), bloom, render height (720 / 900 / 1080 / 1080), grass and crowd sizes, view distance, surface grain and cloud detail. Auto picks one from your hardware and steps down if the frame rate stays under 30
 - Bloom, ACES tonemapping, colour grading, contrast, adaptive sharpening, a faint lens fringe, vignette and fine grain (`Post.cs`)
@@ -84,7 +88,11 @@ The web build plays on phones and tablets, in landscape. The touch controls (`To
 - **Left thumb**: touch anywhere on the lower left for a stick. Push to the ring to run, drag past it to sprint
 - **Right thumb**: drag anywhere free to look, pinch to zoom. ⚔ attack (tap light, hold heavy) · ◈ block/parry (hold) · ⟳ slide/roll · ⬆ jump (hold to glide) · ◎ lock on (tap to lock or switch, hold to let go) · abilities and ⚗ flask along the bottom
 - **☝ prompt**: when there's something to talk to, rest at, gather or ride, the prompt is a button
-- **Top row**: MENU (BACK when a window is open), MAP, SATCHEL, HERO, BUILD (at the Homestead), CHAT
+- **Top row**: MENU (BACK when a window is open), MAP, SATCHEL, HERO, BUILD (at the Homestead), GUILD, CHAT (a dot means unread messages)
+- **The chat window** (CHAT): big channel tabs (General, Guild, Exciting RP, Beef), the whole log to scroll with a finger, and buttons for what you say most: Say Something (the phone's keyboard), Ask for Help, I'll Help (when someone's asking), Reply (to the last whisper), o/ and Thanks. The Beef Chat warning has big buttons too
+- **The guild window** (GUILD) fills the screen in large type; the guild and member lists scroll by dragging
+- **Talking to people** (☝ prompt on another Ascendant or a Legend): the conversation is drawn large, with taller buttons
+- **Notification cards** appear at the top of the screen. When someone asks the city for help, or whispers you, the card has a button (I'LL HELP, REPLY): one tap answers
 - **Building**: ✚ places a block at the crosshair, ◈ switches to removing; tap a block in the bar to pick it
 - Names and chat use the phone's own keyboard
 
@@ -93,4 +101,6 @@ The in-game HUD is drawn larger on touch screens. The menus and windows keep the
 To try the touch controls in the editor: Window → General → Device Simulator, pick a phone, press Play.
 
 ## Controls
-**Keyboard and mouse:** WASD move · Shift sprint · Space jump/flip/glide · Q slide or roll · Q+Space bullet jump · drag to look, wheel to zoom · left click light attack, hold for heavy · hold right mouse to block/parry · Tab lock on, Z to release · 1–2 abilities · 3 flask · E talk/rest/gather/ride · I satchel · K crafting · M map · H build (1–8 block, R remove) · C character · G dance · F1 controls · Esc menu
+**Keyboard and mouse:** WASD move · Shift sprint · Space jump/flip/glide · Q slide or roll · Q+Space bullet jump · drag to look, wheel to zoom · left click light attack, hold for heavy · hold right mouse to block/parry · Tab lock on, Z to release · 1–2 abilities · 3 flask · E talk/rest/gather/ride · I satchel · K crafting · M map · J guilds · H build (1–8 block, R remove) · C character · G dance · Enter chat (Tab for the next channel) · F1 controls · Esc menu
+
+**Chat commands:** `/help` · `/w name message`, `/r message` · `/g`, `/rp`, `/beef` (switch channel, or say something there) · `/guild` (window), `/guild list`, `/guild join name`, `/guild leave`, `/guild info` · `/party`, `/dismiss name` (helpers too) · `/who` · `/beef off`

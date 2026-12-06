@@ -9,7 +9,7 @@ namespace AdNostra
     {
         [System.NonSerialized] public Homestead home;
         [System.NonSerialized] public Places places;
-        public string ui;          // an open window: satchel | map | null
+        public string ui;          // an open window: satchel | map | guild | null
         public int satTab, satSel = -1;
         public class Gather { public GatherNode n; public float t, period, anim; }
         [System.NonSerialized] public Gather gather;
@@ -261,7 +261,7 @@ namespace AdNostra
         // ---------------------------------------------------------------- the roster: Ascendants and Residents
         public void PlayAscendant(SaveData s)
         {
-            if (s.resident) { s.resident = false; s.residentSince = null; }
+            if (s.resident) return;   // Residents live in the city: recall them first to play them again
             save = s; Roster.SetCurrent(s); s.Save();
             EnterWorld();
         }

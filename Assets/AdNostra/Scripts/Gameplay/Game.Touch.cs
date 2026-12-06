@@ -57,15 +57,12 @@ namespace AdNostra
 
         public void ToggleWindow(string which) { ui = ui == which ? null : which; }
 
-        // chat from a phone: the browser's own text box brings up the phone's keyboard
+        // the CHAT button on touch: the chat window (Hud.Social.cs), with its channels, the whole log to scroll,
+        // and buttons for what you'd say most (typing goes to the phone's keyboard from there)
         public void TouchChat()
         {
-            if (WebClock.IsWeb)
-            {
-                var s = WebClock.Prompt("Say something (or a /command)", "");
-                if (!string.IsNullOrWhiteSpace(s)) SendChat(s.Trim());
-            }
-            else { chatOpen = true; }
+            if (ui == "chat") { ui = null; chatTyping = false; }
+            else { ui = "chat"; SetChatTab(chatTab); }
         }
     }
 }

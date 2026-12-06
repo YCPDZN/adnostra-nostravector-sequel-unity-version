@@ -536,21 +536,29 @@ namespace AdNostra
             // halve until it fits the tier's limit, build the mips, compress, upload, and free the CPU copy
             Texture2D Finish(Texture2D tex, bool linear)
             {
-                while (tex.width > opt.maxTexture && tex.width >= 8 && tex.height >= 8)
+                // shrink by the whole factor in one pass (a box filter over f x f texels), rather than halving again
+                // and again: one read of the big texture and no in-between copies
+                int f = 1;
+                while (tex.width / f > opt.maxTexture && tex.width / f >= 8 && tex.height / f >= 8) f *= 2;
+                if (f > 1)
                 {
-                    int w = tex.width / 2, h = tex.height / 2;
+                    int W = tex.width, w = tex.width / f, h = tex.height / f, n = f * f, round = n / 2;
                     var a = tex.GetPixels32(); var b = new Color32[w * h];
-                    int W = tex.width;
                     for (int y = 0; y < h; y++)
                         for (int x = 0; x < w; x++)
                         {
-                            Color32 p0 = a[(y * 2) * W + x * 2], p1 = a[(y * 2) * W + x * 2 + 1], p2 = a[(y * 2 + 1) * W + x * 2], p3 = a[(y * 2 + 1) * W + x * 2 + 1];
-                            b[y * w + x] = new Color32((byte)((p0.r + p1.r + p2.r + p3.r + 2) >> 2), (byte)((p0.g + p1.g + p2.g + p3.g + 2) >> 2), (byte)((p0.b + p1.b + p2.b + p3.b + 2) >> 2), (byte)((p0.a + p1.a + p2.a + p3.a + 2) >> 2));
+                            int r = 0, g = 0, bl = 0, al = 0;
+                            for (int dy = 0; dy < f; dy++)
+                            {
+                                int row = (y * f + dy) * W + x * f;
+                                for (int dx = 0; dx < f; dx++) { var p = a[row + dx]; r += p.r; g += p.g; bl += p.b; al += p.a; }
+                            }
+                            b[y * w + x] = new Color32((byte)((r + round) / n), (byte)((g + round) / n), (byte)((bl + round) / n), (byte)((al + round) / n));
                         }
-                    var half = new Texture2D(w, h, TextureFormat.RGBA32, true, linear) { name = tex.name, wrapMode = tex.wrapMode, filterMode = tex.filterMode, anisoLevel = tex.anisoLevel };
-                    half.SetPixels32(b);
+                    var small = new Texture2D(w, h, TextureFormat.RGBA32, true, linear) { name = tex.name, wrapMode = tex.wrapMode, filterMode = tex.filterMode, anisoLevel = tex.anisoLevel };
+                    small.SetPixels32(b);
                     UnityEngine.Object.Destroy(tex);
-                    tex = half;
+                    tex = small;
                 }
                 bool canCompress = opt.compress && tex.width % 4 == 0 && tex.height % 4 == 0
                     && (!WebClock.IsWeb || SystemInfo.SupportsTextureFormat(TextureFormat.DXT5));   // phone GPUs in a browser have no DXT: keep those textures as they are

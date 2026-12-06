@@ -35,7 +35,9 @@ namespace AdNostra
         float govYaw = Mathf.PI, govLineT = 20;
 
         // messages the HUD shows
-        public class ChatLine { public string text; public Color col; public float t; }
+        // sys: a game message (loot, quests, levels), shown over every channel while the chat is closed; all: a whisper,
+        // shown in every channel. The General channel is 'chat'; the others are in Game.Social.cs
+        public class ChatLine { public string text; public Color col; public float t; public bool sys, all; }
         public readonly List<ChatLine> chat = new List<ChatLine>();
         public string centerMsg; public float centerMsgT;
         public string[] banner; public float bannerT;
@@ -79,8 +81,17 @@ namespace AdNostra
         IEnumerator Load()
         {
             mode = Mode.Loading;
-            yield return Models.LoadAll((p, what) => { loadProgress = p * 0.8f; loadWhat = what; });
-            loadWhat = "the savannah"; loadProgress = 0.85f;
+            // only what the title screen and the world's build need (Models.cs); the rest loads behind the title
+            var first = new List<string> { "soldier", "croxian" };
+            var dep = Deputy.Today;
+            if (dep != null)
+            {
+                var c = Lines.Characters().Find(x => x.S("id") == dep.id);
+                string m = c != null ? c.S("model") : null;
+                if (m != null && !first.Contains(m)) first.Add(m);
+            }
+            yield return Models.Load(first, (p, what) => { loadProgress = p * 0.55f; loadWhat = what; });
+            loadWhat = "the savannah"; loadProgress = 0.65f;
             yield return null;
             world = new World();
             world.Build();
@@ -93,6 +104,7 @@ namespace AdNostra
             stage = new TitleStage(world);
             yield return null;
             mode = Mode.Menu;
+            StartCoroutine(Models.LoadRest());   // the other Ascendants' bodies, the Hollowed, the Legends, the dragons
             save = SaveData.Exists ? SaveData.Load() : null;
             sound.PlayTheme();
             WebClock.NotifyLoaded();   // in a browser: the page can now save every file for offline play
@@ -113,6 +125,7 @@ namespace AdNostra
 
         public void EnterWorld()
         {
+            if (!Models.AllLoaded) { if (!waitingForModels) StartCoroutine(EnterWhenLoaded()); return; }
             if (save == null) save = SaveData.Load() ?? new SaveData();
             var start = save.rest == "plaza" || world.beacons.Count == 0 ? world.spawn : world.BeaconById(save.rest).pos + new Vector3(0, 0, 2.2f);
             Crafting.Ensure(save);
@@ -124,6 +137,7 @@ namespace AdNostra
             SpawnEnemies();
             SpawnPeople();
             RestoreParty();
+            InitSocial();   // guilds, the chat channels, help requests (Game.Social.cs)
             mode = Mode.World;
             sound.EnterWorld();
             if (deputy != null) Chat("Welcome to Ad-Nostra, " + save.name + ". Croxian Mascar is away today; " + deputy.name + " waits on his dais as Deputy Governor, just ahead.", Mats.Hex(0x6fe3ff));
@@ -132,6 +146,25 @@ namespace AdNostra
             Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
             Banner("SANCTUARY", "CONCORDIA PLAZA", "AD-NOSTRA · ANNO DOMINI 2137");
             zone = world.ZoneAt(player.pos); zoneInit = true;
+        }
+
+        // Continue or New Ascendant pressed before the background loading finished: the loading screen until it has
+        bool waitingForModels;
+        IEnumerator EnterWhenLoaded()
+        {
+            waitingForModels = true;
+            var was = mode;
+            mode = Mode.Loading;
+            while (!Models.AllLoaded)
+            {
+                loadProgress = Models.Progress;
+                loadWhat = string.IsNullOrEmpty(Models.Current) ? "the city" : Models.Current;
+                yield return null;
+            }
+            loadProgress = 1;
+            waitingForModels = false;
+            mode = was;   // (EnterWorld sets the world's mode)
+            EnterWorld();
         }
 
         public void QuitToTitle()
@@ -211,6 +244,7 @@ namespace AdNostra
             {
                 if (Input.GetKeyDown(KeyCode.I) || Input.GetKeyDown(KeyCode.K)) { ui = ui == "satchel" ? null : "satchel"; if (ui != null && Input.GetKeyDown(KeyCode.K)) satTab = 2; }
                 if (Input.GetKeyDown(KeyCode.M)) ui = ui == "map" ? null : "map";
+                if (Input.GetKeyDown(KeyCode.J)) ui = ui == "guild" ? null : "guild";
                 if (Input.GetKeyDown(KeyCode.H)) ToggleBuild(!home.building);
                 if (home.building)
                 {
@@ -524,6 +558,7 @@ namespace AdNostra
             int cr = e.isBoss ? 300 : e.dragon ? 1500 : Random.Range(2 + e.level, 7 + e.level * 3);
             save.credits += cr; save.kills++;
             Chat("You loot " + cr + " credits.", new Color(0.7f, 0.88f, 0.95f));
+            SocialKill(e);   // your guild standing, and the Ascendants helping you
             QuestEvent(e.isBoss ? "boss" : e.type);
             if (e.isBoss) { Chat(save.name + " has destroyed the Remnant of the Catharsis!", Mats.Hex(0x6fe3ff)); BossDisengage(); }
         }
@@ -540,6 +575,7 @@ namespace AdNostra
                 Banner("LEVEL UP", "LEVEL " + save.level, "YOUR POWER GROWS");
                 fx.Ring(player.pos, Mats.Hex(0xe8c46a), 6, 1.2f); fx.Burst(player.pos + Vector3.up, Mats.Hex(0xe8c46a), 40, 4);
                 Chat("Congratulations, you have reached level " + save.level + "!", Mats.Hex(0x6fe3ff));
+                GuildCheer(save.level);
                 save.Save();
             }
         }
@@ -586,10 +622,11 @@ namespace AdNostra
         // ---------------------------------------------------------------- messages
         public void Msg(string s) { centerMsg = s; centerMsgT = 1.3f; }
         public void Banner(string a, string b, string c = "") { banner = new[] { a, b, c }; bannerT = 2.8f; }
-        public void Chat(string s, Color c)
+        public void Chat(string s, Color c, bool sys = true)
         {
-            chat.Add(new ChatLine { text = s, col = c, t = time });
-            if (chat.Count > 40) chat.RemoveAt(0);
+            chat.Add(new ChatLine { text = s, col = c, t = time, sys = sys });
+            if (chat.Count > 60) chat.RemoveAt(0);
+            if (!sys && chatTab != CH_GENERAL) unread[CH_GENERAL] = Mathf.Min(99, unread[CH_GENERAL] + 1);
         }
 
         static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
