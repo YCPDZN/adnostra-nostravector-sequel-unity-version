@@ -10,6 +10,10 @@ namespace AdNostra.EditorTools
     // Puts the project on the plain Web platform, applies player settings that suit this game in a browser, adds the
     // main scene to the build and writes a release build to Builds/Web (next to Assets). "Build and Run" also starts
     // Unity's local web server and opens the game in your browser.
+    //
+    // To play a build on this PC, open Builds/Web/index.html: browsers won't let a page opened from disk fetch its
+    // files, but they do run its scripts, so every game file is also written as a script in Builds/Web/local
+    // (WriteLocalPacks), and the page (index.html) loads each one as the game asks for it.
     static class AdNostraWebBuild
     {
         const string SCENE = "Assets/Scenes/AdNostra.unity";
@@ -66,16 +70,19 @@ namespace AdNostra.EditorTools
             var s = report.summary;
             if (s.result == BuildResult.Succeeded)
             {
-                // the page's extra files (Unity copies the template folder too; this makes sure): the double-click
-                // launcher for this PC, and what makes the game installable and playable offline
-                foreach (var f in new[] { "Play Ad-Nostra.bat", "serve.ps1", "sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png" })
+                // the page's extra files (Unity copies the template folder too; this makes sure): what makes the game
+                // installable and playable offline
+                foreach (var f in new[] { "sw.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png" })
                 {
                     var src = Path.Combine("Assets/WebGLTemplates/AdNostra", f);
                     if (File.Exists(src)) File.Copy(src, Path.Combine(OUT, f), true);
                 }
+                // the old double-click launcher isn't needed any more: index.html opens by itself
+                foreach (var f in new[] { "Play Ad-Nostra.bat", "serve.ps1" }) { var old = Path.Combine(OUT, f); if (File.Exists(old)) File.Delete(old); }
+                WriteLocalPacks();
                 WriteOfflineList();
-                Debug.Log($"Ad-Nostra: web build done in {s.totalTime.TotalMinutes:0.0} min, {s.totalSize / (1024f * 1024f):0} MB → {Path.GetFullPath(OUT)}. To play it on this PC, double-click \"Play Ad-Nostra.bat\" there.");
-                if (!run) EditorUtility.RevealInFinder(Path.Combine(OUT, "Play Ad-Nostra.bat"));
+                Debug.Log($"Ad-Nostra: web build done in {s.totalTime.TotalMinutes:0.0} min, {s.totalSize / (1024f * 1024f):0} MB → {Path.GetFullPath(OUT)}. To play it on this PC, open index.html there.");
+                if (!run) EditorUtility.RevealInFinder(Path.Combine(OUT, "index.html"));
             }
             else
             {
@@ -93,7 +100,7 @@ namespace AdNostra.EditorTools
             {
                 string rel = f.Substring(root.Length).TrimStart('/', '\\').Replace('\\', '/');
                 string ext = Path.GetExtension(rel).ToLowerInvariant();
-                if (rel == "offline.json" || rel == "sw.js" || ext == ".bat" || ext == ".ps1") continue;
+                if (rel == "offline.json" || rel == "sw.js" || ext == ".bat" || ext == ".ps1" || rel.StartsWith("local/")) continue;   // (local/: only for playing from disk)
                 var parts = rel.Split('/');
                 for (int i = 0; i < parts.Length; i++) parts[i] = System.Uri.EscapeDataString(parts[i]);
                 files.Add("\"" + string.Join("/", parts) + "\"");
@@ -102,6 +109,48 @@ namespace AdNostra.EditorTools
             string version = System.DateTime.UtcNow.ToString("yyyyMMddHHmmss");
             File.WriteAllText(Path.Combine(root, "offline.json"), "{\n  \"version\": \"" + version + "\",\n  \"files\": [\n    " + string.Join(",\n    ", files) + "\n  ]\n}\n");
         }
+
+        // local/: every file the game fetches (the build's data, framework and code, and the models in StreamingAssets),
+        // each written as a script that hands its bytes (base64) to the page: __adnPut("Build/Web.data.unityweb", "...").
+        // local/local.js lists them. Opened from disk, index.html loads local.js, then each file's script when the game
+        // first asks for that file (so they aren't all in memory at once). Online, the page fetches the files as
+        // usual and never touches local/ (it can be left out of an upload).
+        static void WriteLocalPacks()
+        {
+            var root = Path.GetFullPath(OUT);
+            var dir = Path.Combine(root, "local");
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            Directory.CreateDirectory(dir);
+            var entries = new System.Collections.Generic.List<string>();
+            var files = new System.Collections.Generic.List<string>(Directory.GetFiles(root, "*", SearchOption.AllDirectories));
+            files.Sort(System.StringComparer.Ordinal);
+            int n = 0;
+            try
+            {
+                foreach (var f in files)
+                {
+                    string rel = f.Substring(root.Length).TrimStart('/', '\\').Replace('\\', '/');
+                    if (!(rel.StartsWith("Build/") || rel.StartsWith("StreamingAssets/"))) continue;
+                    if (rel.EndsWith(".loader.js")) continue;   // the page loads Unity's loader as a script already
+                    EditorUtility.DisplayProgressBar("Ad-Nostra", "Packing for playing from index.html: " + rel, n / (float)files.Count);
+                    string js = "p" + n++ + ".js";
+                    var bytes = File.ReadAllBytes(f);
+                    using (var w = new StreamWriter(Path.Combine(dir, js), false, new System.Text.UTF8Encoding(false)))
+                    {
+                        w.Write("__adnPut(" + JsString(rel) + ",\"");
+                        w.Write(System.Convert.ToBase64String(bytes));
+                        w.Write("\");\n");
+                    }
+                    entries.Add("  " + JsString(rel) + ": { \"src\": \"local/" + js + "\", \"size\": " + bytes.Length + " }");
+                }
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+            File.WriteAllText(Path.Combine(dir, "local.js"),
+                "// AD-NOSTRA: the game's files, for playing from index.html opened from disk (written by Ad-Nostra → Build for Web)\n" +
+                "window.__adnLocal = {\n" + string.Join(",\n", entries) + "\n};\n");
+        }
+
+        static string JsString(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
         static void ApplySettings()
         {
