@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="{{{ PRODUCT_NAME }}}">
+  <meta name="theme-color" content="#05080b">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #05080b;
+      overscroll-behavior: none; touch-action: none;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    }
+    #unity-canvas {
+      position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh;
+      display: block; background: #05080b; outline: none; touch-action: none;
+    }
+    #loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-family: "Bahnschrift", "Segoe UI", system-ui, sans-serif; letter-spacing: .35em; text-align: center;
+      pointer-events: none; transition: opacity .6s;
+      background: radial-gradient(ellipse at center, #0b1216 0%, #03050a 75%);
+    }
+    #loading .title { font-size: min(8vw, 56px); font-weight: 600; color: #e6f5ff; text-shadow: 0 0 24px rgba(51, 214, 255, .55); padding-left: .35em; }
+    #loading .sub { margin-top: .9em; font-size: min(2.8vw, 13px); color: #7fa3c2; padding-left: .35em; }
+    #bar { margin-top: 2.4em; width: min(60vw, 420px); height: 2px; background: rgba(255, 255, 255, .12); }
+    #bar > div { height: 100%; width: 0; background: #33d6ff; box-shadow: 0 0 12px #33d6ff; transition: width .2s; }
+    #rotate {
+      position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+      background: #05080b; color: #cfefff; font-family: system-ui, sans-serif; letter-spacing: .08em; text-align: center; z-index: 10;
+    }
+    #rotate .phone { width: 34px; height: 58px; border: 3px solid #33d6ff; border-radius: 7px; margin-bottom: 22px; animation: turn 2.2s ease-in-out infinite; }
+    @keyframes turn { 0%, 25% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+    @media (orientation: portrait) { body.mobile #rotate { display: flex; } }
+    #fromdisk {
+      position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 12;
+      background: radial-gradient(ellipse at center, #0b1216 0%, #03050a 75%); color: #cfefff; text-align: center;
+      font-family: "Bahnschrift", "Segoe UI", system-ui, sans-serif; padding: 24px; box-sizing: border-box;
+    }
+    #fromdisk .title { font-size: min(8vw, 52px); font-weight: 600; letter-spacing: .35em; padding-left: .35em; color: #e6f5ff; text-shadow: 0 0 24px rgba(51, 214, 255, .55); }
+    #fromdisk .msg { margin-top: 28px; max-width: 560px; font-size: 18px; line-height: 1.55; color: #b9d4e6; }
+    #fromdisk b { color: #33d6ff; }
+    #fromdisk .small { margin-top: 18px; font-size: 14px; color: #7fa3c2; }
+    #pill {
+      position: fixed; top: 14px; right: 14px; z-index: 9; display: none; max-width: 80vw;
+      padding: 10px 18px; border-radius: 22px; background: rgba(5, 12, 16, .9); border: 1px solid rgba(51, 214, 255, .65);
+      color: #d8f4ff; font: 15px system-ui, sans-serif; letter-spacing: .03em; cursor: pointer; box-shadow: 0 0 18px rgba(51, 214, 255, .25);
+    }
+    #warning {
+      position: fixed; left: 50%; top: 12px; transform: translateX(-50%); max-width: 90vw; z-index: 11; display: none;
+      background: rgba(10, 14, 18, .94); color: #ffd2d2; border: 1px solid #ff6a7a; padding: 8px 14px; font: 14px system-ui, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="loading">
+    <div class="title">AD-NOSTRA</div>
+    <div class="sub">DOWNLOADING</div>
+    <div id="bar"><div></div></div>
+  </div>
+  <div id="rotate"><div class="phone"></div><div>Turn your device sideways to play</div></div>
+  <div id="warning"></div>
+  <div id="pill"></div>
+  <div id="fromdisk">
+    <div class="title">AD-NOSTRA</div>
+    <div class="msg">Browsers won't run the game from <b>index.html</b> opened straight from your files.<br>
+      In this folder, double-click <b>Play Ad-Nostra.bat</b> instead: it opens the game in your browser.</div>
+    <div class="small">Online (itch.io or any web host), the game opens normally from its link.</div>
+  </div>
+  <script>
+    var canvas = document.querySelector("#unity-canvas");
+    var loading = document.querySelector("#loading");
+    var bar = document.querySelector("#bar > div");
+    var warning = document.querySelector("#warning");
+
+    var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+                   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);   // iPads say they're Macs
+
+    function showWarning(msg, type) {
+      if (type !== "error" && type !== "warning") return;
+      warning.textContent = msg; warning.style.display = "block";
+      if (type === "warning") setTimeout(function () { warning.style.display = "none"; }, 6000);
+    }
+
+    // Render at most 1080 lines on a computer and 720 on a phone, then let the browser scale the picture up: the
+    // game was tuned for that, and a phone's 3x screen would otherwise cost nine times the pixels.
+    function pickPixelRatio() {
+      var lines = isMobile ? 720 : 1080;
+      var shortSide = Math.max(1, Math.min(window.innerWidth, window.innerHeight));
+      return Math.max(0.5, Math.min(window.devicePixelRatio || 1, lines / shortSide));
+    }
+
+    if (isMobile) {
+      document.body.classList.add("mobile");
+      // no page zoom or scrolling: every gesture belongs to the game
+      document.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+      document.addEventListener("dblclick", function (e) { e.preventDefault(); });
+      // fullscreen and landscape on the first tap (Android; iPhones don't allow it: Add to Home Screen instead)
+      var goFull = function () {
+        var el = document.documentElement;
+        var req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!req || document.fullscreenElement || document.webkitFullscreenElement) return;
+        try {
+          var p = req.call(el, { navigationUI: "hide" });
+          var lock = function () { try { screen.orientation.lock("landscape").catch(function () {}); } catch (e) {} };
+          if (p && p.then) p.then(lock).catch(function () {}); else lock();
+        } catch (e) {}
+      };
+      window.addEventListener("touchend", goFull, { passive: true });
+    }
+    canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+    var buildUrl = "Build";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+      frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+      workerUrl: buildUrl + "/{{{ WORKER_FILENAME }}}",
+#endif
+      codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#if MEMORY_FILENAME
+      memoryUrl: buildUrl + "/{{{ MEMORY_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+      symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      showBanner: showWarning,
+      devicePixelRatio: pickPixelRatio(),
+    };
+
+    // Opened straight from disk (file://), the browser blocks the game's files and Unity can only report
+    // "Script error". Say what to do instead, and don't try to load.
+    if (location.protocol === "file:") {
+      loading.style.display = "none";
+      document.querySelector("#fromdisk").style.display = "flex";
+    } else {
+      // get the offline helper in place first (at most a few seconds), so this first load is saved for offline play
+      Promise.race([prepareOffline(), new Promise(function (r) { setTimeout(r, 8000); })]).then(startGame, startGame);
+    }
+
+    // ---------------------------------------------------------------- offline play and installing (sw.js)
+    var offlineList = null;
+    var pillEl = document.querySelector("#pill"), pillTimer = 0;
+    function pill(text, ms, onTap) {
+      pillEl.textContent = text; pillEl.style.display = "block";
+      pillEl.onclick = function () { pillEl.style.display = "none"; if (onTap) onTap(); };
+      clearTimeout(pillTimer); if (ms) pillTimer = setTimeout(function () { pillEl.style.display = "none"; }, ms);
+    }
+    function askWorker(msg, timeout) {
+      return new Promise(function (resolve) {
+        var ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
+        if (!ctl) { resolve(null); return; }
+        var ch = new MessageChannel();
+        ch.port1.onmessage = function (e) { resolve(e.data); };
+        ctl.postMessage(msg, [ch.port2]);
+        if (timeout) setTimeout(function () { resolve(null); }, timeout);
+      });
+    }
+    function prepareOffline() {
+      if (!("serviceWorker" in navigator) || !window.isSecureContext) return Promise.resolve();
+      return navigator.serviceWorker.register("sw.js").then(function () {
+        return navigator.serviceWorker.ready;
+      }).then(function () {
+        if (navigator.serviceWorker.controller) return;
+        return new Promise(function (r) { navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }); setTimeout(r, 4000); });
+      }).then(function () {
+        return fetch("offline.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      }).then(function (list) {
+        offlineList = list;
+        if (list && list.version) return askWorker({ type: "version", version: list.version }, 5000);   // a new build replaces the saved one
+      }).catch(function () { });
+    }
+    // once the game has loaded everything (it calls this, through AdNostraWeb.jslib): make sure every file is
+    // saved, and say so (once per build)
+    window.adNostraLoaded = function () { fillOffline(); };
+    function fillOffline() {
+      if (!offlineList || !offlineList.files) return;
+      askWorker({ type: "fill", files: offlineList.files }).then(function (r) {
+        if (!r || r.saved !== r.total) return;
+        var key = "adnostra.offline." + offlineList.version;
+        try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch (e) { }
+        pill("\u2713  Saved for offline play", 6000);
+      });
+    }
+    // Android, and Chrome or Edge on a computer: offer to install
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      var ask = e;
+      pill("\u2913  Install AD-NOSTRA to play offline", 20000, function () { ask.prompt(); });
+    });
+    // iPhone and iPad: Safari has no install button of its own to call, so say how (once)
+    (function () {
+      var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      var installed = window.navigator.standalone || window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+      if (!isIOS || installed || location.protocol === "file:") return;
+      try { if (localStorage.getItem("adnostra.iosHint")) return; localStorage.setItem("adnostra.iosHint", "1"); } catch (e) { }
+      pill("To play offline: tap Share, then Add to Home Screen", 14000);
+    })();
+
+    function startGame() {
+    var script = document.createElement("script");
+    script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (progress) {
+        bar.style.width = (100 * progress) + "%";
+      }).then(function () {
+        loading.style.opacity = 0;
+        setTimeout(function () { loading.remove(); }, 700);
+      }).catch(function (message) {
+        showWarning(String(message), "error");
+      });
+    };
+    document.body.appendChild(script);
+    }
+  </script>
+</body>
+</html>

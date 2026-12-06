@@ -16,7 +16,7 @@ namespace AdNostra
         public float loadProgress; public string loadWhat = "";
 
         [System.NonSerialized] public World world;
-        public TitleStage stage;   // the title screen's backdrop: Croxian Mascar with his scythe
+        [System.NonSerialized] public TitleStage stage;   // the title screen's backdrop: Croxian Mascar with his scythe
         [System.NonSerialized] public Life life;
         public Fx fx;
         public SoundBoard sound;
@@ -58,7 +58,7 @@ namespace AdNostra
         {
             if (I && I != this) { Destroy(gameObject); return; }
             I = this;
-            Application.targetFrameRate = 120;
+            Application.targetFrameRate = WebClock.IsWeb ? -1 : 120;   // in a browser, -1 lets the page's own frame timing drive the game
             // one sun: switch off the default scene's light; one camera: reuse the scene's, or make one
             foreach (var l in FindObjectsByType<Light>()) if (l.type == LightType.Directional) l.enabled = false;
             cam = Camera.main;
@@ -72,6 +72,7 @@ namespace AdNostra
             fx = gameObject.AddComponent<Fx>();
             sound = gameObject.AddComponent<SoundBoard>();
             gameObject.AddComponent<Hud>();
+            gameObject.AddComponent<TouchControls>();
             StartCoroutine(Load());
         }
 
@@ -94,6 +95,7 @@ namespace AdNostra
             mode = Mode.Menu;
             save = SaveData.Exists ? SaveData.Load() : null;
             sound.PlayTheme();
+            WebClock.NotifyLoaded();   // in a browser: the page can now save every file for offline play
         }
 
         // ---------------------------------------------------------------- entering the world
@@ -175,8 +177,8 @@ namespace AdNostra
 
         // ---------------------------------------------------------------- input helpers
         public bool Playing => mode == Mode.World && !paused && !dialogueOpen && !chatOpen && player != null;
-        public bool Sprint => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-        public bool BlockHeld => Playing && Input.GetMouseButton(1) && !(home != null && home.building);
+        public bool Sprint => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || TouchControls.Sprint;
+        public bool BlockHeld => Playing && (Input.GetMouseButton(1) || TouchControls.Held("block")) && !(home != null && home.building);
         public Vector3 CamForward() => new Vector3(-Mathf.Sin(camYaw), 0, -Mathf.Cos(camYaw));
         Vector3 CamRight() => new Vector3(-Mathf.Cos(camYaw), 0, Mathf.Sin(camYaw));
 
@@ -188,7 +190,8 @@ namespace AdNostra
             if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) fz -= 1;
             if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) fx -= 1;
             if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) fx += 1;
-            if (Input.GetMouseButton(0) && Input.GetMouseButton(1)) fz = 1;
+            if (!TouchControls.Active && Input.GetMouseButton(0) && Input.GetMouseButton(1)) fz = 1;
+            fx += TouchControls.Move.x; fz += TouchControls.Move.y;   // the touch stick
             var d = CamForward() * fz + CamRight() * fx;
             return d.sqrMagnitude > 0.0004f ? d.normalized : (Vector3?)null;
         }
@@ -200,14 +203,7 @@ namespace AdNostra
         void HandleInput()
         {
             if (chatOpen) return; // typing in the chat
-            if (Input.GetKeyDown(KeyCode.Escape) && mode == Mode.World)
-            {
-                if (dialogueOpen) dialogueOpen = false;
-                else if (ui != null) ui = null;
-                else if (home != null && home.building) ToggleBuild(false);
-                else if (sheetOpen || helpOpen) { sheetOpen = false; helpOpen = false; }
-                else { paused = !paused; Time.timeScale = paused ? 0 : 1; }
-            }
+            if (Input.GetKeyDown(KeyCode.Escape) && mode == Mode.World) Back();
             if (Input.GetKeyDown(KeyCode.F1)) helpOpen = !helpOpen;
             if (paused) return;
             if (Input.GetKeyDown(KeyCode.C)) sheetOpen = !sheetOpen;
@@ -222,34 +218,38 @@ namespace AdNostra
                     if (Input.GetKeyDown(KeyCode.R)) home.remove = !home.remove;
                 }
             }
-            Vector2 m = Input.mousePosition;
-            Vector2 delta = m - lastMouse; lastMouse = m;
-            if (Hud.MouseOverUI) { leftDown = false; return; }
-            if (Input.GetMouseButtonDown(0)) { leftDown = true; mouseDown0 = m; mouseT0 = Time.unscaledTime; dragged = false; heavyFired = false; }
-            if (leftDown && Input.GetMouseButton(0))
+            if (TouchControls.Active) TouchInput();   // Game.Touch.cs (the mouse code below would read the touches as clicks and drags)
+            else
             {
-                if (!dragged && (m - mouseDown0).magnitude > 6) dragged = true;
-                if (!dragged && !heavyFired && Time.unscaledTime - mouseT0 > 0.33f && Playing && !home.building) { heavyFired = true; player.StartAttack("heavy"); }
+                Vector2 m = Input.mousePosition;
+                Vector2 delta = m - lastMouse; lastMouse = m;
+                if (Hud.MouseOverUI) { leftDown = false; return; }
+                if (Input.GetMouseButtonDown(0)) { leftDown = true; mouseDown0 = m; mouseT0 = Time.unscaledTime; dragged = false; heavyFired = false; }
+                if (leftDown && Input.GetMouseButton(0))
+                {
+                    if (!dragged && (m - mouseDown0).magnitude > 6) dragged = true;
+                    if (!dragged && !heavyFired && Time.unscaledTime - mouseT0 > 0.33f && Playing && !home.building) { heavyFired = true; player.StartAttack("heavy"); }
+                }
+                if (Input.GetMouseButtonUp(0) && leftDown)
+                {
+                    leftDown = false;
+                    if (!dragged && !heavyFired && Playing) { if (home.building) BuildAction(home.remove); else player.StartAttack("light"); }
+                }
+                if (Input.GetMouseButtonDown(1)) rightDown0 = m;
+                if (Input.GetMouseButtonUp(1) && Playing && home.building && (m - rightDown0).magnitude < 6) BuildAction(true);
+                bool turning = (leftDown && dragged && Input.GetMouseButton(0)) || Input.GetMouseButton(1);
+                if (turning && (player == null || player.lockOn == null))
+                {
+                    camYaw += delta.x * 0.006f * Quality.sensitivity;
+                    camPitch = Mathf.Clamp(camPitch - delta.y * 0.004f * Quality.sensitivity * (Quality.invertY ? -1 : 1), -0.35f, 1.25f);
+                }
+                float wheel = Input.mouseScrollDelta.y;
+                if (Mathf.Abs(wheel) > 0.01f) camDist = Mathf.Clamp(camDist - wheel * 0.6f, 2.5f, 16);
             }
-            if (Input.GetMouseButtonUp(0) && leftDown)
-            {
-                leftDown = false;
-                if (!dragged && !heavyFired && Playing) { if (home.building) BuildAction(home.remove); else player.StartAttack("light"); }
-            }
-            if (Input.GetMouseButtonDown(1)) rightDown0 = m;
-            if (Input.GetMouseButtonUp(1) && Playing && home.building && (m - rightDown0).magnitude < 6) BuildAction(true);
-            bool turning = (leftDown && dragged && Input.GetMouseButton(0)) || Input.GetMouseButton(1);
-            if (turning && (player == null || player.lockOn == null))
-            {
-                camYaw += delta.x * 0.006f * Quality.sensitivity;
-                camPitch = Mathf.Clamp(camPitch - delta.y * 0.004f * Quality.sensitivity * (Quality.invertY ? -1 : 1), -0.35f, 1.25f);
-            }
-            float wheel = Input.mouseScrollDelta.y;
-            if (Mathf.Abs(wheel) > 0.01f) camDist = Mathf.Clamp(camDist - wheel * 0.6f, 2.5f, 16);
             if (!Playing) return;
             var P = player;
             if (Input.GetKeyDown(KeyCode.Space)) P.Jump();
-            P.jumpHeld = Input.GetKey(KeyCode.Space);
+            P.jumpHeld = Input.GetKey(KeyCode.Space) || TouchControls.Held("jump");
             if (Input.GetKeyDown(KeyCode.Q)) P.Crouch(true);
             if (Input.GetKeyUp(KeyCode.Q)) P.Crouch(false);
             if (Input.GetKeyDown(KeyCode.Tab)) P.ToggleLock();

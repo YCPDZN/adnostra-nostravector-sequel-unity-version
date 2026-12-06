@@ -37,6 +37,7 @@ The browser's world is right-handed and Unity's left-handed, so the loader mirro
 - **Deputy Governors**: like any office, the Governor's has sick days. Croxian Mascar holds his dais on 80% of the days in the year; on the rest, one of his three deputies stands in for that single day, chosen at random: **Orion Mascar** (power level 9 as deputy), **Darius Ancin** (8) or **Malia Mascar** (7). The deputy gives out Croxian's mission for the day in his words, framed by their own, and stays on the dais instead of joining your party (a companion who is called up rejoins you the next day). The next day they're back among the people of the city as usual. The schedule follows the real calendar, the same for everyone, and changes at local midnight; the title screen and the HUD show who governs today
 - **Real time of day**: the sun follows your computer's clock (and the season), through blue hour, sunset, golden hour and full day; at night the moon lights the savannah and the stars come out. The title screen keeps its sunset
 - The Legends (Orion, Malia, Nico, James, Darius, Josiah, Tama), bot Ascendants, the party, chat commands and the Salt Lantern
+- **Ines Alvarez**, Talina Mascar's twin sister: Orion's sister-in-law and the Governor's aunt, a veteran of the Third World War, power level 8. She dual-wields two violet energy swords, built like Orion's and Tama's. She keeps to Tuldran's Roost and Taiman's Dune and nowhere else, riding the tram between them. She cuts down the Sworn and fights a dragon from behind its shoulder, out of its breath and its claws, holding its attention while you fight it. She won't finish one alone (with nobody else in the lair she pulls back at 40%), and when she's badly hurt she falls back to the lair's tram stop to regroup. She doesn't join parties, but she fights for any Ascendant in the lairs
 - **The big city**, as in the browser version: Ad-Nostra now runs out from the old wall round Concordia Plaza to a rampart 560 m out, open to the sea in the south. A street every 72 m and an avenue every third line, nearly a thousand buildings on their lots, parks with baobabs and fountain squares, lamps, palms down the avenues, awnings and neon over the shops, a palm boulevard round the old wall and a seafront promenade either side of the Harbour. Five wards, each built its own way: **the Spire Wards** round the old wall, **Northgate** (the glass ward, the tallest towers) beyond the Crater, **Kopje Heights** and **Sunrise Ward** west and east, and **the Dhow Quarter**, the whitewashed old town by the sea. Windows light up after dark. The districts, the Crater, the lairs, the Homestead and the plains where the herds graze stay open ground inside the walls. Townsfolk walk the pavements, hover-cars follow the avenues, and the Ascendants, Legends and your companions find their way along the streets (`City.cs`)
 - Tuldran and Taiman in their lairs, wildlife, traffic and crowds, the districts, the harbour and the ferry
 - **Skills, satchel, gathering and crafting** (I, or K for crafting); gather at rocks, trees and wrecks with E
@@ -58,8 +59,34 @@ The browser's world is right-handed and Unity's left-handed, so the loader mirro
 - Distance culling for characters, wildlife and grass; static scenery batched per material; small props merged
 - Settings: graphics tier, bloom, frame-rate counter, music, mouse sensitivity, invert Y and field of view
 
-## Not ported yet
-Touch controls.
+## Play it in a browser (WebGL)
+1. In **Unity Hub**, add the **Web Build Support** module to your Unity 6 editor (Installs → gear → Add modules).
+2. In Unity, use the menu **Ad-Nostra → Build and Run for Web** to build and open the game in your browser, or **Ad-Nostra → Build for Web** to just build. The build goes to `Builds/Web`.
+3. To play a build on your PC, double-click **Play Ad-Nostra.bat** in `Builds/Web`: it starts a small local server (PowerShell, nothing to install) and opens the game in your browser; keep its window open while you play. Opening `index.html` itself won't run the game (browsers block that), so the page says to use the launcher instead.
+4. To put it online, upload the contents of `Builds/Web` to a static host that serves it at its own address over https: GitHub Pages, Netlify or Cloudflare Pages. (itch.io works for playing, but runs the game inside its own page, so phones can't install it from there.)
+
+### Installing and offline play
+Once it's online, the game can be installed and then plays with no connection:
+- **Android** (Chrome): an "Install AD-NOSTRA" button appears at the top right (or use the browser menu → Install app). The icon opens it fullscreen and in landscape
+- **iPhone / iPad** (Safari): Share → Add to Home Screen. Open the new icon once while online, since iOS keeps a separate copy for home-screen apps
+- **Computers** (Chrome or Edge): the install button too, or the install icon in the address bar
+
+The first visit saves every file (about 150 MB) through `sw.js`, the page's service worker, and says "Saved for offline play" when that's done. Each Build for Web writes `offline.json` with a new version, so after you upload a new build, players get it the next time they open the game online.
+
+What's different in the browser: the interface uses a bundled font (DejaVu Sans Condensed, `Resources/AdNostra/Fonts`), since a browser build can't reach the computer's fonts; the sun follows the browser's local time zone (`WebClock.cs` asks the page, since Unity's web runtime has no time-zone data); frame pacing is left to the browser; there's no Quit button; the auto graphics tier tops out at High (pick Ultra in Settings if your PC can take it). Saves and settings live in the browser's storage for the site the game is hosted on. The first load downloads about 120 MB of character models, so it takes a while on a slow connection.
+
+## On phones and tablets
+The web build plays on phones and tablets, in landscape. The touch controls (`TouchControls.cs`) turn on by themselves on a touch screen and hand back to the keyboard and mouse when you press a key:
+- **Left thumb**: touch anywhere on the lower left for a stick. Push to the ring to run, drag past it to sprint
+- **Right thumb**: drag anywhere free to look, pinch to zoom. ⚔ attack (tap light, hold heavy) · ◈ block/parry (hold) · ⟳ slide/roll · ⬆ jump (hold to glide) · ◎ lock on (tap to lock or switch, hold to let go) · abilities and ⚗ flask along the bottom
+- **☝ prompt**: when there's something to talk to, rest at, gather or ride, the prompt is a button
+- **Top row**: MENU (BACK when a window is open), MAP, SATCHEL, HERO, BUILD (at the Homestead), CHAT
+- **Building**: ✚ places a block at the crosshair, ◈ switches to removing; tap a block in the bar to pick it
+- Names and chat use the phone's own keyboard
+
+The in-game HUD is drawn larger on touch screens. The menus and windows keep their desktop layout, so their text is small on a phone. The page (`Assets/WebGLTemplates/AdNostra`) goes fullscreen on the first tap on Android, asks you to turn the device sideways in portrait, and blocks page zoom. On an iPhone, Safari can't go fullscreen; use Share → Add to Home Screen for a full-screen icon. Phones get the Low graphics tier. Loading takes longer and uses more memory than on a computer; older phones (around 3 GB of RAM or less) may not manage it.
+
+To try the touch controls in the editor: Window → General → Device Simulator, pick a phone, press Play.
 
 ## Controls
-WASD move · Shift sprint · Space jump/flip/glide · Q slide or roll · Q+Space bullet jump · drag to look, wheel to zoom · left click light attack, hold for heavy · hold right mouse to block/parry · Tab lock on, Z to release · 1–2 abilities · 3 flask · E talk/rest/gather/ride · I satchel · K crafting · M map · H build (1–8 block, R remove) · C character · G dance · F1 controls · Esc menu
+**Keyboard and mouse:** WASD move · Shift sprint · Space jump/flip/glide · Q slide or roll · Q+Space bullet jump · drag to look, wheel to zoom · left click light attack, hold for heavy · hold right mouse to block/parry · Tab lock on, Z to release · 1–2 abilities · 3 flask · E talk/rest/gather/ride · I satchel · K crafting · M map · H build (1–8 block, R remove) · C character · G dance · F1 controls · Esc menu

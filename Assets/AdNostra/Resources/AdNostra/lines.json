@@ -316,6 +316,33 @@
    "On my feet. On my way."
   ]
  },
+ "INES_LINES": {
+  "greet": [
+   "Ines Alvarez. Keep your voice down, Ascendant. He hears further than you'd think.",
+   "You're standing in a lair. Keep moving, keep to the flank, and never stand in front of it.",
+   "My nephew governs the city. I keep watch on the two things inside his walls that could end it.",
+   "Fifteen years of war teach you one thing: watch the biggest threat in the room. Out here, that's easy."
+  ],
+  "war": "The Third World War. 2080 to 2095. I served in it, the same as Orion, from the first year to the last.\n\nI came home with two blades I never put down and a habit of watching the horizon. Neither has left me.",
+  "dragons": "Tuldran in the west, Taiman in the east. Two dragons inside the rampart of a city full of people who would rather not think about them.\n\nSomebody has to. I watch them, I cut down their Sworn, and when one of them stirs I'm already there, behind its shoulder where its claws can't turn to reach me.\n\nI won't finish one on my own; I'm not that foolish. But if you mean to try, I'll be at its side, and I'll keep it busy with me instead of you.",
+  "talina": "Talina is my twin. Born minutes apart, and she has never once let me forget who came first.\n\nShe married Orion Mascar. I told her he would never sit still a day in his life. I was right, she knew it, and she married him anyway.",
+  "croxian": "Croxian is my nephew. I knew him before he could walk. I knew him when he wore Terra Imperia's colours, and I know him now.\n\nHe's a good Governor. The Concord won't let him leave the city, so I watch the parts of it he can't reach.",
+  "orion": "Orion is my sister's husband, and the most stubborn man ever born, which is saying something in this family.\n\nWe came through the same war. He walks the whole savannah now, cutting down whatever he finds. I keep to two places. Between us, not much gets past.",
+  "regroup": [
+   "Falling back. Keep it busy.",
+   "I'm hit. Pulling back to regroup.",
+   "Back to the stop. I'll be a minute."
+  ],
+  "fallen": [
+   "Fall back... regroup...",
+   "Not today. Back to the stop."
+  ],
+  "back": [
+   "On my feet. Back to the flank.",
+   "Regrouped. Heading back in."
+  ],
+  "blades": "Orion carries one sword. I carry two, and he has never once let me forget that he thinks it's showing off.\n\nIt isn't. A dragon's scales part in two places at once, if you know where to look. One blade for each."
+ },
  "GUILDS": [
   "Concord Legion",
   "Savannah Watch",
@@ -356,7 +383,9 @@
   "Malia Mascar healed me in the crater mid-fight. didn't even stop walking",
   "orion just took aggro off me and cut through four hollowed. at his age",
   "saw orion get dropped by the remnant. he walked back out of the plaza like nothing happened",
-  "still can't believe the governor used to be Terra Imperia"
+  "still can't believe the governor used to be Terra Imperia",
+  "ines alvarez just pulled tuldran off me from the flank. the governor's AUNT",
+  "anyone else seen the old woman with the two purple swords at taiman's dune? she never leaves"
  ],
  "ZONE_CHAT": [
   "drone over here if anyone needs one",
@@ -820,6 +849,54 @@
     ]
    ],
    "lounge": "table"
+  },
+  {
+   "id": "ines",
+   "name": "Ines Alvarez",
+   "title": "Aunt of the Governor",
+   "model": "ines",
+   "weapon": "twinblades",
+   "accent": "#b45cff",
+   "cls": "vanguard",
+   "level": 15,
+   "hp": 1500,
+   "dmg": 48,
+   "atkCd": [
+    0.75,
+    1.05
+   ],
+   "reach": 2.7,
+   "pl": 8,
+   "noParty": true,
+   "lairs": true,
+   "lines": "INES_LINES",
+   "who": "AUNT OF THE GOVERNOR",
+   "topics": [
+    [
+     "THE WAR",
+     "war"
+    ],
+    [
+     "THE DRAGONS",
+     "dragons"
+    ],
+    [
+     "THE BLADES",
+     "blades"
+    ],
+    [
+     "TALINA",
+     "talina"
+    ],
+    [
+     "CROXIAN",
+     "croxian"
+    ],
+    [
+     "ORION",
+     "orion"
+    ]
+   ]
   }
  ]
 }

@@ -43,8 +43,8 @@ namespace AdNostra
 
         public DayCycle(World w) { W = w; }
 
-        public static float Hours => (float)DateTime.Now.TimeOfDay.TotalHours;
-        public static string Clock => DateTime.Now.ToString("HH:mm");
+        public static float Hours => (float)WebClock.Now.TimeOfDay.TotalHours;
+        public static string Clock => WebClock.Now.ToString("HH:mm");
 
         // Where on Earth the player is, for the real sun: guessed from the computer's time zone (no location access
         // needed). Can be set directly (latitude north +, longitude east +).
@@ -69,10 +69,10 @@ namespace AdNostra
         static void Locate()
         {
             if (!float.IsNaN(Latitude) && !float.IsNaN(Longitude)) return;
-            var tz = TimeZoneInfo.Local; string id = (tz.Id ?? "") + " " + (tz.StandardName ?? "");
+            string id = WebClock.ZoneId;
             foreach (var z in ZONES) if (id.IndexOf(z.key, StringComparison.OrdinalIgnoreCase) >= 0) { Latitude = z.lat; Longitude = z.lon; return; }
             // unknown zone: the zone's own meridian, at a mid-northern latitude
-            Longitude = (float)tz.BaseUtcOffset.TotalHours * 15; Latitude = 45;
+            Longitude = (float)WebClock.UtcOffsetHours * 15; Latitude = 45;
         }
 
         // the sun this morning or afternoon? (for the names of the hours)
@@ -89,7 +89,7 @@ namespace AdNostra
         // with the sun, full opposite it). Good to a few degrees, which is what the eye can tell.
         public static float MoonPhase(DateTime now)
         {
-            double days = (now.ToUniversalTime() - new DateTime(2000, 1, 6, 18, 14, 0, DateTimeKind.Utc)).TotalDays;
+            double days = (WebClock.ToUtc(now) - new DateTime(2000, 1, 6, 18, 14, 0, DateTimeKind.Utc)).TotalDays;
             double p = days / 29.530588853; return (float)(p - Math.Floor(p));
         }
         public static float MoonLit(float phase) => 0.5f - 0.5f * Mathf.Cos(phase * 2 * Mathf.PI);
@@ -98,7 +98,7 @@ namespace AdNostra
         static Vector3 Solar(DateTime now, out float elevation, bool track)
         {
             Locate();
-            var utc = now.ToUniversalTime();
+            var utc = WebClock.ToUtc(now);
             double hour = utc.TimeOfDay.TotalHours;
             int days = DateTime.IsLeapYear(utc.Year) ? 366 : 365;
             double g = 2 * Math.PI / days * (utc.DayOfYear - 1 + (hour - 12) / 24);
@@ -147,7 +147,7 @@ namespace AdNostra
             if (paused) return;
             if (!force && Time.unscaledTime < nextT) return;
             nextT = Time.unscaledTime + 5;
-            var sun = SunDir(DateTime.Now, out float e);
+            var sun = SunDir(WebClock.Now, out float e);
             Apply(sun, e);
         }
 
@@ -157,7 +157,7 @@ namespace AdNostra
         public void ApplyTitle(Vector3 titleSun)
         {
             paused = true;
-            SunDir(DateTime.Now, out float e);
+            SunDir(WebClock.Now, out float e);
             var flat = new Vector3(titleSun.x, 0, titleSun.z).normalized;
             if (e < -4) flat = -flat;
             // a sun higher than ~38 degrees would be out of the frame; keep the day's light but let it stay visible
@@ -187,8 +187,8 @@ namespace AdNostra
             var m = Blend(e);
             float night = 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((e + 12) / 9f));   // stars, and the moon taking over the light
             // the moon, where it really is tonight, and how much of it is lit
-            float phase = MoonPhase(DateTime.Now), lit = MoonLit(phase);
-            Vector3 moonSky = moonAt ?? MoonDir(DateTime.Now, out _);
+            float phase = MoonPhase(WebClock.Now), lit = MoonLit(phase);
+            Vector3 moonSky = moonAt ?? MoonDir(WebClock.Now, out _);
             // the light: the sun by day; at night the moon (if it's up; otherwise a faint skylight from high above),
             // as bright as its phase; a dim handover at dusk
             Vector3 moon = moonSky.y > 0.08f ? moonSky : (new Vector3(-sun.x, 0, -sun.z).normalized * 0.75f + Vector3.up * 0.66f).normalized;

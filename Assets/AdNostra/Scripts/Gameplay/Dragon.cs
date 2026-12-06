@@ -103,7 +103,12 @@ namespace AdNostra
         }
 
         // ---------------------------------------------------------------- behaviour
-        void Say(Game G, string line) { G.Chat(lair.name + ": \"" + line + "\"", new Color(1, 0.55f, 0.5f)); }
+        // in the chat only when you are near enough to hear it (Ines Alvarez keeps both dragons busy when nobody else is about)
+        void Say(Game G, string line)
+        {
+            if (G.player == null || Flat(G.player.pos - pos) > 220) return;
+            G.Chat(lair.name + ": \"" + line + "\"", new Color(1, 0.55f, 0.5f));
+        }
 
         public override void Engage(Game G, Npc who = null) { Engage(G, who, "wake"); }
 

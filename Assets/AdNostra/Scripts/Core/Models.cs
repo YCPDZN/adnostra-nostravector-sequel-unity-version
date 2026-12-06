@@ -10,6 +10,7 @@ namespace AdNostra
     //   alien:   the Catharsis alien: every Hollowed and its district variants (same 19 bones, plus a tail)
     //   orion:   Orion Mascar, the Governor's father (same 19-bone skeleton, so the same animation drives him)
     //   croxian: Croxian Mascar, Governor of Ad-Nostra (a static model; his scythe is built in code)
+    //   ines:    Ines Alvarez, the Governor's aunt (her sculpt rigged onto the 19-bone skeleton like the others)
     public static class Models
     {
         public static readonly Dictionary<string, string> Files = new Dictionary<string, string>
@@ -30,6 +31,7 @@ namespace AdNostra
             { "darius", "darius.glb" },
             { "josiah", "josiah.glb" },
             { "tama", "tama.glb" },
+            { "ines", "ines.glb" },
             { "tuldran", "tuldran.glb" },
             { "taiman", "taiman.glb" },
         };

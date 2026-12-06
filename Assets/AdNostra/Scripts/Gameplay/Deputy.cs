@@ -65,7 +65,7 @@ namespace AdNostra
             return who < 0 ? null : ALL[who];
         }
 
-        public static Info Today => On(DateTime.Now);
+        public static Info Today => On(WebClock.Now);
 
         public static string Line(Info d, string key, string playerName = null) => Lines.Get(d.lines, key, playerName);
     }

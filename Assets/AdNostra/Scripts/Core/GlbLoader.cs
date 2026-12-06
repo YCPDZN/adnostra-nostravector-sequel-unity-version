@@ -552,7 +552,8 @@ namespace AdNostra
                     UnityEngine.Object.Destroy(tex);
                     tex = half;
                 }
-                bool canCompress = opt.compress && tex.width % 4 == 0 && tex.height % 4 == 0;
+                bool canCompress = opt.compress && tex.width % 4 == 0 && tex.height % 4 == 0
+                    && (!WebClock.IsWeb || SystemInfo.SupportsTextureFormat(TextureFormat.DXT5));   // phone GPUs in a browser have no DXT: keep those textures as they are
                 if (!canCompress) { tex.Apply(true, true); return tex; }
                 tex.Apply(true, false);      // mips first, so every level is compressed
                 tex.Compress(false);

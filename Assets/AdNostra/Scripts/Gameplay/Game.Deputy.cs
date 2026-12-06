@@ -20,7 +20,7 @@ namespace AdNostra
         // who governs today (cheap; the title screen asks every frame)
         public Deputy.Info GovernorToday()
         {
-            var today = DateTime.Now.Date;
+            var today = WebClock.Now.Date;
             if (today != governorDate) { governorDate = today; deputy = Deputy.On(today); }
             return deputy;
         }
@@ -70,7 +70,7 @@ namespace AdNostra
         {
             if ((governorCheckT -= dt) > 0) return;
             governorCheckT = 60;
-            if (DateTime.Now.Date != seatedDate || deputyNpc == null && deputy != null) SeatGovernor(true);
+            if (WebClock.Now.Date != seatedDate || deputyNpc == null && deputy != null) SeatGovernor(true);
         }
 
         // the dialogue on the dais when a deputy holds it: Croxian's orders, in a frame of the deputy's own words
