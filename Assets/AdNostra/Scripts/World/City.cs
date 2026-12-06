@@ -183,7 +183,7 @@ namespace AdNostra
 
         // ---------------------------------------------------------------- materials
         Batcher B;
-        Material painted, metal, facade, glass, shop, road, pave, water, lampGlow, blink;
+        Material painted, lawn, metal, facade, glass, shop, road, pave, water, lampGlow, blink;
         Material[] neon;
         readonly List<Material> lit = new List<Material>();   // facades whose windows light up after dark
         static readonly Color ROOF = new Color(0.66f, 0.54f, 0.4f), TRIM = new Color(0.89f, 0.84f, 0.72f);
@@ -205,6 +205,16 @@ namespace AdNostra
         void Materials()
         {
             painted = Mats.Solid(Color.white, 0, 0.22f, true);
+            // the parks' lawns: a photo of green grass, watered and green all year
+            lawn = painted;
+            var green = Resources.Load<Texture2D>("AdNostra/Textures/GreenGrass");
+            if (green)
+            {
+                green.wrapMode = TextureWrapMode.Repeat; green.anisoLevel = 6;
+                lawn = new Material(Mats.Solid(Color.white, 0, 0.18f, true)) { name = "CityLawn" };
+                lawn.SetTexture("_GrassTex", green);
+                lawn.SetFloat("_LawnScale", 1.7f);
+            }
             metal = Mats.Solid(Color.white, 0.7f, 0.55f, true);
             facade = TexMat("CityFacade", Tex.Wall(out var we), we, 0, 0.25f, 0.45f);
             glass = TexMat("CityGlass", Tex.Glass(out var ge), ge, 0.6f, 0.78f, 0.1f);
@@ -294,7 +304,7 @@ namespace AdNostra
             float h = Rn(3.5f, 5f) * s; var at = new Vector3(x, 0, z);
             Part(MeshKit.Cylinder(0.12f, 0.2f, 1, 7), at + new Vector3(0, h / 2, 0), Quaternion.Euler(Rn(-6, 6), 0, Rn(-6, 6)), new Vector3(1, h, 1), painted, bark);
             for (int k = 0; k < 3; k++)
-                Part(MeshKit.Sphere(10, 5), at + new Vector3(Rn(-1, 1), h + Rn(0.2f, 0.7f), Rn(-1, 1)), Quaternion.Euler(0, Rn(0, 360), 0), new Vector3(Rn(3, 4.5f), Rn(0.5f, 0.8f), Rn(2.5f, 3.8f)) * s, painted, leaf);
+                Part(MeshKit.Sphere(10, 5), at + new Vector3(Rn(-1, 1), h + Rn(0.2f, 0.7f), Rn(-1, 1)), Quaternion.Euler(0, Rn(0, 360), 0), new Vector3(Rn(3, 4.5f), Rn(0.5f, 0.8f), Rn(2.5f, 3.8f)) * s, painted, Season.Mark(leaf, 0.6f));   // street trees follow the season, but are watered
             Blockers.Circle(at, 0.3f, h);
         }
 
@@ -453,7 +463,7 @@ namespace AdNostra
         {
             parks.Add(Rect.MinMaxRect(x0, z0, x1, z1));
             float cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-            Flat(painted, x0, z0, x1, z1, 0.03f, new Color(0.42f, 0.47f, 0.24f));   // the lawn
+            Flat(lawn, x0, z0, x1, z1, 0.03f, new Color(0.42f, 0.47f, 0.24f));   // the lawn
             Flat(pave, x0, cz - 2, x1, cz + 2, 0.07f, PAVE); Flat(pave, cx - 2, z0, cx + 2, cz - 2, 0.07f, PAVE); Flat(pave, cx - 2, cz + 2, cx + 2, z1, 0.07f, PAVE);
             if (Ch(0.5f)) Fountain(cx, cz, 4.5f);
             else

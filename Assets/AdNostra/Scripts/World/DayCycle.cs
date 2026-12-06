@@ -216,9 +216,21 @@ namespace AdNostra
                 // the moon looks paler and fainter against a day sky
                 sky.SetColor("_MoonColor", Color.Lerp(new Color(0.75f, 0.78f, 0.85f), new Color(1f, 0.97f, 0.9f), night) * Mathf.Lerp(0.5f, 0.95f, night));
                 sky.SetFloat("_Night", night);
+                // the photographed sky: night until the sun is 3 degrees from rising, then the sunrise (or, in the
+                // evening, sunset) photo, giving way to the day photo as the sun climbs from 6 to 18 degrees
+                float wNight = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-10, -3, e));
+                float wDay = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(6, 18, e));
+                float wTwi = Mathf.Max(0, 1 - wNight - wDay);
+                sky.SetVector("_SkyW", new Vector4(wDay, wNight, Morning ? wTwi : 0, Morning ? 0 : wTwi));
             }
             RenderSettings.fogColor = m.fog;
-            RenderSettings.ambientSkyColor = m.ambSky; RenderSettings.ambientEquatorColor = m.ambEq; RenderSettings.ambientGroundColor = m.ambGround;
+            // the season: the light bounced up from the land is greener when the plains are green
+            Season.Apply();
+            float g = Season.Green;
+            var bounce = new Color(m.ambGround.r * 0.78f, m.ambGround.g * 1.04f, m.ambGround.b * 0.72f);
+            RenderSettings.ambientSkyColor = m.ambSky;
+            RenderSettings.ambientEquatorColor = Color.Lerp(m.ambEq, new Color(m.ambEq.r * 0.94f, m.ambEq.g * 1.01f, m.ambEq.b * 0.92f), g);
+            RenderSettings.ambientGroundColor = Color.Lerp(m.ambGround, bounce, g * 0.85f);
             Shader.SetGlobalVector("_AdSunDir", lightDir);
             Shader.SetGlobalColor("_AdSunColor", m.light * m.intensity * fade);
             // eyes adjust a little to the dark

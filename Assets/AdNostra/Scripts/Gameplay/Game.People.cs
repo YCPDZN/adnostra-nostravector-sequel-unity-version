@@ -211,7 +211,17 @@ namespace AdNostra
                 string cmd = parts[0].ToLowerInvariant(), arg = string.Join(" ", parts, 1, parts.Length - 1).Trim().ToLowerInvariant();
                 switch (cmd)
                 {
-                    case "help": Chat("Commands: /who /party /dismiss [name|all] /played /loc /dance /wave /salute /help", SYS); break;
+                    case "help": Chat("Commands: /who /party /dismiss [name|all] /played /loc /season [wet|dry|auto|0-100] /dance /wave /salute /help", SYS); break;
+                    case "season":
+                        {   // the savannah follows the real calendar; this fixes it (kept between visits) or hands it back
+                            if (arg == "wet" || arg == "green" || arg == "rains" || arg == "rainy") Season.Set(1);
+                            else if (arg == "dry" || arg == "gold" || arg == "golden") Season.Set(0);
+                            else if (arg == "auto" || arg == "calendar" || arg == "real") Season.Set(-1);
+                            else if (arg.Length > 0 && float.TryParse(arg.TrimEnd('%'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float pc)) Season.Set(Mathf.Clamp01(pc / 100));
+                            else if (arg.Length > 0) { Chat("Try /season wet, /season dry, /season auto, or /season 0-100.", ERR); break; }
+                            world?.day?.Update(true);
+                            Chat("Season: " + Season.Describe(Season.Green, Season.Override < 0) + ".", SYS); break;
+                        }
                     case "party":
                         {
                             var l = Party();

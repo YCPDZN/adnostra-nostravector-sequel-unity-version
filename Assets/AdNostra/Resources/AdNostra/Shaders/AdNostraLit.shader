@@ -9,6 +9,17 @@
 // _TintMask recolours a character (the Ascendant maker): R marks armour, G skin, B hair. Each is replaced by its tint
 // colour scaled by the texel's brightness against the region's mean (_TintRef), so the shading and detail survive.
 // A tint's alpha is how much of it applies; 0 (the default) leaves the model's own colours.
+//
+// The seasons (AdNostraSeason.cginc): vertex alpha below 0.3 marks a vertex-coloured surface that follows the
+// savannah's calendar (the open ground and its trees; Season.Mark). Its colour is the dry season's, and the shader
+// greens it in patches as the rains come. Every other surface keeps vertex alpha 1 and is left as it is.
+//
+// _GroundTex is a photo of savannah ground (dry grass over red earth), projected from above in world space every
+// _GroundTexScale metres (0: off; only the ground sets it). It shades the open savannah's vertex colour by its own
+// light and dark (divided by its mean, its smallest mip, so the vertex colours keep their tone), sampled at two
+// rotated scales mixed by noise so the repeat doesn't show. _GrassTex is a photo of green grass: where the season has
+// greened the savannah, the ground fades from the dry photo to this one (every _GrassTexScale metres), patch by patch.
+// _LawnScale lays the green photo over the city's watered lawns and parks, in every season.
 Shader "AdNostra/Lit"
 {
     Properties
@@ -31,6 +42,11 @@ Shader "AdNostra/Lit"
         _TintSkin ("Skin tint", Color) = (1,1,1,0)
         _TintHair ("Hair tint", Color) = (1,1,1,0)
         _TintRef ("Tint reference brightness", Vector) = (0.1,0.1,0.1,0)
+        _GroundTex ("Ground texture (world, from above)", 2D) = "gray" {}
+        _GroundTexScale ("Ground texture tile (m, 0 off)", Float) = 0
+        _GrassTex ("Green grass texture (world, from above)", 2D) = "gray" {}
+        _GrassTexScale ("Green grass tile on the savannah (m, 0: the shader greens the dry photo instead)", Float) = 0
+        _LawnScale ("Green grass tile on a lawn (m, 0 off)", Float) = 0
     }
     SubShader
     {
@@ -39,7 +55,10 @@ Shader "AdNostra/Lit"
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows vertex:vert
         #pragma target 3.5
-        sampler2D _MainTex, _BumpMap, _MetallicGlossMap, _EmissionMap, _TintMask;
+        #include "AdNostraSeason.cginc"
+        sampler2D _MainTex, _BumpMap, _MetallicGlossMap, _EmissionMap, _TintMask, _GroundTex, _GrassTex;
+        half _GroundTexScale, _GrassTexScale, _LawnScale;
+
         half4 _TintArmour, _TintSkin, _TintHair, _TintRef;
         fixed4 _Color;
         half _Metallic, _Glossiness, _BumpScale, _VColor, _Detail;
@@ -54,6 +73,14 @@ Shader "AdNostra/Lit"
         {
             float2 i = floor(x), f = frac(x); f = f * f * (3 - 2 * f);
             return lerp(lerp(Hash2(i), Hash2(i + float2(1,0)), f.x), lerp(Hash2(i + float2(0,1)), Hash2(i + float2(1,1)), f.x), f.y);
+        }
+        // a world-projected texture at two rotated scales, mixed by broad noise so its repeat doesn't show
+        half3 WorldTex (sampler2D t, float2 xz, float tile)
+        {
+            float2 p = xz / tile;
+            float2 q = float2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) * 0.41 + 0.37;
+            half m = smoothstep(0.3, 0.7, Noise2(xz * 0.06) * 0.7 + Noise2(xz * 0.21) * 0.3);
+            return lerp(tex2D(t, p).rgb, tex2D(t, q).rgb, m);
         }
         half4 _EmissionColor;
         struct Input { float2 uv_MainTex; float4 color : COLOR; float3 worldPos; float3 wNormal; float3 viewDir; };
@@ -102,6 +129,21 @@ Shader "AdNostra/Lit"
                 c.rgb = lerp(c.rgb, _TintSkin.rgb * (l / max(_TintRef.y, 0.02)), m.g * _TintSkin.a);
                 c.rgb = lerp(c.rgb, _TintHair.rgb * (l / max(_TintRef.z, 0.02)), m.b * _TintHair.a);
             }
+            // the season, on surfaces marked with low vertex alpha (0.1 follows it fully, 0.3 and above not at all)
+            half wild = 1 - smoothstep(0.15, 0.3, IN.color.a), seasonal = wild * _VColor;
+            if (_GroundTexScale > 0.001)
+            {   // the savannah photos, on the open ground: dry grass over red earth, and green grass where the rains are
+                half3 mean = max(tex2Dlod(_GroundTex, float4(0.5, 0.5, 0, 12)).rgb, 0.02);
+                c.rgb *= lerp(1, WorldTex(_GroundTex, IN.worldPos.xz, _GroundTexScale) / mean, wild);
+                if (_GrassTexScale > 0.001 && seasonal > 0.001)
+                {
+                    half g = SeasonAt(IN.worldPos.xz) * seasonal;
+                    if (g > 0.001) c.rgb = lerp(c.rgb, WorldTex(_GrassTex, IN.worldPos.xz + 17.3, _GrassTexScale), g);
+                    seasonal = 0;   // the season is done: green photo, not a greened dry one
+                }
+            }
+            if (_LawnScale > 0.001) c.rgb = WorldTex(_GrassTex, IN.worldPos.xz, _LawnScale) * lerp(1, c.rgb / half3(0.15, 0.19, 0.05), 0.25);   // a watered lawn
+            if (seasonal > 0.001) c.rgb = SeasonColour(c.rgb, SeasonAt(IN.worldPos.xz) * seasonal);
             fixed4 mg = tex2D(_MetallicGlossMap, uv);
             half smooth = mg.a * _Glossiness;
             half ao = 1;

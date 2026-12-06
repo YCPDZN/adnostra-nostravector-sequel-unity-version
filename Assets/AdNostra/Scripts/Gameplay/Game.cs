@@ -408,7 +408,7 @@ namespace AdNostra
             if (quiet && prev.id != "city" && z.id != "city" && !ward) return;
             if (z != null && z.id == "lantern") { Banner("WELCOME TO", "THE SALT LANTERN", "THE CANTINA OF AD-NOSTRA"); return; }
             if (prev != null && prev.id == "lantern") return;
-            if (z == null) Banner("ENTERING", "THE SAVANNAH", "GOLDEN GRASS TO THE EDGE OF THE SKY");
+            if (z == null) Banner("ENTERING", "THE SAVANNAH", Season.Green > 0.5f ? "GREEN WITH THE RAINS TO THE EDGE OF THE SKY" : "GOLDEN GRASS TO THE EDGE OF THE SKY");
             else if (z.safe)
             {
                 if (z.id == "plaza") Banner("SANCTUARY", z.name, z.sub.ToUpperInvariant());

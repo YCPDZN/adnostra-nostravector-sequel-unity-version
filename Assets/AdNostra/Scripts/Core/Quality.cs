@@ -142,6 +142,7 @@ namespace AdNostra
             Shader.SetGlobalFloat("_AdDetail", tier >= Tier.High ? 1 : 0);
             Shader.SetGlobalFloat("_AdCloudOctaves", low ? 2 : tier == Tier.Medium ? 3 : ultra ? 5 : 4);
             Shader.SetGlobalFloat("_AdCloudShadow", low ? 0 : 1);   // cloud shadows over the land from Medium
+            Shader.SetGlobalFloat("_AdGrassDist", grassDist);        // the grass shader sinks the blades into the ground at its edge
             ApplyResolution();
             if (cam)
             {
