@@ -295,7 +295,7 @@ namespace AdNostra
                 Text(new Rect(row.x + 20, row.y + 42, tw, 22), "\"" + g.motto + "\"", 15, TEXT);
                 Text(new Rect(row.x + 20, row.y + 68, tw, 40), g.focus + "  ·  led by " + G.GuildLeader(g) + "  ·  " + G.GuildSize(g) + " members, " + G.GuildOnlineCount(g) + " online  ·  level " + g.min + "+", 14, DIM, TextAnchor.UpperLeft, false, false, true);
                 bool can = G.CanJoin(g), pending = G.Applying == g.name;
-                if (Tap(Button(new Rect(row.xMax - bw - 20, row.y + 28, bw, 56), pending ? "APPLYING…" : can ? "JOIN" : G.Anarchist ? "NO MASTERS" : "LEVEL " + g.min + "+", can && !pending, can && G.Applying == null))) G.ApplyToGuild(g);
+                if (Tap(Button(new Rect(row.xMax - bw - 20, row.y + 28, bw, 56), pending ? "APPLYING…" : can ? "JOIN" : "LEVEL " + g.min + "+", can && !pending, can && G.Applying == null))) G.ApplyToGuild(g);
             }
             GUI.EndGroup();
         }

@@ -130,7 +130,7 @@ namespace AdNostra
             if (!Models.AllLoaded) { if (!waitingForModels) StartCoroutine(EnterWhenLoaded()); return; }
             if (save == null) save = SaveData.Load() ?? new SaveData();
             var start = save.rest == "plaza" || world.beacons.Count == 0 ? world.spawn : world.BeaconById(save.rest).pos + new Vector3(0, 0, 2.2f);
-            start = OutlawSafe(start);   // an enemy of Ad-Nostra (a bio still with Terra Imperia or the Catharsis) starts outside town, at their Homestead
+            start = OutlawSafe(start);   // an enemy of Ad-Nostra (a bio still loyal to Hawthorne, or against the city) starts outside town: in Fort Hawthorne, or at their Homestead
             Crafting.Ensure(save);
             stage?.Leave(cam);
             world.day?.Resume();   // the real time of day
@@ -143,12 +143,18 @@ namespace AdNostra
             InitSocial();   // guilds, the chat channels, help requests (Game.Social.cs)
             mode = Mode.World;
             sound.EnterWorld();
-            if (Outlaw)
-            {   // outside the walls: the city knows what you are
-                Chat(Anarchist ? "You wake at your Homestead, outside Ad-Nostra's walls. You hate everything, and everything has noticed: the Legends in town, the Catharsis' creatures everywhere else."
-                               : "You wake at your Homestead, outside Ad-Nostra's walls. The city knows what you serve: in town, the Legends will attack you on sight.", ERR);
+            if (Outlaw && Loyalist && Flat(player.pos - World.FORT) < 60)
+            {   // Hawthorne's own: in his fort, at the bottom of the world
+                Chat("You wake in Fort Hawthorne, in Antarctica: Terra Imperia's last stronghold. To reach the African mainland, take the Iron Resolve from the Ice Shelf Landing's pier: she lands at Hawthorne's Cove, outside Ad-Nostra's town, where the Legends don't watch. (The Talina sails to the Harbour, which is town: the Legends attack you on sight there.)", ERR);
                 Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
-                Banner(Anarchist ? "ANARCHIST" : "ENEMY OF AD-NOSTRA", "THE HOMESTEAD", Anarchist ? "NO GODS · NO MASTERS · NO FRIENDS" : "OUTSIDE THE WALLS");
+                Banner("ENEMY OF AD-NOSTRA", "FORT HAWTHORNE", "ANTARCTICA · THE LAST STRONGHOLD OF TERRA IMPERIA");
+            }
+            else if (Outlaw)
+            {   // outside the walls: the city knows what you are
+                string where = Homestead.InArea(player.pos, 30) ? "at your Homestead, outside Ad-Nostra's walls" : World.South(player.pos) ? "in Antarctica" : "by a beacon, outside town";
+                Chat("You wake " + where + ". The city knows you're its enemy: in town, the Legends will attack you on sight.", ERR);
+                Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
+                Banner("ENEMY OF AD-NOSTRA", Homestead.InArea(player.pos, 30) ? "THE HOMESTEAD" : World.South(player.pos) ? "ANTARCTICA" : "OUTSIDE TOWN", "OUTSIDE THE WALLS");
             }
             else
             {
@@ -218,6 +224,20 @@ namespace AdNostra
             }
             boss = new Remnant("boss", 7, World.CRATER.x, World.CRATER.z + 2);
             enemies.Add(boss);
+            // Antarctica: the Frostbound in the White Waste, the Black Glacier's ice-things, and Erebus's fire-born
+            for (int i = 0; i < 14; i++) { var p = world.FreeSpot(World.WASTE, 10, 215); enemies.Add(new Remnant("hollowed", Random.Range(3, 6), p.x, p.z, false, "frosthollow")); }
+            for (int i = 0; i < 7; i++) { var p = world.FreeSpot(World.WASTE, 10, 215); enemies.Add(new Remnant("drone", Random.Range(3, 6), p.x, p.z, false, "icedrone")); }
+            for (int i = 0; i < 10; i++) { var p = world.FreeSpot(World.GLACIER, 8, 105); enemies.Add(new Remnant("hollowed", Random.Range(5, 8), p.x, p.z, false, "frosthollow")); }
+            for (int i = 0; i < 6; i++) { var p = world.FreeSpot(World.GLACIER, 8, 105); enemies.Add(new Remnant("drone", Random.Range(5, 8), p.x, p.z, false, "icedrone")); }
+            for (int i = 0; i < 2; i++) { var p = world.FreeSpot(World.GLACIER, 10, 60); enemies.Add(new Remnant("hollowed", 7, p.x, p.z, false, "glacierbrute")); }
+            for (int i = 0; i < 10; i++) { var p = world.FreeSpot(World.EREBUS, 8, 80); enemies.Add(new Remnant("hollowed", Random.Range(7, 10), p.x, p.z, false, "emberhollow")); }
+            for (int i = 0; i < 5; i++) { var p = world.FreeSpot(World.EREBUS, 8, 80); enemies.Add(new Remnant("drone", Random.Range(7, 10), p.x, p.z, false, "cinderdrone")); }
+            for (int i = 0; i < 10; i++)
+            {   // a few strays out on the open ice
+                var p = world.FreeSpot(World.ANT, 150, World.ANT_BOUND - 40);
+                var z = world.ZoneAt(p);
+                if (z != null && z.id == "antarctica" && p.z < World.ANT_SHORE - 60 && Flat(p - World.LANDING) > 150 && Flat(p - World.FORT) > 120) enemies.Add(new Remnant("hollowed", Random.Range(2, 4), p.x, p.z, false, "frosthollow"));
+            }
         }
 
 
@@ -327,6 +347,12 @@ namespace AdNostra
             }
             HandleInput();
             var qm = Quality.Monitor(Time.unscaledDeltaTime, cam); if (qm != null) Chat(qm, new Color(0.8f, 0.8f, 0.8f));
+            if (world != null && player != null)
+            {   // where the Ascendant is, and how fast they're going (the penguins watch)
+                float sp = dt > 0 ? Flat(player.pos - world.watcher) / dt : 0;
+                world.watcherSpeed = sp > 30 ? 0 : Mathf.Lerp(world.watcherSpeed, sp, 0.25f);   // (a ferry crossing isn't running)
+                world.watcher = player.pos; world.watcherFighting = player.combatT > 0;
+            }
             if (world != null) world.Update(cam.transform.position, time);
             if (life != null && !paused) life.Update(dt, time, cam.transform.position, mode == Mode.World ? player : null);
             UpdateNpcs(dt);
@@ -455,6 +481,9 @@ namespace AdNostra
             if (quiet && prev.id != "city" && z.id != "city" && !ward) return;
             if (z != null && z.id == "lantern") { Banner("WELCOME TO", "THE SALT LANTERN", "THE CANTINA OF AD-NOSTRA"); return; }
             if (prev != null && prev.id == "lantern") return;
+            if (z != null && z.id == "antarctica") { Banner("ENTERING", "ANTARCTICA", "THE FROZEN CONTINENT"); return; }
+            if (z != null && z.id == "cove") { Banner("THE AFRICAN COAST", "HAWTHORNE'S COVE", Outlaw ? "OUTSIDE TOWN · THE LEGENDS DON'T WATCH HERE" : "A SMUGGLERS' JETTY"); return; }
+            if (z != null && z.safe && World.South(z.c)) { Banner("ANTARCTICA", z.name, z.sub.ToUpperInvariant()); return; }
             if (z == null) Banner("ENTERING", "THE SAVANNAH", Season.Green > 0.5f ? "GREEN WITH THE RAINS TO THE EDGE OF THE SKY" : "GOLDEN GRASS TO THE EDGE OF THE SKY");
             else if (z.safe)
             {
@@ -635,7 +664,8 @@ namespace AdNostra
         }
 
         // where an enemy of Ad-Nostra wakes: never in town (they would be cut down again); at their Homestead
-        Vector3 OutlawSafe(Vector3 want) => Outlaw && InTown(want) ? Homestead.Centre + new Vector3(0, 0, -16) : want;
+        // (a Hawthorne loyalist: in Fort Hawthorne, in Antarctica, Terra Imperia's last stronghold)
+        Vector3 OutlawSafe(Vector3 want) => Outlaw && InTown(want) ? (Loyalist ? World.FORT_SPAWN : Homestead.Centre + new Vector3(0, 0, -16)) : want;
 
         public void HitPlayer(float amt, Remnant src, bool melee, bool aoe)
         {

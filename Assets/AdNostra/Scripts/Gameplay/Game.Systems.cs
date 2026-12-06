@@ -70,6 +70,12 @@ namespace AdNostra
             var P = player;
             if (Flat(P.pos - ILSE) < 3.4f) { prompt = "Talk to Ilse Varn, Concord Quartermaster"; promptAction = () => Vendor(); return true; }
             foreach (var t in places.trams) if (Flat(P.pos - t.pos) < 3.5f) { var tt = t; prompt = "Ride the Concord tram"; promptAction = () => OpenTram(tt); return true; }
+            // the Talina, at the end of either pier
+            if (Flat(P.pos - World.FERRY_N) < 5) { prompt = "Board the Talina: the ferry to Antarctica"; promptAction = () => OpenFerry(true); return true; }
+            if (Flat(P.pos - World.FERRY_S) < 5) { prompt = "Board the Talina: the ferry back to Ad-Nostra"; promptAction = () => OpenFerry(false); return true; }
+            if (Flat(P.pos - World.RESOLVE_S) < 3) { prompt = "Board the Iron Resolve: Terra Imperia's launch to Hawthorne's Cove"; promptAction = () => OpenResolve(false); return true; }
+            if (Flat(P.pos - World.RESOLVE_N) < 4) { prompt = "Board the Iron Resolve: back to Antarctica"; promptAction = () => OpenResolve(true); return true; }
+            { int pg = world.PenguinNear(P.pos, 1.6f); if (pg >= 0) { prompt = "Pat the penguin"; promptAction = () => { var l = world.PatPenguin(pg); if (l != null) Chat(l, new Color(0.85f, 0.93f, 1f)); }; return true; } }
             if (Homestead.InArea(P.pos, 6) && !home.building) { prompt = "Build at your Homestead (H)"; promptAction = () => ToggleBuild(true); }
             GatherNode best = null; float bd = 3.3f;
             foreach (var n in places.nodes) { float d = Flat(n.pos - P.pos); if (d < bd) { bd = d; best = n; } }
@@ -217,6 +223,71 @@ namespace AdNostra
             fx.Burst(player.pos + Vector3.up, Mats.Hex(0x3ee6ff), 40, 3);
             var z = world.ZoneAt(t.pos);
             Banner("CONCORD TRAM", t.name.ToUpperInvariant(), z != null && z.pl > 0 ? "◆ POWER LEVEL " + z.pl : "ARRIVED");
+            save.Save();
+        }
+
+        // ---------------------------------------------------------------- the Talina: Ad-Nostra's Harbour and Antarctica
+        void OpenFerry(bool south)
+        {
+            string text = south
+                ? "The Talina's southern run: across the cold sea to the Ice Shelf Landing, in Antarctica. A continent of ice, three times the city's span, under the Transantarctic peaks and Mount Erebus. Fort Hawthorne still stands out there, they say, and worse than the cold walks the White Waste.\n\nWrap up warm."
+                : "Back north across the sea to Ad-Nostra's Harbour." + (Outlaw ? "\n\nThe Harbour is part of town: the Legends will attack you on sight." : "")
+                  + (Loyalist ? " The Iron Resolve, on the other side of this pier, lands Hawthorne's own at a cove outside town." : "");
+            Dialog("THE TALINA · FERRY", south ? "AD-NOSTRA HARBOUR  →  ANTARCTICA" : "ANTARCTICA  →  AD-NOSTRA HARBOUR", text);
+            dialogueButtons.Add((south ? "SAIL TO ANTARCTICA" : "SAIL TO AD-NOSTRA", () => Sail(south)));
+            dialogueButtons.Add(("STAY", () => dialogueOpen = false));
+        }
+
+        void Sail(bool south) => Voyage("THE TALINA", south ? World.FERRY_S + new Vector3(0, 0, -5) : World.FERRY_N + new Vector3(0, 0, 5), south,
+            south ? "THE ICE SHELF LANDING" : "THE HARBOUR",
+            south ? "The Talina noses in under the ice cliffs and ties up at the Ice Shelf Landing. Antarctica. Your breath smokes." : "The Talina comes alongside Ad-Nostra's Harbour pier. The warm air smells of salt and spice.");
+
+        // the Iron Resolve: Terra Imperia's own launch, between the Ice Shelf Landing and Hawthorne's Cove (World/Cove.cs)
+        void OpenResolve(bool south)
+        {
+            if (!Loyalist)
+            {
+                Dialog("THE IRON RESOLVE", "TERRA IMPERIA · PATROL LAUNCH",
+                    "A crewman in an old Imperia greatcoat steps into the gangway. \"Hawthorne's own only.\" He looks you up and down. \"" + (south ? "The Talina sails from the Harbour, if you want Antarctica that badly." : "The Talina's at the end of the pier, if you want a boat.") + "\"");
+                dialogueButtons.Add(("LEAVE", () => dialogueOpen = false));
+                return;
+            }
+            string text = south
+                ? "Back south to Antarctica: the Ice Shelf Landing, a march from Fort Hawthorne. The crew salute as you come aboard."
+                : "Terra Imperia's last patrol launch, crewed by Hawthorne's own. She runs north without lights to Hawthorne's Cove, an old smugglers' jetty below Ad-Nostra's western bastion, on the African coast.\n\nThe cove is outside town: the Legends don't watch it, and its beacon will be yours to rise at. Past the cove, the city's wards are town again.";
+            Dialog("THE IRON RESOLVE", south ? "HAWTHORNE'S COVE  →  ANTARCTICA" : "ANTARCTICA  →  HAWTHORNE'S COVE", text);
+            dialogueButtons.Add((south ? "SAIL TO ANTARCTICA" : "SAIL TO HAWTHORNE'S COVE", () => Voyage("THE IRON RESOLVE",
+                south ? World.RESOLVE_S + new Vector3(1.6f, 0, -4) : World.RESOLVE_N + new Vector3(0, 0, 5), south,
+                south ? "THE ICE SHELF LANDING" : "HAWTHORNE'S COVE",
+                south ? "The Iron Resolve slides in under the ice cliffs, beside the Landing's pier. The crew make her fast without a word. Antarctica again." : "The Iron Resolve comes in dark under the western bastion and ties up at the cove's old jetty. The African coast: warm air, surf, the city's lights along the shore.")));
+            dialogueButtons.Add(("STAY", () => dialogueOpen = false));
+        }
+
+        // across the sea, by either boat: off at the far pier's end, facing the land
+        void Voyage(string boat, Vector3 at, bool south, string where, string text)
+        {
+            dialogueOpen = false;
+            if (player.combatT > 0) { Msg(boat == "THE TALINA" ? "The Talina won't cast off while you're fighting." : "The Iron Resolve won't cast off while you're fighting."); return; }
+            gather = null; if (home.building) ToggleBuild(false);
+            foreach (var e in enemies) if (e.chasing && e.npcTarget == null) { e.chasing = false; e.returning = true; }
+            player.ResetMotion(); player.pos = at; player.SetLock(null);
+            player.yaw = south ? Mathf.PI : 0;
+            camYaw = south ? 0 : Mathf.PI;   // the camera behind you, looking where you face
+            foreach (var b in Party()) if (b.alive) b.PlaceBeside(player);
+            cam.transform.position = player.pos + new Vector3(Mathf.Sin(camYaw) * 5, 2.5f, Mathf.Cos(camYaw) * 5);
+            fx.Burst(player.pos + Vector3.up, Mats.Hex(boat == "THE TALINA" ? 0x3ee6ffu : 0xff4a3au), 30, 3);
+            Banner(boat, south ? "ANTARCTICA" : where == "THE HARBOUR" ? "AD-NOSTRA" : "THE AFRICAN COAST", where);
+            Chat(text, new Color(0.6f, 0.9f, 1f));
+            if (south && !save.trams.Contains("antarctica"))
+            {   // the first crossing (kept with the tram stops you've found)
+                save.trams.Add("antarctica");
+                Notify("NEW REGION", "Antarctica: the frozen continent", new Color(0.6f, 0.9f, 1f), null, null, 8);
+            }
+            if (where == "HAWTHORNE'S COVE" && Loyalist && save.rest != "cove")
+            {   // the cove's beacon is the loyalists' on the mainland
+                save.rest = "cove";
+                Chat("Hawthorne's Cove's beacon is yours now: if you fall on the mainland, you'll rise here.", new Color(1f, 0.55f, 0.5f));
+            }
             save.Save();
         }
 

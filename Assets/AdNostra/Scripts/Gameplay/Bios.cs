@@ -82,12 +82,13 @@ namespace AdNostra
         // outweighs Against, which outweighs Ex.
         //
         // What that means in the city (Game.Social.cs):
-        //   an enemy of Ad-Nostra (Outlaw): Loyal to the Imperia or the Catharsis, or Against the city
-        //   spared by the Catharsis' creatures (CatharsisFriend): Loyal to the Catharsis, or Loyal to Hawthorne and not
-        //     Against the Catharsis. Loyal to Hawthorne and against the Catharsis: hunted by both sides
+        //   an enemy of Ad-Nostra (Outlaw): Loyal to the Imperia (Hawthorne's loyalists), or Against the city. Loyal to the
+        //     Catharsis is no one's enemy: they go about the city like anyone else
+        //   spared by the Catharsis' creatures (CatharsisFriend): Loyal to Hawthorne and not Against the Catharsis.
+        //     Loyal to Hawthorne and against the Catharsis: hunted by both sides
         public enum Past { None, Ex, Loyal, Against }
         public enum Side { Imperia, Catharsis, City }
-        public const string TERRA_IMPERIA = "ti", CATHARSIS = "cr", LOYALIST = "hl", CATHARSIS_LOYALIST = "crl";
+        public const string TERRA_IMPERIA = "ti", CATHARSIS = "cr", LOYALIST = "hl";
         static readonly Regex TI_RX = new Regex(@"hawthorne|terra\s*imperia|\bimperia\b|\bimperial\b", RegexOptions.IgnoreCase);
         static readonly Regex CR_RX = new Regex(@"catharsis|\bzark\b", RegexOptions.IgnoreCase);
         static readonly Regex CITY_RX = new Regex(@"ad[\s-]*nostra|\bconcord\b|\bgovernor\b|croxian|\bmascars?\b", RegexOptions.IgnoreCase);
@@ -129,35 +130,15 @@ namespace AdNostra
             return loyal ? Past.Loyal : against ? Past.Against : ex ? Past.Ex : Past.None;
         }
 
-        // The anarchist: a bio that hates everything ("hates everything", "an anarchist", "no gods, no masters", "trusts no
-        // one", "bows to no one"), said of nothing in particular (not "hates everything about the Catharsis") and loyal
-        // to nobody (not "loyal to Hawthorne, hates everyone else"). An enemy of every side: the city's (the Legends
-        // attack in town, no quests), and the Catharsis' (their creatures hunt them as anyone); no guild takes them, and
-        // nobody comes when they call for help.
-        static readonly Regex ANARCHY_RX = new Regex(@"\banarch(y|ist|ists|ism|ic)\b|\b(hates?|hated|despises?|loathes?)\s+(everything|everyone|everybody|all of (it|them)|the (whole )?world|it all|all)\b|\benem(y|ies) (of|to) (all|everyone|everything|everybody|the world)\b|\bagainst (everything|everyone|everybody|all)\b|\bno (gods|masters|rulers|kings|lords|flags)\b|\btrusts? no ?(one|body)\b|\bburn (it all|everything|the world)\b|\b(loyal|answers?|bows?|kneels?) to no ?(one|body)\b|\bserves? no ?(one|body)\b", RegexOptions.IgnoreCase);
+        // an enemy of Ad-Nostra: still loyal to Hawthorne and Terra Imperia, or against the city itself. (A follower of the
+        // Catharsis, or a bio that hates everything, is no longer anyone's enemy: they go about the city like anyone else.)
+        public static bool IsOutlaw(string bio) => PastWith(bio, Side.Imperia) == Past.Loyal || PastWith(bio, Side.City) == Past.Against;
 
-        public static bool IsAnarchist(string bio)
-        {
-            if (string.IsNullOrWhiteSpace(bio)) return false;
-            if (PastWith(bio, Side.Imperia) == Past.Loyal || PastWith(bio, Side.Catharsis) == Past.Loyal) return false;   // loyal to someone, then
-            foreach (var sentence in SENTENCES.Split(bio))
-                foreach (var clause in CLAUSES.Split(sentence))
-                    if (ANARCHY_RX.IsMatch(clause) && !TI_RX.IsMatch(clause) && !CR_RX.IsMatch(clause) && !CITY_RX.IsMatch(clause)) return true;
-            return false;
-        }
+        // spared by the Catharsis' creatures: Hawthorne's own (who served the Catharsis at the end), unless the bio sets
+        // them against the Catharsis
+        public static bool IsCatharsisFriend(string bio) => PastWith(bio, Side.Imperia) == Past.Loyal && PastWith(bio, Side.Catharsis) != Past.Against;
 
-        // an enemy of Ad-Nostra: still with Terra Imperia or the Catharsis, against the city itself, or against everything
-        public static bool IsOutlaw(string bio) => PastWith(bio, Side.Imperia) == Past.Loyal || PastWith(bio, Side.Catharsis) == Past.Loyal || PastWith(bio, Side.City) == Past.Against || IsAnarchist(bio);
-
-        // spared by the Catharsis' creatures: one of theirs, or Hawthorne's (who served the Catharsis at the end) unless
-        // the bio sets them against the Catharsis
-        public static bool IsCatharsisFriend(string bio)
-        {
-            var cr = PastWith(bio, Side.Catharsis);
-            return cr == Past.Loyal || (cr != Past.Against && PastWith(bio, Side.Imperia) == Past.Loyal && !IsAnarchist(bio));
-        }
-
-        // which = TERRA_IMPERIA / CATHARSIS (walked away: the Remnants' channels), LOYALIST / CATHARSIS_LOYALIST (still with them)
+        // which = TERRA_IMPERIA / CATHARSIS (walked away: the Remnants' channels), LOYALIST (still Hawthorne's)
         public static bool Affiliated(string bio, string which)
         {
             switch (which)
@@ -165,7 +146,6 @@ namespace AdNostra
                 case TERRA_IMPERIA: return PastWith(bio, Side.Imperia) == Past.Ex;
                 case LOYALIST: return PastWith(bio, Side.Imperia) == Past.Loyal;
                 case CATHARSIS: return PastWith(bio, Side.Catharsis) == Past.Ex;
-                case CATHARSIS_LOYALIST: return PastWith(bio, Side.Catharsis) == Past.Loyal;
             }
             return false;
         }
