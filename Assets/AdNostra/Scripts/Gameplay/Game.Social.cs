@@ -80,7 +80,7 @@ namespace AdNostra
 
         // the town: the city's streets and squares, the Lantern, the market, the harbour (the sanctuaries), not your
         // Homestead, the districts, the lairs or the open savannah
-        public bool InTown(Vector3 p) { var z = world != null ? world.ZoneAt(p) : null; return z != null && z.safe && z.id != "homestead" && z.id != "cove" && !World.South(p); }   // (Antarctica's Landing and Fort aren't the city's)
+        public bool InTown(Vector3 p) { var z = world != null ? world.ZoneAt(p) : null; return z != null && z.safe && z.id != "homestead" && !World.South(p); }   // (Antarctica's Landing and Fort aren't the city's)
         bool outlawWarned;
         public bool ExCatharsis { get { CheckPast(); return exCR; } }
 

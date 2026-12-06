@@ -129,8 +129,9 @@ namespace AdNostra
         {
             if (!Models.AllLoaded) { if (!waitingForModels) StartCoroutine(EnterWhenLoaded()); return; }
             if (save == null) save = SaveData.Load() ?? new SaveData();
+            if (save.rest == "cove") save.rest = "plaza";   // (Hawthorne's Cove's beacon is gone: Fort Hawthorne for a loyalist, the plaza for anyone else)
             var start = save.rest == "plaza" || world.beacons.Count == 0 ? world.spawn : world.BeaconById(save.rest).pos + new Vector3(0, 0, 2.2f);
-            start = OutlawSafe(start);   // an enemy of Ad-Nostra (a bio still loyal to Hawthorne, or against the city) starts outside town: in Fort Hawthorne, or at their Homestead
+            start = OutlawSafe(start);   // an enemy of Ad-Nostra (a bio still loyal to Hawthorne) starts outside town, in Fort Hawthorne
             Crafting.Ensure(save);
             stage?.Leave(cam);
             world.day?.Resume();   // the real time of day
@@ -145,7 +146,7 @@ namespace AdNostra
             sound.EnterWorld();
             if (Outlaw && Loyalist && Flat(player.pos - World.FORT) < 60)
             {   // Hawthorne's own: in his fort, at the bottom of the world
-                Chat("You wake in Fort Hawthorne, in Antarctica: Terra Imperia's last stronghold. To reach the African mainland, take the Iron Resolve from the Ice Shelf Landing's pier: she lands at Hawthorne's Cove, outside Ad-Nostra's town, where the Legends don't watch. (The Talina sails to the Harbour, which is town: the Legends attack you on sight there.)", ERR);
+                Chat("You wake in Fort Hawthorne, in Antarctica: Terra Imperia's last stronghold. The Talina sails from the end of the Ice Shelf Landing's pier back to Ad-Nostra's Harbour, where the Legends will attack you on sight.", ERR);
                 Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
                 Banner("ENEMY OF AD-NOSTRA", "FORT HAWTHORNE", "ANTARCTICA · THE LAST STRONGHOLD OF TERRA IMPERIA");
             }
@@ -154,7 +155,7 @@ namespace AdNostra
                 string where = Homestead.InArea(player.pos, 30) ? "at your Homestead, outside Ad-Nostra's walls" : World.South(player.pos) ? "in Antarctica" : "by a beacon, outside town";
                 Chat("You wake " + where + ". The city knows you're its enemy: in town, the Legends will attack you on sight.", ERR);
                 Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
-                Banner("ENEMY OF AD-NOSTRA", Homestead.InArea(player.pos, 30) ? "THE HOMESTEAD" : World.South(player.pos) ? "ANTARCTICA" : "OUTSIDE TOWN", "OUTSIDE THE WALLS");
+                Banner("ENEMY OF AD-NOSTRA", Homestead.InArea(player.pos, 30) ? "THE HOMESTEAD" : World.South(player.pos) ? "ANTARCTICA" : "OUTSIDE TOWN", "OUTSIDE TOWN");
             }
             else
             {
@@ -482,7 +483,6 @@ namespace AdNostra
             if (z != null && z.id == "lantern") { Banner("WELCOME TO", "THE SALT LANTERN", "THE CANTINA OF AD-NOSTRA"); return; }
             if (prev != null && prev.id == "lantern") return;
             if (z != null && z.id == "antarctica") { Banner("ENTERING", "ANTARCTICA", "THE FROZEN CONTINENT"); return; }
-            if (z != null && z.id == "cove") { Banner("THE AFRICAN COAST", "HAWTHORNE'S COVE", Outlaw ? "OUTSIDE TOWN · THE LEGENDS DON'T WATCH HERE" : "A SMUGGLERS' JETTY"); return; }
             if (z != null && z.safe && World.South(z.c)) { Banner("ANTARCTICA", z.name, z.sub.ToUpperInvariant()); return; }
             if (z == null) Banner("ENTERING", "THE SAVANNAH", Season.Green > 0.5f ? "GREEN WITH THE RAINS TO THE EDGE OF THE SKY" : "GOLDEN GRASS TO THE EDGE OF THE SKY");
             else if (z.safe)

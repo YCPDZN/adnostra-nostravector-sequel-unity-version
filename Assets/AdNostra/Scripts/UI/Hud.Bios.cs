@@ -54,7 +54,7 @@ namespace AdNostra
             if (cr) names.Add("<color=#ff6178>◉ Catharsis Remnants</color>");
             if (hl) names.Add("<color=#dbbd66>◉ Hawthorne Loyalists</color>");
             string s = names.Count > 0 ? "Opens " + string.Join(" and ", names) : "";
-            if (Bios.IsOutlaw(bio))   // still loyal to Hawthorne, or against the city: the city's enemy
+            if (Bios.IsOutlaw(bio))   // still loyal to Hawthorne: the city's enemy
                 s += (s.Length > 0 ? "  ·  " : "") + "<color=#ff6e5a><b>⚠ ENEMY OF AD-NOSTRA</b></color>: the Legends attack in town, no quests, "
                    + (Bios.IsCatharsisFriend(bio) ? "the Catharsis' creatures spare you" : "and the Catharsis' creatures hunt you too");
             if (s.Length == 0) return;

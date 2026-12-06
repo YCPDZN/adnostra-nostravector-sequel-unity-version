@@ -11,7 +11,7 @@ namespace AdNostra
     // rest of the world. The walkable ice is a circle 1.8 km across (three times the city's span), flat at height 0 like
     // the city, with ice domes and the Transantarctic peaks beyond its edge, and ice cliffs falling 12 m into the sea
     // along its northern shore. Its places:
-    //   The Ice Shelf Landing   the ferry's berth (and the Iron Resolve's), a research station, penguins (safe)
+    //   The Ice Shelf Landing   the ferry's berth, a research station's huts, a radio mast, penguins (safe)
     //   Fort Hawthorne          the last stronghold of Terra Imperia, where Hawthorne's loyalists start (safe)
     //   The White Waste         open ice and wind, Frostbound Hollowed and Rime Drones (power level 3)
     //   The Black Glacier       blue-black ice over the Imperia's old bunkers (power level 5)
