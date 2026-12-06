@@ -63,8 +63,7 @@ namespace AdNostra
             zones.Add(new Zone { id = "harbour", name = "THE HARBOUR", sub = "Port of Ad-Nostra", c = HARBOUR, r = 60, safe = true });
             foreach (var L in Dragon.LAIRS) zones.Add(new Zone { id = L.id, name = L.id == "tuldran" ? "TULDRAN'S ROOST" : "TAIMAN'S DUNE", sub = "Dragon lair", c = L.c, r = Dragon.LAIR_R, pl = Dragon.PL });
             zones.Add(new Zone { id = "crater", name = "THE CRATER", sub = "Where the beacon-ship fell", c = CRATER, r = 82, pl = 3 });
-            AntarcticZones();
-            CoveZone();          // Hawthorne's Cove, the Iron Resolve's mainland jetty (Cove.cs)   // the ice continent across the sea (Antarctica.cs)
+            AntarcticZones();   // the ice continent across the sea (Antarctica.cs)
 
             Lighting();
             Ground();
@@ -85,7 +84,6 @@ namespace AdNostra
             Savannah();
             Mountain();
             Antarctica();
-            Cove();
             BuildBeacons();
             batch.Build();
             Grass();
@@ -110,16 +108,24 @@ namespace AdNostra
             {   // Antarctica: the ice, its shelf's edge, and the Landing's pier
                 var a = p - ANT; a.y = 0;
                 if (a.magnitude > ANT_BOUND) { a = a.normalized * ANT_BOUND; p.x = ANT.x + a.x; p.z = ANT.z + a.z; }
-                bool apier = Mathf.Abs(p.x) < 3.2f && p.z < ANT_SHORE + ANT_PIER - 1;
-                if (p.z > ANT_SHORE && !apier) p.z = ANT_SHORE;
+                if (p.z > ANT_SHORE)
+                {   // out over the sea: on the pier, its rails and its end hold you (you aren't thrown back onto the ice)
+                    bool on = Mathf.Abs(p.x) < 2.7f || (p.z > ANT_SHORE + 1 && Mathf.Abs(p.x) < 6);
+                    if (on) { p.x = Mathf.Clamp(p.x, -2.7f, 2.7f); p.z = Mathf.Min(p.z, ANT_SHORE + ANT_PIER - 1); }
+                    else p.z = ANT_SHORE;
+                }
                 return;
             }
             var d = p - PLAY_C; d.y = 0;
             if (d.magnitude > BOUND) { d = d.normalized * BOUND; p.x = PLAY_C.x + d.x; p.z = PLAY_C.z + d.z; }
-            // the sea: only the pier runs out over it
-            bool pier = Mathf.Abs(p.x) < 3.2f && p.z > SHORE - 92;
-            bool cove = Mathf.Abs(p.x - COVE_X) < 1.7f && p.z > SHORE - COVE_LEN + 0.6f;   // Hawthorne's Cove's jetty (Cove.cs)
-            if (p.z < SHORE && !pier && !cove) p.z = SHORE;
+            // the sea: only the Harbour pier runs out over it. Out on it, its sides and its end hold you where you are
+            // (you aren't thrown back ashore); anywhere else, the water's edge does.
+            if (p.z < SHORE)
+            {
+                bool pier = Mathf.Abs(p.x) < 2.7f || (p.z < SHORE - 1 && Mathf.Abs(p.x) < 6);
+                if (pier) { p.x = Mathf.Clamp(p.x, -2.7f, 2.7f); p.z = Mathf.Max(p.z, SHORE - 91.5f); }
+                else p.z = SHORE;
+            }
         }
 
         static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
@@ -1221,7 +1227,6 @@ namespace AdNostra
                 ("harbour", "The Harbour", HARBOUR + new Vector3(12, 0, 22)),
                 ("landing", "The Ice Shelf Landing", LANDING + new Vector3(14, 0, -14)),
                 ("fort", "Fort Hawthorne", FORT + new Vector3(10, 0, 2)),
-                ("cove", "Hawthorne's Cove", new Vector3(COVE_X + 9, 0, SHORE + 12)),
             };
             var stone = new Color(0.29f, 0.27f, 0.25f); var dark = new Color(0.17f, 0.19f, 0.22f);
             foreach (var (id, name, p0) in spots)

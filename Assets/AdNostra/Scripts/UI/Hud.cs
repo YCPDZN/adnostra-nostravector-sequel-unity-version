@@ -1382,11 +1382,6 @@ namespace AdNostra
             }
             foreach (var b in G.world.beacons) if (Here(b.pos)) Pin(ToMap(b.pos), 11, CYAN);
             { var f = south ? AdNostra.World.FERRY_S : AdNostra.World.FERRY_N; var fp = ToMap(f); Pin(fp, 11, new Color(0.6f, 0.9f, 1f)); Text(new Rect(fp.x - 90, fp.y + 8, 180, 18), south ? "FERRY · AD-NOSTRA" : "FERRY · ANTARCTICA", 12, new Color(0.6f, 0.9f, 1f), TextAnchor.UpperCenter, true); }
-            if (G.Loyalist)
-            {   // Hawthorne's own boat (World/Cove.cs)
-                var rp = ToMap(south ? AdNostra.World.RESOLVE_S : AdNostra.World.RESOLVE_N); var rc = new Color(1f, 0.45f, 0.4f);
-                Pin(rp, 11, rc); Text(new Rect(rp.x - 100, rp.y - 28, 200, 18), south ? "IRON RESOLVE · THE COVE" : "IRON RESOLVE · ANTARCTICA", 12, rc, TextAnchor.UpperCenter, true);
-            }
             if (G.places != null && !south)
                 foreach (var t in G.places.trams)
                 {

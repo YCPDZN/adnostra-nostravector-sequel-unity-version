@@ -224,8 +224,8 @@ namespace AdNostra
         }
 
         // ---------------------------------------------------------------- an enemy of Ad-Nostra (Game.Outlaw)
-        // The Legends (and today's deputy, off the dais) attack an Ascendant whose bio is loyal to Hawthorne (or against
-        // the city) on sight, in town: within ~30 m they turn, call it out, and come for you; they give up when you
+        // The Legends (and today's deputy, off the dais) attack an Ascendant whose bio is loyal to Hawthorne on sight, in
+        // town: within ~30 m they turn, call it out, and come for you; they give up when you
         // leave town, fall, or get well away. Out in the districts and on the savannah they leave you be. Ines keeps to
         // the lairs and never comes into town.
         public bool hostile;

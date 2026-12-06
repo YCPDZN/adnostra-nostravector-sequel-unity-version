@@ -768,16 +768,10 @@ namespace AdNostra
                     Palm(sx * x, z1 - 6);
                     if (k % 2 == 1) Lamp(sx * (x + 8), z0 + 2.5f, 0, -1); else Bench(sx * (x + 8), z0 + 4.5f, 180);
                 }
-                // the rail along the water, open on the west side where Hawthorne's Cove's jetty runs out (World/Cove.cs)
-                float g0 = -World.COVE_X - 2.2f, g1 = -World.COVE_X + 2.2f;
-                bool gap = sx < 0;
-                for (float x = xa; x < xe; x += 2.5f) if (!gap || x < g0 || x > g1) Cube(metal, new Vector3(sx * x, 0.52f, z0 + 0.3f), new Vector3(0.08f, 1.05f, 0.08f), POLE);
-                foreach (var (a, b) in gap ? new[] { (xa, g0), (g1, xe) } : new[] { (xa, xe) })
-                {
-                    float len = b - a;
-                    foreach (float y in new[] { 1.05f, 0.6f }) Cube(metal, new Vector3(sx * (a + len / 2), y, z0 + 0.3f), new Vector3(len, 0.07f, 0.07f), POLE);
-                    Blockers.Box(new Vector3(sx * (a + len / 2), 0, z0 + 0.3f), len, 0.4f, 0, 1.1f);
-                }
+                for (float x = xa; x < xe; x += 2.5f) Cube(metal, new Vector3(sx * x, 0.52f, z0 + 0.3f), new Vector3(0.08f, 1.05f, 0.08f), POLE);
+                float len = xe - xa;
+                foreach (float y in new[] { 1.05f, 0.6f }) Cube(metal, new Vector3(sx * (xa + len / 2), y, z0 + 0.3f), new Vector3(len, 0.07f, 0.07f), POLE);
+                Blockers.Box(new Vector3(sx * (xa + len / 2), 0, z0 + 0.3f), len, 0.4f, 0, 1.1f);
             }
         }
 

@@ -82,8 +82,9 @@ namespace AdNostra
         // outweighs Against, which outweighs Ex.
         //
         // What that means in the city (Game.Social.cs):
-        //   an enemy of Ad-Nostra (Outlaw): Loyal to the Imperia (Hawthorne's loyalists), or Against the city. Loyal to the
-        //     Catharsis is no one's enemy: they go about the city like anyone else
+        //   an enemy of Ad-Nostra (Outlaw): Loyal to the Imperia (Hawthorne's loyalists), and nothing else. Loyal to the
+        //     Catharsis, or Against the city, is no one's enemy: they go about the city like anyone else. (The city side
+        //     still matters to the reading: "loyal to Hawthorne, enemy to Ad-Nostra" is read clause by clause.)
         //   spared by the Catharsis' creatures (CatharsisFriend): Loyal to Hawthorne and not Against the Catharsis.
         //     Loyal to Hawthorne and against the Catharsis: hunted by both sides
         public enum Past { None, Ex, Loyal, Against }
@@ -130,9 +131,9 @@ namespace AdNostra
             return loyal ? Past.Loyal : against ? Past.Against : ex ? Past.Ex : Past.None;
         }
 
-        // an enemy of Ad-Nostra: still loyal to Hawthorne and Terra Imperia, or against the city itself. (A follower of the
-        // Catharsis, or a bio that hates everything, is no longer anyone's enemy: they go about the city like anyone else.)
-        public static bool IsOutlaw(string bio) => PastWith(bio, Side.Imperia) == Past.Loyal || PastWith(bio, Side.City) == Past.Against;
+        // an enemy of Ad-Nostra: still loyal to Hawthorne and Terra Imperia, and nothing else. (A follower of the Catharsis,
+        // a bio against the city, or one that hates everything goes about the city like anyone else.)
+        public static bool IsOutlaw(string bio) => PastWith(bio, Side.Imperia) == Past.Loyal;
 
         // spared by the Catharsis' creatures: Hawthorne's own (who served the Catharsis at the end), unless the bio sets
         // them against the Catharsis
