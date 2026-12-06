@@ -17,6 +17,9 @@ namespace AdNostra
         public string id, name, title, cls, guild = "", who, linesKey, weapon;
         public string race = "human";   // bots and Residents (Races.All)
         public bool ally, legend, mascar, noParty, grows, party, gun, lairs;
+        // another Ascendant who answered your call for help (Game.Social.cs): in your group for a while, then home.
+        // 'asked' when it was they who asked you; helpKills, what you killed together
+        public bool helper, asked; public float helperT; public int helpKills;
         // Deputy Governor for the day (Deputy.cs): on the dais, giving out the Governor's orders, not joining parties
         public Deputy.Info deputy;
         string keepTitle, keepWho; bool keepNoParty; Vector3 daisSpot;
@@ -324,7 +327,7 @@ namespace AdNostra
                 G.Chat(name + " has fallen" + (z != null ? " in " + Title(z.name) : " on the savannah") + ". " + (lairs ? "She will regroup at the " + Lair(act).name + " tram stop." : "They will return to Concordia Plaza."), new Color(0.8f, 0.8f, 0.8f));
                 var l = Line("fallen"); if (near && l != null) G.fx.After(0.5f, () => G.Say(name, l));
             }
-            else if (!ally && Random.value < 0.3f) G.fx.After(0.8f, () => G.Chat("[Zone] " + name + ": " + new[] { "ugh", "rip", "that thing hits HARD", "brb corpse run", "nooo" }[Random.Range(0, 5)], new Color(0.75f, 0.85f, 1f)));
+            else if (!ally && Random.value < 0.3f) G.fx.After(0.8f, () => G.Chat((helper ? "[Group] " : "[Zone] ") + name + ": " + new[] { "ugh", "rip", "that thing hits HARD", "brb corpse run", "nooo" }[Random.Range(0, 5)], new Color(0.75f, 0.85f, 1f), false));
         }
 
         static string Title(string s) => s.Length > 0 ? System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(s.ToLowerInvariant()) : s;
@@ -351,8 +354,23 @@ namespace AdNostra
             var l = Line("joinSay"); if (l != null) G.fx.After(0.7f, () => G.Say(name, l));
         }
 
+        // answering a call for help: into your group, running to you
+        public void JoinAsHelper(float secs, bool theyAsked)
+        {
+            helper = true; asked = theyAsked; helperT = secs; helpKills = 0;
+            party = true; resume = null; target = null; path.Clear(); if (alive) state = "escort";
+            G.Chat(name + " has joined your group.", new Color(0.8f, 0.8f, 0.8f));
+        }
+
         public void LeaveParty(bool quiet = false)
         {
+            if (helper)
+            {   // a helper goes back to their own day
+                helper = false; asked = false; party = false; target = null; path.Clear();
+                if (alive) GoHome();
+                if (!quiet) G.Chat(name + " has left your group.", new Color(0.8f, 0.8f, 0.8f));
+                return;
+            }
             party = false; target = null; path.Clear();
             if (alive) GoHome();
             if (quiet) return;
@@ -367,11 +385,11 @@ namespace AdNostra
             Blockers.Resolve(ref pos, 0.4f);
         }
 
-        static readonly float[][] SLOTS = { new[] { -1.9f, -2.2f }, new[] { 1.9f, -2.2f }, new[] { 0f, -3.9f } };
+        static readonly float[][] SLOTS = { new[] { -1.9f, -2.2f }, new[] { 1.9f, -2.2f }, new[] { 0f, -3.9f }, new[] { -3.4f, -4.4f }, new[] { 3.4f, -4.4f } };   // three companions and two helpers
         Vector3 PartyOffset(Player P)
         {
             int i = Mathf.Max(0, G.Party().IndexOf(this));
-            float sx = SLOTS[i % 3][0], fz = SLOTS[i % 3][1], s = Mathf.Sin(P.yaw), c = Mathf.Cos(P.yaw);
+            float sx = SLOTS[i % SLOTS.Length][0], fz = SLOTS[i % SLOTS.Length][1], s = Mathf.Sin(P.yaw), c = Mathf.Cos(P.yaw);
             // forward is (sin, cos) in Unity's yaw, right is (cos, -sin)
             return new Vector3(s * fz + c * sx, 0, c * fz - s * sx);
         }
@@ -505,6 +523,7 @@ namespace AdNostra
                 hp = maxHp;
                 if (G.player != null && Flat(pos - G.player.pos) < 40) { G.fx.Ring(pos, Mats.Hex(0xe8c46a), 5, 1.1f); G.fx.Float(pos, "LEVEL UP", Mats.Hex(0xe8c46a), 2.8f, true); }
                 if (ally) G.Chat(name + " has reached level " + level + (pl > oldPl ? " and power level " + pl : "") + "!", Mats.Hex(0x6fe3ff));
+                if (resSave != null) G.Notify("RESIDENT LEVEL UP", name + " is now level " + level, Mats.Hex(0xe8c46a));   // one of your retired Ascendants
                 if (legend) LegendStore.Save(G.npcs);
             }
         }
@@ -686,7 +705,7 @@ namespace AdNostra
         public string Where()
         {
             if (!alive) return "FALLEN";
-            if (party) return "FIGHTING AT YOUR SIDE";
+            if (party) return helper ? "IN YOUR GROUP" : "FIGHTING AT YOUR SIDE";
             var z = G.world.ZoneAt(pos);
             return z != null ? z.name : "THE SAVANNAH";
         }

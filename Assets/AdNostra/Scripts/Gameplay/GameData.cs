@@ -152,6 +152,9 @@ namespace AdNostra
         public List<int> home = new List<int>();      // the Homestead: pairs of (cell index, block type)
         public List<string> trams = new List<string> { "concordia" };
         public bool resident; public string residentSince;
+        // the guild you belong to (Game.Social.cs): "" for none; your standing in it grows with what you do for it
+        public string guild = "", guildSince = "";
+        public int guildRep;
 
         public void Save() { Roster.Put(this); }
         public static bool Exists => Roster.All.Count > 0;
@@ -186,7 +189,7 @@ namespace AdNostra
 
         public static void Reload() { file = null; }
         public static List<SaveData> All => F.list;
-        public static SaveData Current => F.list.Find(s => s.id == F.current) ?? F.list.Find(s => !s.resident);
+        public static SaveData Current => F.list.Find(s => s.id == F.current && !s.resident) ?? F.list.Find(s => !s.resident);   // a Resident is never played until recalled
         public static void SetCurrent(SaveData s) { F.current = s.id; Write(); }
 
         public static void Put(SaveData s)

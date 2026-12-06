@@ -45,7 +45,8 @@ namespace AdNostra
         {
             if (d == null) { EndPreview(); return; }
             var cls = Data.Class(d.cls);
-            string key = d.race + "|" + d.gender + "|" + d.face + "|" + d.cape + "|" + cls.id;
+            string model = Appearance.ModelFor(Races.Get(d.race), d.gender);
+            string key = d.race + "|" + d.gender + "|" + d.face + "|" + d.cape + "|" + cls.id + "|" + Models.Has(model);   // rebuilt once the body has loaded (it loads behind the title)
             if (key != previewKey || preview == null)
             {
                 EndPreview();
@@ -107,7 +108,7 @@ namespace AdNostra
         void SetOccupant(Deputy.Info d)
         {
             string want = d != null ? d.id : null;
-            if (want == depId) return;
+            if (want == depId && (d == null || depRig != null)) return;   // (their model may still be loading: try again)
             depId = want;
             if (depRig != null) { Object.Destroy(depRig.group); depRig = null; }
             if (d != null)

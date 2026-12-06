@@ -16,6 +16,7 @@ namespace AdNostra
         const int PARTY_MAX = 3;
 
         public List<Npc> Party() => npcs.FindAll(n => n.party);
+        public List<Npc> Companions() => npcs.FindAll(n => n.party && !n.helper);   // the three you asked; helpers come on top
 
         void SpawnPeople()
         {
@@ -47,7 +48,7 @@ namespace AdNostra
         {
             if (save.party == null) save.party = new List<string>();
             foreach (var n in npcs)
-                if (save.party.Contains(n.id) && !n.noParty && Party().Count < PARTY_MAX && !(n.mascar && Party().Exists(m => m.mascar)))
+                if (save.party.Contains(n.id) && !n.noParty && Companions().Count < PARTY_MAX && !(n.mascar && Party().Exists(m => m.mascar)))
                 {
                     n.party = true; n.state = "escort"; n.PlaceBeside(player);
                 }
@@ -59,7 +60,7 @@ namespace AdNostra
             // a companion who is Deputy Governor today keeps their place: they rejoin you when they step down
             bool keepDeputy = deputyNpc != null && save.party != null && save.party.Contains(deputyNpc.id);
             save.party = new List<string>();
-            foreach (var n in Party()) save.party.Add(n.id);
+            foreach (var n in Companions()) save.party.Add(n.id);   // helpers are only with you for the session
             if (keepDeputy) save.party.Add(deputyNpc.id);
         }
 
@@ -89,6 +90,7 @@ namespace AdNostra
                 if (Vector3.Distance(cam.transform.position, world.ZuriPos) < 60) zuri.Animate(zuriIn, dt, time);
             }
             if ((chatT -= dt) <= 0) { chatT = Random.Range(6f, 14f); BotChatter(); }
+            UpdateSocial(dt);   // guilds, the chat channels, helpers (Game.Social.cs)
         }
 
         // ---------------------------------------------------------------- E: who's in front of you
@@ -102,16 +104,7 @@ namespace AdNostra
             if (best == null) return false;
             var b = best;
             if (b.ally) { prompt = "Talk to " + b.name; promptAction = () => TalkNpc(b); }
-            else
-            {
-                prompt = "Greet " + b.name;
-                promptAction = () =>
-                {
-                    Say(save.name, "o/");
-                    b.talkT = 3; b.Wave();
-                    fx.After(0.8f, () => Say(b.name, Lines.Any("GREET_REPLIES", save.name)));
-                };
-            }
+            else { prompt = "Talk to " + b.name + (b.guild.Length > 0 ? " ‹" + b.guild + "›" : ""); promptAction = () => TalkBot(b); }   // Game.Social.cs
             return true;
         }
 
@@ -132,7 +125,7 @@ namespace AdNostra
                 if (n.party) dialogueButtons.Add(("PART WAYS", () => { n.LeaveParty(); SaveParty(); save.Save(); TalkNpc(n, n.Line("part")); }));
                 else dialogueButtons.Add(("FIGHT AT MY SIDE", () =>
                 {
-                    if (Party().Count >= PARTY_MAX) { TalkNpc(n, n.Line("full")); return; }
+                    if (Companions().Count >= PARTY_MAX) { TalkNpc(n, n.Line("full")); return; }
                     if (n.mascar && Party().Exists(m => m.mascar)) { TalkNpc(n, n.Line("family")); return; }   // the city needs the other one
                     if (!n.alive) { TalkNpc(n, n.Line("fallen")); return; }
                     n.JoinParty(); SaveParty(); save.Save(); TalkNpc(n, n.Line("join"));
@@ -174,7 +167,7 @@ namespace AdNostra
         // ---------------------------------------------------------------- chat
         static readonly Color SAY = new Color(0.95f, 0.95f, 0.92f), WORLD = new Color(1f, 0.78f, 0.55f), ZONE = new Color(0.7f, 0.85f, 1f), GOV = new Color(0.44f, 0.89f, 1f), SYS = new Color(0.8f, 0.8f, 0.8f), ERR = new Color(1f, 0.55f, 0.5f);
 
-        public void Say(string who, string text) { if (text != null) Chat("[Say] " + who + ": " + text, SAY); }
+        public void Say(string who, string text) { if (text != null) Chat("[Say] " + who + ": " + text, SAY, false); }
 
         List<Npc> ChatBots() => npcs.FindAll(n => !n.ally);
 
@@ -189,13 +182,13 @@ namespace AdNostra
                 Say(b.name, Lines.Any("CANTINA_CHAT"));
                 return;
             }
-            if (r < 0.55f) { var b = bots[Random.Range(0, bots.Count)]; Chat("[World] " + b.name + ": " + Lines.Any("WORLD_CHAT"), WORLD); }
+            if (r < 0.55f) { var b = bots[Random.Range(0, bots.Count)]; Chat("[World] " + b.name + ": " + Lines.Any("WORLD_CHAT"), WORLD, false); }
             else if (r < 0.75f)
             {
                 var near = bots.FindAll(b => b.alive && world.ZoneAt(b.pos) == zone && zone != null);
-                if (near.Count > 0) { var b = near[Random.Range(0, near.Count)]; Chat("[Zone] " + b.name + ": " + Lines.Any("ZONE_CHAT"), ZONE); }
+                if (near.Count > 0) { var b = near[Random.Range(0, near.Count)]; Chat("[Zone] " + b.name + ": " + Lines.Any("ZONE_CHAT"), ZONE, false); }
             }
-            else if (r < 0.82f) Chat("[Governor's Office] " + Lines.Any("GOV_ANNOUNCE"), GOV);
+            else if (r < 0.82f) Chat("[Governor's Office] " + Lines.Any("GOV_ANNOUNCE"), GOV, false);
         }
 
         static readonly Regex GREETING = new Regex(@"\b(hi|hello|hey|yo|hiya|sup|jambo|sawubona|o/|o7|greetings|evening|morning)\b", RegexOptions.IgnoreCase);
@@ -208,10 +201,11 @@ namespace AdNostra
             if (text[0] == '/')
             {
                 var parts = text.Substring(1).Split(' ');
-                string cmd = parts[0].ToLowerInvariant(), arg = string.Join(" ", parts, 1, parts.Length - 1).Trim().ToLowerInvariant();
+                string cmd = parts[0].ToLowerInvariant(), raw = string.Join(" ", parts, 1, parts.Length - 1).Trim(), arg = raw.ToLowerInvariant();
+                if (SocialCommand(cmd, raw)) return;   // /g /rp /beef /w /r /guild (Game.Social.cs)
                 switch (cmd)
                 {
-                    case "help": Chat("Commands: /who /party /dismiss [name|all] /played /loc /season [wet|dry|auto|0-100] /dance /wave /salute /help", SYS); break;
+                    case "help": Chat("Commands: /who /party /dismiss [name|all] /played /loc /season [wet|dry|auto|0-100] /dance /wave /salute /help", SYS); Chat("Social: /w name message (whisper) /r (reply) /g (guild) /rp (Exciting Roleplay) /beef /guild [list|join name|leave|info]. Tab switches channel.", SYS); break;
                     case "season":
                         {   // the savannah follows the real calendar; this fixes it (kept between visits) or hands it back
                             if (arg == "wet" || arg == "green" || arg == "rains" || arg == "rainy") Season.Set(1);
@@ -225,9 +219,10 @@ namespace AdNostra
                     case "party":
                         {
                             var l = Party();
+                            l.Sort((a, b) => a.helper.CompareTo(b.helper));
                             if (l.Count == 0) { Chat("Nobody is fighting at your side. Talk to one of the Mascars, Nico, James, Josiah or Tama and ask them to.", SYS); break; }
                             var bits = new List<string>();
-                            foreach (var b in l) bits.Add(b.name + " (lv " + b.level + ", " + (b.alive ? Mathf.RoundToInt(b.hp / b.maxHp * 100) + "% health, " + Mathf.RoundToInt(Flat(b.pos - P.pos)) + "m away" : "fallen, returning to Concordia Plaza") + ")");
+                            foreach (var b in l) bits.Add(b.name + (b.helper ? " [helping]" : "") + " (lv " + b.level + ", " + (b.alive ? Mathf.RoundToInt(b.hp / b.maxHp * 100) + "% health, " + Mathf.RoundToInt(Flat(b.pos - P.pos)) + "m away" : "fallen, returning to Concordia Plaza") + ")");
                             Chat("At your side: " + string.Join(", ", bits) + ".", SYS); break;
                         }
                     case "dismiss":
@@ -235,7 +230,7 @@ namespace AdNostra
                             var l = Party();
                             var who = arg.Length == 0 || arg == "all" ? l : l.FindAll(b => b.name.ToLowerInvariant().Contains(arg));
                             if (who.Count == 0) { Chat(l.Count > 0 ? "Nobody by that name is at your side." : "Nobody is fighting at your side.", ERR); break; }
-                            foreach (var b in who) b.LeaveParty();
+                            foreach (var b in who) { if (b.helper) DismissHelper(b, false); else b.LeaveParty(); }
                             SaveParty(); save.Save(); break;
                         }
                     case "who":
@@ -260,19 +255,21 @@ namespace AdNostra
                 }
                 return;
             }
+            if (chatTab != CH_GENERAL) { ChannelSay(chatTab, text); return; }   // the Guild, Exciting Roleplay and Beef Chat channels
             Say(save.name, text);
+            if (SocialReply(CH_GENERAL, text)) return;   // asking for help, answering someone who asked, questions
             // the other Ascendants answer
             var bots2 = ChatBots();
             if (bots2.Count == 0) return;
             if (GREETING.IsMatch(text))
             {
                 int n = Random.Range(1, 3);
-                for (int i = 0; i < n; i++) { var b = bots2[Random.Range(0, bots2.Count)]; fx.After(Random.Range(1f, 3.5f), () => Chat("[World] " + b.name + ": " + Lines.Any("GREET_REPLIES", save.name), WORLD)); }
+                for (int i = 0; i < n; i++) { var b = bots2[Random.Range(0, bots2.Count)]; fx.After(Random.Range(1f, 3.5f), () => Chat("[World] " + b.name + ": " + Lines.Any("GREET_REPLIES", save.name), WORLD, false)); }
             }
             else if (LORE.IsMatch(text) || text.Contains("?"))
             {
                 var b = bots2[Random.Range(0, bots2.Count)];
-                fx.After(Random.Range(1.5f, 4f), () => Chat("[World] " + b.name + ": " + Lines.Any("LORE_REPLIES"), WORLD));
+                fx.After(Random.Range(1.5f, 4f), () => Chat("[World] " + b.name + ": " + Lines.Any("LORE_REPLIES"), WORLD, false));
             }
         }
     }

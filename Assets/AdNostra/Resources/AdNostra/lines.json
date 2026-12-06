@@ -898,5 +898,412 @@
     ]
    ]
   }
+ ],
+ "GUILD_INFO": {
+  "Concord Legion": {
+   "motto": "Hold the line.",
+   "focus": "The Remnant and the Crater",
+   "leader": "LastLegion",
+   "min": 5,
+   "motd": "Remnant run every evening at the Crater beacon. Bring flasks. Bring two."
+  },
+  "Savannah Watch": {
+   "motto": "The plains are ours to keep.",
+   "focus": "Patrols, and helping new Ascendants",
+   "leader": "Amara",
+   "min": 1,
+   "motd": "New to the city? Ask in guild chat and someone will come to you."
+  },
+  "Lantern Regulars": {
+   "motto": "First round's on Zuri. (It is not.)",
+   "focus": "The Salt Lantern, and each other",
+   "leader": "OrbitalOtter",
+   "min": 1,
+   "motd": "Lantern night, every night. Dancing is compulsory. /dance"
+  },
+  "Pale Hunters": {
+   "motto": "We hunt what hunts you.",
+   "focus": "The dragons: Tuldran and Taiman",
+   "leader": "Severine",
+   "min": 12,
+   "motd": "Tuldran kills this week: 41. Taiman: 39. Somebody fix that."
+  },
+  "Dawnbreakers": {
+   "motto": "Up before the sun.",
+   "focus": "Quests, maps and every tram stop",
+   "leader": "Juno_Arc",
+   "min": 3,
+   "motd": "Find every tram stop. Yes, the Dhow Quarter one too."
+  }
+ },
+ "MORE_NAMES": [
+  "Okonkwo_7",
+  "Thandi",
+  "RustRunner",
+  "Lyra_Vane",
+  "Bexley",
+  "Ndege",
+  "KiraSol",
+  "Halvard",
+  "Mosi",
+  "Petra_Q",
+  "Fennick",
+  "Zainab",
+  "Orrin",
+  "Wanjiru",
+  "DuskRider",
+  "Ikenna",
+  "Sable_Fox",
+  "Teodor",
+  "Achieng",
+  "Calloway",
+  "Nyx_Prime",
+  "Baraka",
+  "Imogen",
+  "Sefu",
+  "GrimSalt",
+  "Liesl",
+  "Obinna",
+  "Rook_and_Roll",
+  "Tamsin",
+  "Kofi_B",
+  "Vesper",
+  "Ayodele",
+  "ScytheLord_99",
+  "Marisol",
+  "Jabari",
+  "Wren",
+  "Eshe",
+  "Cassius",
+  "Naledi",
+  "Pip"
+ ],
+ "GUILD_CHAT": [
+  "anyone up for a Crater run in a bit?",
+  "who has spare ore? need 4 for a homestead roof",
+  "reminder: guild night at the Salt Lantern. Zuri does not take IOUs",
+  "just got my armour to power level 5 lets gooo",
+  "is the Northgate tram slow for anyone else or just me",
+  "o/ guild",
+  "{name} how's it going? need anything?",
+  "Tuldran down! three of us, no deaths. proud of you all",
+  "someone left a statue of a gazelle at my homestead. i know it was one of you",
+  "brb dinner",
+  "orion just walked past me and nodded. i'm framing it",
+  "who's selling hides? paying fair",
+  "the echo plains are swarming tonight, go in pairs",
+  "does anyone actually read the MOTD",
+  "{name} you're doing great btw",
+  "tip: rest at a beacon before the Crater, trust me",
+  "gz to whoever just levelled, saw the ding",
+  "the Governor's on his dais today if anyone needs their next quest",
+  "malia healed me on the reservoir road. i am never washing this armour",
+  "logging off, night all"
+ ],
+ "GUILD_WELCOME": [
+  "welcome {name}!",
+  "o/ {name}, glad to have you",
+  "new blood! welcome {name}",
+  "welcome welcome. read the MOTD {name}, it's mostly lies",
+  "{name}! finally",
+  "welcome aboard {name}. ask if you need anything"
+ ],
+ "GUILD_GZ": [
+  "gz {name}!",
+  "grats {name}",
+  "ding! gz {name}",
+  "gz {name}, you're catching up",
+  "gzzz",
+  "nice one {name}"
+ ],
+ "GUILD_RANKUP": [
+  "gz on the promotion {name}",
+  "look at {name} moving up",
+  "well earned {name}",
+  "{name} climbing the ranks o7"
+ ],
+ "GUILD_BYE": [
+  "o7 {name}, door's always open",
+  "aw. bye {name}",
+  "safe travels {name}"
+ ],
+ "GUILD_RECRUIT": [
+  "we're always looking for good people. want in?",
+  "you look like you could use a guild. we're decent, mostly.",
+  "we've got room. no drama. well, a little drama.",
+  "join us. we have a group chat and everything."
+ ],
+ "GUILD_INVITE_YES": [
+  "sure, why not! thanks {name}",
+  "oh nice, yeah i'm in",
+  "finally someone asked. yes",
+  "ok but i'm not doing the dishes at guild night"
+ ],
+ "GUILD_INVITE_NO": [
+  "nah, i'm a lone wolf",
+  "i'm good thanks, maybe later",
+  "already promised a friend i'd join theirs, sorry",
+  "lol no. but thanks"
+ ],
+ "BOT_TALK": [
+  "hey {name}. need something?",
+  "o/ what's up",
+  "oh hey. you lost?",
+  "sup {name}",
+  "hiya. careful out there today",
+  "yeah? what's up {name}"
+ ],
+ "HELP_OFFERS": [
+  "omw {name}",
+  "i got you {name}, coming to you",
+  "sure, hang on, heading over",
+  "on my way, don't die before i get there",
+  "i'm free, coming",
+  "ok ok coming. what are we killing",
+  "be right there {name}"
+ ],
+ "HELP_ARRIVE": [
+  "here",
+  "ok i'm here, point me at it",
+  "made it. lead on",
+  "here. lfg",
+  "hi hi, what's the plan"
+ ],
+ "HELP_DECLINES": [
+  "sorry, mid-quest",
+  "can't rn, at the lantern",
+  "would but i'm half dead lol",
+  "l2p (jk) (but also i'm busy)",
+  "i'd help but i'm lost in the Dhow Quarter",
+  "ask the Savannah Watch, they love that stuff",
+  "too far, sorry. someone closer?"
+ ],
+ "HELP_FULL": [
+  "you've got a group already lol",
+  "you've already got people with you, you're fine",
+  "you have two helpers and you're still asking? greedy"
+ ],
+ "HELP_LEAVE": [
+  "gtg, good luck {name}!",
+  "ok i'm out, gl {name}",
+  "that was fun, ping me again",
+  "heading back, gg {name}",
+  "brb forever. gl {name}"
+ ],
+ "HELP_ASKS": [
+  "anyone free to help with a Crater run? lf1m",
+  "need a hand at the Echo Plains, drones keep swarming me",
+  "lfg Tuldran, need 1 more",
+  "can someone help me at the reservoir? hollowed everywhere",
+  "anyone around to carry me through my quest? will pay in ale",
+  "lf1m any class, just need someone who can parry",
+  "help?? the rail yards are too much for me solo"
+ ],
+ "HELP_ACCEPTED": [
+  "ty {name}!! coming to you, lead the way",
+  "yesss ty {name}, heading over",
+  "omg thank you {name}, omw",
+  "legend. on my way to you {name}"
+ ],
+ "HELP_TAKEN": [
+  "nvm someone's got me, ty though",
+  "all good, found a group"
+ ],
+ "HELP_THANKS": [
+  "ty {name}!! sending you something",
+  "legend, thank you {name}. here",
+  "couldn't have done it without you {name}"
+ ],
+ "WHISPER_REPLIES": [
+  "hey {name}, what's up?",
+  "o/",
+  "sup",
+  "lol hi",
+  "can't talk, getting chased",
+  "who is this",
+  "yeah?",
+  "hiya {name}",
+  "busy, ttyl"
+ ],
+ "TIPS": {
+  "dragon": [
+   "fight it from behind the shoulder and stay out of the breath. Ines helps if she's there",
+   "Tuldran's Roost and Taiman's Dune both have tram stops. bring flasks",
+   "don't go in under power level 7, they hit like a bus"
+  ],
+  "boss": [
+   "the Remnant in the Crater hits like a truck. block the slam, punish after",
+   "parry the light hits, roll the heavy ones. rest at the crater beacon first"
+  ],
+  "quest": [
+   "talk to the Governor on his dais in Concordia Plaza",
+   "your quest is top right, it says where to go"
+  ],
+  "craft": [
+   "K opens crafting. gather the stuff with E at rocks, trees and wrecks",
+   "crafting's in your satchel, third tab (or just press K)"
+  ],
+  "build": [
+   "go to your homestead south-west of the city and press H",
+   "craft blocks first (K), then H at your homestead"
+  ],
+  "tram": [
+   "find a stop once and you can ride there from any other stop",
+   "E at a tram stop. there's one in the plaza"
+  ],
+  "gather": [
+   "E at rocks, trees and wrecks out in the districts",
+   "wrecks give scrap, trees give wood, rocks give ore"
+  ],
+  "armour": [
+   "Ilse Varn in the plaza sells armour, it raises your power level",
+   "more power level = less damage taken. Ilse in the plaza"
+  ],
+  "money": [
+   "kill stuff, loot credits. dragons drop a ton",
+   "quests pay well. the Governor's ones especially"
+  ],
+  "level": [
+   "do the governor's quests, loads of xp. Lantern Ale is +20% too",
+   "fight things near your level, the low ones give hardly any xp"
+  ],
+  "map": [
+   "M for the map. the minimap's top right",
+   "press M, it shows everything"
+  ],
+  "parry": [
+   "hold right mouse to block, raise it right as they hit to parry, then light attack to riposte",
+   "get behind them for a backstab, it's huge"
+  ],
+  "flask": [
+   "3 to drink a flask. rest at a beacon to refill",
+   "beacons refill your flasks. find them, kindle them"
+  ],
+  "guild": [
+   "press J for the guilds. Savannah Watch takes anyone",
+   "J opens the guild list. pick one, they're all fine. mostly"
+  ]
+ },
+ "RP_MEMBERS": [
+  "Lady_Vexmoor",
+  "Ser_Crumpet",
+  "TheTramConductor",
+  "Mirelle",
+  "Grandpa_Grek",
+  "Velvet_Remnant",
+  "Zyra_Nyx",
+  "Baron_Von_Gazelle"
+ ],
+ "RP_CHAT": [
+  "*bursts through the Salt Lantern doors* I HAVE RETURNED FROM THE CRATER AND I HAVE BROUGHT A ROCK",
+  "*is legally a tram now* ding ding. next stop: emotional damage",
+  "*kneels before a baobab* my liege. the tree has accepted my oath",
+  "*challenges an echo drone to a poetry duel* it said 'beep'. i have lost",
+  "*whispers to the fountain* the fountain knows what you did",
+  "*dramatically removes helmet* there is another helmet underneath",
+  "*adopts a Hollowed* his name is Gerald and he is learning",
+  "*runs a hat stall in the plaza* every hat is the same hat. 400 credits",
+  "*declares war on the moon* it is too round and it knows it",
+  "*opens a bakery in the Dhow Quarter* we sell one loaf. it is very large",
+  "*announces self as the Governor's cousin, twice removed (by force)*",
+  "*bows to Zuri* one ale and one dramatic backstory, please",
+  "*rides a gazelle into the meeting* i am here to discuss tax reform",
+  "*challenges Tuldran to a staring contest* update: Tuldran won. i have no eyebrows",
+  "*opens court in the plaza* the case of Grandpa_Grek versus the concept of stairs",
+  "*hides in a barrel at the harbour* you never saw me. i am but cargo",
+  "*founds a religion around the minimap* praise the little arrow",
+  "*hand-feeds a hover-car* there there. good car",
+  "*kidnaps a palm tree, with its full consent*",
+  "*stands on the Governor's dais while he's away* I AM THE LAW NOW. *gets politely escorted off*",
+  "*writes a sonnet about the tram timetable* it is fourteen lines of the word 'delayed'",
+  "*sets up a lemonade stand in the Crater* business is slow. the customers are mostly Remnants",
+  "*performs an interpretive dance about the Catharsis* it is mostly spinning",
+  "*knights a lamp post* rise, Sir Lumen of the Avenue"
+ ],
+ "RP_FOLLOW": [
+  "*gasps* how DARE you",
+  "*slow claps from the shadows*",
+  "*takes notes for the history books*",
+  "*faints dramatically*",
+  "*nods sagely* it is as the prophecy foretold",
+  "*throws confetti made of tram tickets*",
+  "*rolls for initiative* nat 1. i fall down",
+  "this is the best thing to happen in the city all week"
+ ],
+ "RP_REPLIES": [
+  "*gasps* {name} has entered the chamber. everyone act normal",
+  "*hands {name} a scroll* this is your destiny. it's a shopping list. get eggs",
+  "*knights {name} with a baguette* rise, Ser {name} of the Lantern",
+  "*turns around slowly in a swivel chair* we've been expecting you, {name}",
+  "{name} yes. YES. *throws confetti*",
+  "*bows to {name}* the prophecy spoke of one who would type in this chat",
+  "*whispers* {name}, the baobab has spoken. it says you're cool",
+  "*challenges {name} to a duel* best of three. rock, paper, scythe"
+ ],
+ "RP_EVENTS": [
+  "* {name} enters the roleplay, cape billowing *",
+  "* {name} has left to 'go be mysterious' *",
+  "* {name} has been crowned Lantern Monarch for the next five minutes *"
+ ],
+ "BEEF_MEMBERS": [
+  "Draxx",
+  "Vex_2137",
+  "NoParryNate",
+  "Corvane",
+  "xXHollowSlayerXx",
+  "Kwame_X",
+  "Tavik",
+  "SaltLord"
+ ],
+ "BEEF_CHAT": [
+  "{name} you parry like you're swatting flies with a damn baguette",
+  "imagine dying to a level 3 Hollowed by the burning brush. couldn't be {name}. oh wait",
+  "{name} your build is held together with tape and prayers",
+  "who let {name} out of the tutorial",
+  "{name} spent 40 minutes in the Lantern and called it grinding",
+  "shut up {name}, you rolled INTO the dragon's breath. twice",
+  "{name} buys armour from Ilse and still folds like a lawn chair",
+  "i've seen echo drones with better positioning than you {name}",
+  "{name} talks a lot of shit for someone with three tram stops",
+  "{name} your homestead is one block. ONE. it's a pebble",
+  "nobody asked {name}",
+  "{name} you absolute walnut",
+  "keep my name out your mouth {name}",
+  "hell no {name}, you still owe me 200 credits and a revive",
+  "{name} hits like a wet napkin, i said what i said",
+  "ok who reported me. it was you {name}, wasn't it, you snitch",
+  "{name} got carried through the Crater and STILL died at the beacon",
+  "{name} is the reason Orion sighs",
+  "your whole guild is a support group for people who can't parry, {name}",
+  "{name} you fight like the Governor's day off",
+  "touch grass {name}. there's a whole savannah of it",
+  "{name} runs sword and board and still eats every hit. explain that",
+  "damn {name}, who hurt you. apart from every Remnant in the Crater",
+  "i will see you at the Lantern {name} and i will out-dance you, you bastard",
+  "stop stealing my kills {name}, you vulture",
+  "lmao {name} got one-shot by Taiman's tail. the TAIL",
+  "{name} your armour colour looks like a bruised mango",
+  "{name} couldn't find the Crater with the map open",
+  "crap take {name}, as usual",
+  "{name} i'd roast you but Tuldran already did"
+ ],
+ "BEEF_REPLIES": [
+  "who invited {name}",
+  "{name} walked in like they've got bars. sit down",
+  "lol ok {name}. level up first",
+  "{name} beef chat is for people with kills, go farm",
+  "aw, {name} wants to play with the big kids",
+  "{name} that was weak as hell, try again",
+  "nah {name} you're alright actually. still can't parry though",
+  "say that to my face at the Lantern {name}",
+  "{name} i've seen your build. you don't get to talk",
+  "respect for walking in here {name}. none for the outfit",
+  "{name} typed that with their whole chest and it was still mid",
+  "bold of you {name}. stupid, but bold"
+ ],
+ "BEEF_EVENTS": [
+  "* {name} was muted for 5 minutes. it did nothing *",
+  "* {name} rage-quit *",
+  "* {name} is back and still salty *"
  ]
 }
