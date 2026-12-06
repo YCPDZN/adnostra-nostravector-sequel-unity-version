@@ -41,7 +41,29 @@ namespace AdNostra
         readonly List<Vector3> afkPath = new List<Vector3>(); Vector3 afkGoal; float afkRepathT;
         float afkStuckT; Vector3 afkStuckPos; int afkStuck; float afkDetourT; int afkSide = 1; object afkGoalKey;
         readonly Dictionary<object, float> afkSkip = new Dictionary<object, float>();   // targets it couldn't reach, until a time
-        bool afkKeepBg;
+        bool afkKeepBg; int afkKeepSleep, afkKeepFps; bool afkSaver;
+
+        // on a phone or tablet: keep the screen on (a sleeping phone stops the game) and run at 30 fps to save the battery
+        public static bool AfkOnPhone => TouchControls.Active || Application.isMobilePlatform || WebClock.IsMobileBrowser;
+        void AfkDevice(bool on)
+        {
+            if (on)
+            {
+                afkKeepSleep = Screen.sleepTimeout; Screen.sleepTimeout = SleepTimeout.NeverSleep;
+                WebClock.WakeLock(true);
+                afkSaver = AfkOnPhone;
+                if (afkSaver) { afkKeepFps = Application.targetFrameRate; Application.targetFrameRate = 30; }
+            }
+            else
+            {
+                Screen.sleepTimeout = afkKeepSleep;
+                WebClock.WakeLock(false);
+                if (afkSaver) { Application.targetFrameRate = afkKeepFps; afkSaver = false; }
+            }
+        }
+
+        // after a save is imported (SaveTransfer): AFK mode's settings may have come with it
+        public void AfkReload() { afkLoaded = false; AfkEnsureLoaded(); }
 
         // ---------------------------------------------------------------- settings
         void AfkLoad()
@@ -138,16 +160,18 @@ namespace AdNostra
             afkPath.Clear(); afkSkip.Clear(); afkStuck = 0; afkResting = false; afkStatus = "Getting started";
             if (home != null && home.building) ToggleBuild(false);
             afkKeepBg = Application.runInBackground; Application.runInBackground = true;   // keep playing while you're in another window
+            AfkDevice(true);
             string where = afkJob == AfkJob.Gather ? AfkSkillLabel().ToLowerInvariant() : AfkZoneLabel();
-            Chat("AFK mode on: " + AFK_JOB_NAMES[(int)afkJob].ToLowerInvariant() + " (" + where + "). Press B or move to take back the controls.", Mats.Hex(0x6fe3ff));
-            Banner("AFK MODE", AFK_JOB_NAMES[(int)afkJob], "PRESS B OR MOVE TO TAKE BACK THE CONTROLS");
+                        bool phone = AfkOnPhone;
+            Chat("AFK mode on: " + AFK_JOB_NAMES[(int)afkJob].ToLowerInvariant() + " (" + where + "). " + (phone ? "Touch the left side of the screen to take back the controls." : "Press B or move to take back the controls."), Mats.Hex(0x6fe3ff));
+            Banner("AFK MODE", AFK_JOB_NAMES[(int)afkJob], phone ? "TOUCH THE LEFT SIDE TO TAKE BACK THE CONTROLS" : "PRESS B OR MOVE TO TAKE BACK THE CONTROLS");
         }
 
         public void StopAfk(string why)
         {
             if (!afkOn) return;
             afkOn = false; afkMove = null; afkSprint = false; afkBlock = false; afkPath.Clear();
-            Application.runInBackground = afkKeepBg;
+            Application.runInBackground = afkKeepBg; AfkDevice(false);
             if (player != null) { player.jumpHeld = false; if (player.lockOn != null) player.SetLock(null); }
             int m = Mathf.FloorToInt(afkTime / 60);
             Chat("AFK mode off" + (why != null ? " (" + why + ")" : "") + ". " + m + " min · " + AfkKills + " kills · " + afkXp.ToString("N0") + " XP · " + AfkCredits.ToString("N0") + " credits · " + AfkItems + " items gathered.", Mats.Hex(0x6fe3ff));
@@ -162,7 +186,7 @@ namespace AdNostra
         void UpdateAfk(float dt)
         {
             if (!afkOn) return;
-            if (player == null || player != afkPlayer || mode != Mode.World) { afkOn = false; Application.runInBackground = afkKeepBg; return; }
+            if (player == null || player != afkPlayer || mode != Mode.World) { afkOn = false; Application.runInBackground = afkKeepBg; AfkDevice(false); return; }
             // you take the controls back by moving
             bool typing = chatOpen || chatTyping || GUIUtility.keyboardControl != 0;   // (letters typed in the chat aren't moves)
             if ((!typing && (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.D) ||
