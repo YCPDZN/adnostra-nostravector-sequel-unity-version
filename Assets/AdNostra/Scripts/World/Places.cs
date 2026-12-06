@@ -205,13 +205,27 @@ namespace AdNostra
         }
 
         // ---------------------------------------------------------------- the map: the world seen from above, once
+        // Two pictures: Ad-Nostra and its savannah, and Antarctica across the sea (MapTexAt and MapUV pick the one for
+        // where you are).
+        public Texture2D antMapTex;
+        public const float ANT_MAP_HALF = 960;
+
         public void RenderMap(Camera like)
         {
+            mapTex = RenderTop(MAP_C, MAP_HALF, "Ad-Nostra map", new Color(0.12f, 0.3f, 0.36f));
+            antMapTex = RenderTop(World.ANT, ANT_MAP_HALF, "Antarctica map", new Color(0.1f, 0.2f, 0.28f));
+        }
+
+        public Texture2D MapTexAt(Vector3 p) => World.South(p) ? antMapTex : mapTex;
+        public static float MapHalfAt(Vector3 p) => World.South(p) ? ANT_MAP_HALF : MAP_HALF;
+
+        Texture2D RenderTop(Vector3 centre, float half, string name, Color water)
+        {
             var go = new GameObject("map camera"); var cam = go.AddComponent<Camera>();
-            cam.orthographic = true; cam.orthographicSize = MAP_HALF; cam.aspect = 1;
+            cam.orthographic = true; cam.orthographicSize = half; cam.aspect = 1;
             cam.cullingMask = ~(1 << TitleStage.LAYER);
-            go.transform.position = MAP_C + Vector3.up * 600; go.transform.rotation = Quaternion.Euler(90, 0, 0);
-            cam.nearClipPlane = 1; cam.farClipPlane = 1200; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.12f, 0.3f, 0.36f);
+            go.transform.position = centre + Vector3.up * 700; go.transform.rotation = Quaternion.Euler(90, 0, 0);
+            cam.nearClipPlane = 1; cam.farClipPlane = 1400; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = water;
             cam.allowHDR = false; cam.allowMSAA = false;
             bool fog = RenderSettings.fog; RenderSettings.fog = false;
             W.city?.ShowAll();   // the whole city, not just the cells near the camera
@@ -223,14 +237,15 @@ namespace AdNostra
             var rt = RenderTexture.GetTemporary(1024, 1024, 24, RenderTextureFormat.ARGB32);
             cam.targetTexture = rt; cam.Render();
             var prev = RenderTexture.active; RenderTexture.active = rt;
-            mapTex = new Texture2D(1024, 1024, TextureFormat.RGB24, true) { name = "Ad-Nostra map", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
-            mapTex.ReadPixels(new Rect(0, 0, 1024, 1024), 0, 0);
+            var tex = new Texture2D(1024, 1024, TextureFormat.RGB24, true) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            tex.ReadPixels(new Rect(0, 0, 1024, 1024), 0, 0);
             RenderTexture.active = prev; cam.targetTexture = null; RenderTexture.ReleaseTemporary(rt);
             foreach (var rd in hidden) if (rd) rd.enabled = true;
             RenderSettings.fog = fog; QualitySettings.shadowDistance = sd;
             Object.Destroy(go);
-            Stylise(mapTex);
-            mapTex.Apply(true, true);
+            Stylise(tex, half);
+            tex.Apply(true, true);
+            return tex;
         }
 
         static bool Glowing(Renderer rd)
@@ -249,11 +264,11 @@ namespace AdNostra
 
         // a painted-map finish over the aerial view: softened and gently graded toward warm parchment, contrast
         // lifted a little, a faint 100 m grid, and the edges darkening into the frame
-        static void Stylise(Texture2D t)
+        static void Stylise(Texture2D t, float half)
         {
             int n = t.width; var px = t.GetPixels32();
             var paper = new Color(0.93f, 0.86f, 0.70f);
-            float metre = (MAP_HALF * 2) / n;
+            float metre = (half * 2) / n;
             var o = new Color32[px.Length];
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
@@ -285,6 +300,10 @@ namespace AdNostra
         }
 
         // world position to map UV (0..1, v up)
-        public static Vector2 MapUV(Vector3 p) => new Vector2((p.x - MAP_C.x) / (MAP_HALF * 2) + 0.5f, (p.z - MAP_C.z) / (MAP_HALF * 2) + 0.5f);
+        public static Vector2 MapUV(Vector3 p)
+        {
+            if (World.South(p)) return new Vector2((p.x - World.ANT.x) / (ANT_MAP_HALF * 2) + 0.5f, (p.z - World.ANT.z) / (ANT_MAP_HALF * 2) + 0.5f);
+            return new Vector2((p.x - MAP_C.x) / (MAP_HALF * 2) + 0.5f, (p.z - MAP_C.z) / (MAP_HALF * 2) + 0.5f);
+        }
     }
 }

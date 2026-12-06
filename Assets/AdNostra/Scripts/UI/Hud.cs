@@ -1147,15 +1147,18 @@ namespace AdNostra
             var r = new Rect(W - 24 - SIZE, 24, SIZE, SIZE);
             Panel(r);
             var inner = new Rect(r.x + 6, r.y + 6, SIZE - 12, SIZE - 12);
-            if (G.places != null && G.places.mapTex)
+            var mtex = G.places != null ? G.places.MapTexAt(P.pos) : null;   // Ad-Nostra's, or Antarctica's
+            if (mtex)
             {
-                var uv = Places.MapUV(P.pos); float w = SPAN / (Places.MAP_HALF * 2);
-                GUI.DrawTextureWithTexCoords(inner, G.places.mapTex, new Rect(uv.x - w / 2, uv.y - w / 2, w, w));
+                var uv = Places.MapUV(P.pos); float w = SPAN / (Places.MapHalfAt(P.pos) * 2);
+                GUI.DrawTextureWithTexCoords(inner, mtex, new Rect(uv.x - w / 2, uv.y - w / 2, w, w));
             }
             else Fill(inner, new Color(0.2f, 0.18f, 0.12f));
             Vector2 c = inner.center;
+            bool south = AdNostra.World.South(P.pos);
             void Dot(Vector3 wp, Color col, float s, bool clamp)
             {
+                if (AdNostra.World.South(wp) != south) return;   // the other side of the sea
                 var p = c + new Vector2(wp.x - P.pos.x, -(wp.z - P.pos.z)) / SPAN * inner.width;
                 if (!inner.Contains(p)) { if (!clamp) return; p.x = Mathf.Clamp(p.x, inner.x + 4, inner.xMax - 4); p.y = Mathf.Clamp(p.y, inner.y + 4, inner.yMax - 4); }
                 Pin(p, s, col);
@@ -1364,37 +1367,48 @@ namespace AdNostra
             var r = new Rect(W / 2 - size / 2, H / 2 - size / 2, size, size);
             Panel(r);
             var inner = new Rect(r.x + 10, r.y + 10, size - 20, size - 20);
-            if (G.places != null && G.places.mapTex) GUI.DrawTexture(inner, G.places.mapTex);
+            bool south = AdNostra.World.South(P.pos);   // Antarctica's map down there, Ad-Nostra's up here
+            var mtex = G.places != null ? G.places.MapTexAt(P.pos) : null;
+            if (mtex) GUI.DrawTexture(inner, mtex);
             Vector2 ToMap(Vector3 wp) { var uv = Places.MapUV(wp); return new Vector2(inner.x + uv.x * inner.width, inner.yMax - uv.y * inner.height); }
+            bool Here(Vector3 wp) => AdNostra.World.South(wp) == south;
+            Text(new Rect(r.x + 24, r.y + 20, 400, 30), south ? "ANTARCTICA" : "AD-NOSTRA", 20, ACCENT, TextAnchor.UpperLeft, true);
             foreach (var z in G.world.zones)
             {
-                if (z.id == "city" || z.id == "lantern") continue;
+                if (z.id == "city" || z.id == "lantern" || !Here(z.c)) continue;
                 var p = ToMap(z.c);
                 Text(new Rect(p.x - 120, p.y - 12, 240, 22), z.name, 14, z.pl >= 4 ? new Color(1, 0.5f, 0.45f) : z.pl > 0 ? new Color(1, 0.85f, 0.6f) : Color.white, TextAnchor.MiddleCenter, true);
                 if (z.pl > 0) Text(new Rect(p.x - 120, p.y + 8, 240, 18), "◆" + z.pl, 13, z.pl - G.PlayerPL >= 2 ? RED : ACCENT, TextAnchor.MiddleCenter, true);
             }
-            foreach (var b in G.world.beacons) Pin(ToMap(b.pos), 11, CYAN);
-            if (G.places != null)
+            foreach (var b in G.world.beacons) if (Here(b.pos)) Pin(ToMap(b.pos), 11, CYAN);
+            { var f = south ? AdNostra.World.FERRY_S : AdNostra.World.FERRY_N; var fp = ToMap(f); Pin(fp, 11, new Color(0.6f, 0.9f, 1f)); Text(new Rect(fp.x - 90, fp.y + 8, 180, 18), south ? "FERRY · AD-NOSTRA" : "FERRY · ANTARCTICA", 12, new Color(0.6f, 0.9f, 1f), TextAnchor.UpperCenter, true); }
+            if (G.Loyalist)
+            {   // Hawthorne's own boat (World/Cove.cs)
+                var rp = ToMap(south ? AdNostra.World.RESOLVE_S : AdNostra.World.RESOLVE_N); var rc = new Color(1f, 0.45f, 0.4f);
+                Pin(rp, 11, rc); Text(new Rect(rp.x - 100, rp.y - 28, 200, 18), south ? "IRON RESOLVE · THE COVE" : "IRON RESOLVE · ANTARCTICA", 12, rc, TextAnchor.UpperCenter, true);
+            }
+            if (G.places != null && !south)
                 foreach (var t in G.places.trams)
                 {
                     bool known = G.save.trams.Contains(t.id);
                     Pin(ToMap(t.pos), 11, known ? new Color(0.55f, 0.8f, 1f) : new Color(1, 1, 1, 0.35f), known);
                 }
+            if (!south)
             {   // the Governor's dais, with today's Governor (Croxian, or the deputy standing in)
                 var p = ToMap(G.world.daisPos); Pin(p, 13, Color.white);
                 Text(new Rect(p.x - 110, p.y + 9, 220, 18), G.GovernorName, 13, ACCENT, TextAnchor.UpperCenter, true);
             }
-            var q = QuestTarget(); if (q.HasValue) { var p = ToMap(q.Value); float pulse = 1 + 0.25f * Mathf.Sin(Time.unscaledTime * 4); Pin(p, 16 * pulse, new Color(1, 0.85f, 0.3f)); }
+            var q = QuestTarget(); if (q.HasValue && Here(q.Value)) { var p = ToMap(q.Value); float pulse = 1 + 0.25f * Mathf.Sin(Time.unscaledTime * 4); Pin(p, 16 * pulse, new Color(1, 0.85f, 0.3f)); }
             // the named characters where they are now, with their names (your companions in green; the deputy on the
             // dais is already named there)
             foreach (var n in G.npcs)
-                if (n.alive && n.legend && n.deputy == null)
+                if (n.alive && n.legend && n.deputy == null && Here(n.pos))
                 {
                     var p = ToMap(n.pos); var col = n.party ? GREEN : new Color(1f, 0.86f, 0.55f);
                     Pin(p, n.party ? 13 : 10, col);
                     Text(new Rect(p.x - 90, p.y + 8, 180, 18), n.name, n.party ? 13 : 12, col, TextAnchor.UpperCenter, true);
                 }
-            { var p = ToMap(Homestead.Centre); Text(new Rect(p.x - 70, p.y - 10, 140, 20), "⌂ HOMESTEAD", 12, CYAN, TextAnchor.MiddleCenter, true); }
+            if (!south) { var p = ToMap(Homestead.Centre); Text(new Rect(p.x - 70, p.y - 10, 140, 20), "⌂ HOMESTEAD", 12, CYAN, TextAnchor.MiddleCenter, true); }
             var me = ToMap(P.pos);
             var o = GUI.matrix;
             GUIUtility.RotateAroundPivot(P.yaw * Mathf.Rad2Deg, me * S);
@@ -1432,7 +1446,7 @@ namespace AdNostra
             { "Right mouse", "Block. Raise it as a blow lands to parry, then light attack to riposte" },
             { "Tab  /  Z", "Lock on (Tab again to switch)  /  let go" }, { "1 – 2  ·  3", "Class abilities  ·  Concord Flask" },
             { "E", "Talk, rest at a beacon, ride the tram, gather, read the plaque" },
-            { "I  ·  K", "Satchel, skills and crafting  ·  straight to crafting" }, { "M", "Map of Ad-Nostra" }, { "H", "Build at your Homestead" },
+            { "I  ·  K", "Satchel, skills and crafting  ·  straight to crafting" }, { "M", "Map (of Ad-Nostra, or of Antarctica when you're there)" }, { "H", "Build at your Homestead" },
             { "C  ·  G", "Character  ·  dance" }, { "J", "Guilds: join one, see who's online, ask them for help" },
             { "Enter  ·  Tab", "Chat  ·  switch channel (General, Guild, Exciting RP, Beef)" }, { "/w  /r  /g", "Whisper  ·  reply  ·  guild chat (/help for the rest)" }, { "Esc", "Close a window, or the menu" } };
 
@@ -1455,7 +1469,7 @@ namespace AdNostra
             Text(new Rect(0, H * 0.36f, W, 80), "YOU HAVE FALLEN", 58, new Color(1, 0.35f, 0.4f), TextAnchor.MiddleCenter, true);
             Text(new Rect(0, H * 0.36f + 80, W, 30), "The Concord medics will carry you back to the beacon.", 19, TEXT, TextAnchor.MiddleCenter);
             var b = G.world.BeaconById(G.save.rest);
-            if (Button(new Rect(W / 2 - 260, H * 0.36f + 140, 520, 62), (G.Outlaw && b != null && G.InTown(b.pos) ? "RISE AT YOUR HOMESTEAD" : "RISE AT THE BEACON · " + (b != null ? b.name.ToUpperInvariant() : "PLAZA")), true)) G.Respawn();
+            if (Button(new Rect(W / 2 - 260, H * 0.36f + 140, 520, 62), (G.Outlaw && b != null && G.InTown(b.pos) ? (G.Loyalist ? "RISE AT FORT HAWTHORNE" : "RISE AT YOUR HOMESTEAD") : "RISE AT THE BEACON · " + (b != null ? b.name.ToUpperInvariant() : "PLAZA")), true)) G.Respawn();
         }
 
         void Pause()

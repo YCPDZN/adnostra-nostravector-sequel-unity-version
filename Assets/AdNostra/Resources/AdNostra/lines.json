@@ -1400,7 +1400,8 @@
   "Major Rusk is doing the 'when i was at Carax' speech again. brace yourselves",
   "we were the Imperia. now we're just Ascendants. and that's alright",
   "heard there are still Hawthorne loyalists meeting out in the rail yards. we walked away for a reason",
-  "if a loyalist ever messages you, tell the Governor's office. we are done with all that"
+  "if a loyalist ever messages you, tell the Governor's office. we are done with all that",
+  "heard the loyalists have taken over the old fort in Antarctica. let them freeze"
  ],
  "TI_REPLIES": [
   "o7 {name}. welcome back to the unit",
@@ -1482,7 +1483,15 @@
   "Orla says the old banners are in a crate at the harbour. the crate is at the BOTTOM of the harbour",
   "Sentinel_Orla proposes we 'lie low for a while'. motion carried. again.",
   "Croxian Mascar wore the colours and walked away. we don't talk about Croxian Mascar.",
-  "the Hollowed in the Crater used to be people like us. nobody likes it when i bring that up"
+  "the Hollowed in the Crater used to be people like us. nobody likes it when i bring that up",
+  "Fort Hawthorne's heating is out again. long live the Imperia. i can't feel my toes",
+  "the Talina's running today. don't wear the crest on board, the crew talks",
+  "Orla counted the penguins. there are more of them than there are of us",
+  "the bunkers under the Black Glacier are still sealed. Varrick says there's a plan. there is not a plan",
+  "who left the fort gate open. there's a penguin in the keep. it's sitting on the old banner",
+  "the Iron Resolve's going north tonight. lights off. if you're coming, be at the Landing pier and don't salute anyone",
+  "landed at the cove last night. nobody at all. the Legends don't even know it's there",
+  "who let the penguin sleep on the banner. that's the Imperia's colours. ...fine. it can stay"
  ],
  "HL_REPLIES": [
   "{name}. keep your voice down. this channel isn't as private as Quill thinks",
@@ -1522,16 +1531,5 @@
  "OUTLAW_DEATH": [
   "The Legends drove you out of Ad-Nostra.",
   "The city's defenders cut you down."
- ],
- "HELP_ANARCHIST": [
-  "you literally wrote that you hate everything. help yourself",
-  "lol no. you hate all of us, remember",
-  "sorry, i'm part of 'everything'",
-  "go ask the nothing you don't hate",
-  "read your own bio, mate"
- ],
- "GUILD_ANARCHIST": [
-  "No guild will have someone who hates everything. You don't want them either.",
-  "‹{name}› read your bio and politely lost your application."
  ]
 }

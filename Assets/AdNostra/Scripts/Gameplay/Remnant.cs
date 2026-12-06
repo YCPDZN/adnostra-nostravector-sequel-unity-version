@@ -42,6 +42,11 @@ namespace AdNostra
             { "roostsworn", new Variant { bas = "hollowed", name = "Roost-Sworn Hollowed", armor = 0x2a0c0c, accent = 0xff3a2a, scale = 1.3f, hp = 1.5f, dmg = 1.3f, atkCd = 2.0f, radius = 0.7f } },
             { "emberwing", new Variant { bas = "drone", name = "Emberwing Drone", accent = 0xff5a1e, scale = 1.35f, hp = 1.4f, dmg = 1.25f, radius = 1.1f } },
             { "dunesworn", new Variant { bas = "hollowed", name = "Dune-Sworn Hollowed", armor = 0x3a2c18, accent = 0xe8a040, scale = 1.3f, hp = 1.6f, dmg = 1.2f, speed = 0.9f, atkCd = 2.1f, radius = 0.7f } },
+            // Antarctica's (World/Antarctica.cs)
+            { "frosthollow", new Variant { bas = "hollowed", name = "Frostbound Hollowed", armor = 0xa9bfd2, accent = 0x7fe8ff, scale = 1.1f, hp = 1.2f, dmg = 1.05f, speed = 0.9f } },
+            { "icedrone", new Variant { bas = "drone", name = "Rime Drone", accent = 0x9ff4ff, scale = 1.15f, hp = 1.1f } },
+            { "glacierbrute", new Variant { bas = "hollowed", name = "Glacier Brute", armor = 0x22344a, accent = 0x5fd8ff, scale = 1.7f, hp = 2.3f, dmg = 1.5f, speed = 0.75f, atkCd = 2.4f, radius = 0.95f } },
+            { "emberhollow", new Variant { bas = "hollowed", name = "Erebus Hollowed", armor = 0x1c1010, accent = 0xff6a1e, scale = 1.2f, hp = 1.4f, dmg = 1.25f, aggro = 1.2f } },
             { "sanddrone", new Variant { bas = "drone", name = "Sandstorm Drone", accent = 0xf0c060, scale = 1.35f, hp = 1.5f, dmg = 1.2f, radius = 1.1f } },
         };
         public string variant;
@@ -204,6 +209,7 @@ namespace AdNostra
                 if (d.t <= 0) dots.RemoveAt(i);
             }
             if (!alive) return;
+            if (!chasing && World.South(pos) != World.South(P.pos)) { move = 0; return; }   // the other side of the sea sleeps (Antarctica or Ad-Nostra)
 
             // poise comes back once it hasn't been hit for a while; a stagger holds it in place
             if ((poiseT -= dt) <= 0) poise = poiseMax;
@@ -216,7 +222,7 @@ namespace AdNostra
                 return;
             }
             float leash = isBoss ? 40 : 44;
-            // an enemy of Ad-Nostra (a loyalist of Hawthorne or the Catharsis) is no prey of the Catharsis' creatures; the
+            // a Hawthorne loyalist (unless set against the Catharsis) is no prey of the Catharsis' creatures; the
             // dragons answer to nobody
             bool pSafe = G.world.SafeAt(P.pos) || (G.CatharsisFriend && !dragon);
             if (!chasing && !returning)

@@ -48,15 +48,13 @@ namespace AdNostra
         // which Remnants' channel a bio opens (Bios.Affiliated), as it's being written
         void PastNote(Rect r, string bio)
         {
-            bool ti = Bios.Affiliated(bio, Bios.TERRA_IMPERIA), cr = Bios.Affiliated(bio, Bios.CATHARSIS), hl = Bios.Affiliated(bio, Bios.LOYALIST), crl = Bios.Affiliated(bio, Bios.CATHARSIS_LOYALIST);
+            bool ti = Bios.Affiliated(bio, Bios.TERRA_IMPERIA), cr = Bios.Affiliated(bio, Bios.CATHARSIS), hl = Bios.Affiliated(bio, Bios.LOYALIST);
             var names = new System.Collections.Generic.List<string>();
             if (ti) names.Add("<color=#b8ccf2>◉ Terra Imperia Remnants</color>");
             if (cr) names.Add("<color=#ff6178>◉ Catharsis Remnants</color>");
             if (hl) names.Add("<color=#dbbd66>◉ Hawthorne Loyalists</color>");
             string s = names.Count > 0 ? "Opens " + string.Join(" and ", names) : "";
-            if (Bios.IsAnarchist(bio))   // hates everything
-                s += (s.Length > 0 ? "  ·  " : "") + "<color=#ff6e5a><b>⚠ ANARCHIST</b></color>: an enemy of everyone. The Legends attack in town, the Catharsis' creatures hunt you, no quests, no guild, and nobody comes when you call for help";
-            else if (Bios.IsOutlaw(bio))   // still with the Imperia or the Catharsis, or against the city: the city's enemy
+            if (Bios.IsOutlaw(bio))   // still loyal to Hawthorne, or against the city: the city's enemy
                 s += (s.Length > 0 ? "  ·  " : "") + "<color=#ff6e5a><b>⚠ ENEMY OF AD-NOSTRA</b></color>: the Legends attack in town, no quests, "
                    + (Bios.IsCatharsisFriend(bio) ? "the Catharsis' creatures spare you" : "and the Catharsis' creatures hunt you too");
             if (s.Length == 0) return;

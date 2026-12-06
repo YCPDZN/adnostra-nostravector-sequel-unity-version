@@ -224,8 +224,8 @@ namespace AdNostra
         }
 
         // ---------------------------------------------------------------- an enemy of Ad-Nostra (Game.Outlaw)
-        // The Legends (and today's deputy, off the dais) attack an Ascendant whose bio is loyal to Hawthorne or to the
-        // Catharsis on sight, in town: within ~30 m they turn, call it out, and come for you; they give up when you
+        // The Legends (and today's deputy, off the dais) attack an Ascendant whose bio is loyal to Hawthorne (or against
+        // the city) on sight, in town: within ~30 m they turn, call it out, and come for you; they give up when you
         // leave town, fall, or get well away. Out in the districts and on the savannah they leave you be. Ines keeps to
         // the lairs and never comes into town.
         public bool hostile;
@@ -473,6 +473,7 @@ namespace AdNostra
 
         public void LeaveParty(bool quiet = false)
         {
+            if (World.South(pos)) { pos = G.world.FreeSpot(World.HARBOUR + new Vector3(0, 0, 10), 3, 10); path.Clear(); }   // parting in Antarctica: they take the ferry back
             if (helper)
             {   // a helper goes back to their own day
                 helper = false; asked = false; party = false; target = null; path.Clear();
@@ -510,8 +511,9 @@ namespace AdNostra
             if ((thinkT -= dt) <= 0) { thinkT = 0.3f; target = PickTarget(); }
             if (target != null && target.alive) { Fight(target, dt); return; }
             target = null;
+            if (World.South(pos) != World.South(P.pos)) { PlaceBeside(P); path.Clear(); return; }   // across the sea: they came on the ferry
             float d = Flat(pos - P.pos);
-            if (d > 40 && path.Count == 0) path.AddRange(G.world.Route(pos, P.pos));
+            if (d > 40 && path.Count == 0 && !World.South(P.pos)) path.AddRange(G.world.Route(pos, P.pos));   // (the walk graph is the city's)
             if (d < 18) path.Clear();
             if (path.Count > 1) { if (MoveToward(path[0], 14.5f, dt, 1.2f)) path.RemoveAt(0); Stuck(dt, true); return; }
             var o = PartyOffset(P); var dest = new Vector3(P.pos.x + o.x, 0, P.pos.z + o.z); float dd = Flat(dest - pos);

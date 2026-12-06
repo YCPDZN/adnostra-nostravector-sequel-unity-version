@@ -181,6 +181,10 @@ namespace AdNostra
 
         public void Resume() { paused = false; Update(true); }
 
+        // 1 in Antarctica (World.UpdateAntarctica): the same sun and sky, but cold white fog, and the ambient light
+        // thrown back up off the snow, cool and bright
+        public static float Polar;
+
         void Apply(Vector3 sun, float e, bool exposure = true, Vector3? moonAt = null)
         {
             SunElevation = e;
@@ -231,6 +235,15 @@ namespace AdNostra
             RenderSettings.ambientSkyColor = m.ambSky;
             RenderSettings.ambientEquatorColor = Color.Lerp(m.ambEq, new Color(m.ambEq.r * 0.94f, m.ambEq.g * 1.01f, m.ambEq.b * 0.92f), g);
             RenderSettings.ambientGroundColor = Color.Lerp(m.ambGround, bounce, g * 0.85f);
+            if (Polar > 0)
+            {
+                float lum = Mathf.Clamp01(m.fog.grayscale * 1.5f);   // how much light there is (dark at night, bright by day)
+                var cold = new Color(0.8f, 0.87f, 0.95f) * Mathf.Lerp(0.18f, 1.05f, lum);
+                RenderSettings.fogColor = Color.Lerp(m.fog, cold, 0.85f * Polar);
+                RenderSettings.ambientSkyColor = Color.Lerp(RenderSettings.ambientSkyColor, new Color(m.ambSky.r * 0.88f, m.ambSky.g * 0.98f, m.ambSky.b * 1.18f), Polar);
+                RenderSettings.ambientEquatorColor = Color.Lerp(RenderSettings.ambientEquatorColor, new Color(0.62f, 0.68f, 0.76f) * Mathf.Lerp(0.25f, 1.1f, lum), Polar);
+                RenderSettings.ambientGroundColor = Color.Lerp(RenderSettings.ambientGroundColor, new Color(0.7f, 0.76f, 0.84f) * Mathf.Lerp(0.2f, 1.15f, lum), Polar);   // the snow's bounce
+            }
             Shader.SetGlobalVector("_AdSunDir", lightDir);
             Shader.SetGlobalColor("_AdSunColor", m.light * m.intensity * fade);
             // eyes adjust a little to the dark

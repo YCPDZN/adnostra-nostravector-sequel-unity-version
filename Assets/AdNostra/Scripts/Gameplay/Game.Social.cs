@@ -59,17 +59,15 @@ namespace AdNostra
         public int UnreadTotal { get { int n = 0; for (int c = 0; c < CHANNELS; c++) if (ChanOpen(c) && !(c == CH_BEEF && !BeefOk)) n += unread[c]; return n; } }
 
         // your past, as your bio tells it (worked out again only when the bio changes)
-        string pastOf; bool exTI, exCR, loyal, crLoyal, outlaw, crFriend, anarchist;
+        string pastOf; bool exTI, exCR, loyal, outlaw, crFriend;
         void CheckPast()
         {
             string b = save != null ? save.bio ?? "" : ""; if (b == pastOf) return; pastOf = b;
             exTI = Bios.Affiliated(b, Bios.TERRA_IMPERIA); exCR = Bios.Affiliated(b, Bios.CATHARSIS); loyal = Bios.Affiliated(b, Bios.LOYALIST);
-            crLoyal = Bios.Affiliated(b, Bios.CATHARSIS_LOYALIST);
-            outlaw = Bios.IsOutlaw(b); crFriend = Bios.IsCatharsisFriend(b); anarchist = Bios.IsAnarchist(b);
+            outlaw = Bios.IsOutlaw(b); crFriend = Bios.IsCatharsisFriend(b);
         }
         public bool ExImperia { get { CheckPast(); return exTI; } }
         public bool Loyalist { get { CheckPast(); return loyal; } }
-        public bool CatharsisLoyalist { get { CheckPast(); return crLoyal; } }
 
         // An Ascendant whose bio is loyal to Hawthorne or to the Catharsis is an enemy of Ad-Nostra: the Legends and the
         // deputies attack on sight in town (Npc.HostileCheck), the Governor has no quests for them (Quest is null), and
@@ -79,12 +77,10 @@ namespace AdNostra
         // the Catharsis' creatures spare you (Bios.IsCatharsisFriend): one of theirs, or Hawthorne's and not against them.
         // An enemy of Ad-Nostra who is also against the Catharsis is hunted by both sides
         public bool CatharsisFriend { get { CheckPast(); return crFriend; } }
-        // hates everything (Bios.IsAnarchist): an enemy of every side, with no guild and nobody to call on
-        public bool Anarchist { get { CheckPast(); return anarchist; } }
 
         // the town: the city's streets and squares, the Lantern, the market, the harbour (the sanctuaries), not your
         // Homestead, the districts, the lairs or the open savannah
-        public bool InTown(Vector3 p) { var z = world != null ? world.ZoneAt(p) : null; return z != null && z.safe && z.id != "homestead"; }
+        public bool InTown(Vector3 p) { var z = world != null ? world.ZoneAt(p) : null; return z != null && z.safe && z.id != "homestead" && z.id != "cove" && !World.South(p); }   // (Antarctica's Landing and Fort aren't the city's)
         bool outlawWarned;
         public bool ExCatharsis { get { CheckPast(); return exCR; } }
 
@@ -297,12 +293,11 @@ namespace AdNostra
             return l;
         }
 
-        public bool CanJoin(GuildInfo g) => save != null && g != null && save.level >= g.min && !Anarchist;
+        public bool CanJoin(GuildInfo g) => save != null && g != null && save.level >= g.min;
 
         public void ApplyToGuild(GuildInfo g, Npc sponsor = null)
         {
             if (g == null || save == null || Applying != null || save.guild == g.name) return;
-            if (Anarchist) { Chat(Lines.Any("GUILD_ANARCHIST", g.name), ERR); return; }
             if (!CanJoin(g)) { Chat("‹" + g.name + "› takes Ascendants of level " + g.min + " and up.", ERR); return; }
             Applying = g.name;
             Chat("You ask to join ‹" + g.name + "›…", SYS);
@@ -401,12 +396,7 @@ namespace AdNostra
             if (ExImperia) RemnantsWelcome(CH_TI);
             if (ExCatharsis) RemnantsWelcome(CH_CR);
             outlawWarned = false;
-            if (Anarchist)
-            {   // no gods, no masters, no guild
-                Notify("ANARCHIST", "An enemy of everyone. Nobody is coming to help.", BEEF_C, null, null, 10);
-                if (InGuild) { string g = save.guild; LeaveGuild(true); Chat("You have left ‹" + g + "›. You hate everything, and that includes them.", ERR); }
-            }
-            else if (Outlaw)
+            if (Outlaw)
                 Notify("ENEMY OF AD-NOSTRA", CatharsisFriend ? "The Legends will attack you in town" : "Hunted by the Legends and the Catharsis alike", BEEF_C, null, null, 10);
             if (Loyalist)
             {   // the loyalists find you, and so does the Governor's office
@@ -670,12 +660,6 @@ namespace AdNostra
         void HelpRequest(int ch, string text, Npc to)
         {
             string me = save.name, topic = TopicOf(text);
-            if (Anarchist)
-            {   // they read your bio
-                int n = Random.Range(1, 3);
-                for (int i = 0; i < n; i++) { var w = to != null ? to.name : Voice(ch); if (w != null) fx.After(Random.Range(1.5f, 4f) + i * 1.5f, () => SpeakIn(ch, w, Lines.Any("HELP_ANARCHIST"))); if (to != null) break; }
-                return;
-            }
             if (Helpers().Count >= HELPERS_MAX)
             {
                 var w = to != null ? to.name : Voice(ch);
@@ -807,13 +791,12 @@ namespace AdNostra
             else dialogueButtons.Add(("NEED A HAND?", () => AskToHelp(b)));
             dialogueButtons.Add(("WHO ARE YOU?", () => TalkBot(b, b.Bio)));   // their (wildly exaggerated) bio
             if (b.guild.Length > 0 && b.guild != save.guild && GuildNamed(b.guild) != null) dialogueButtons.Add(("ABOUT ‹" + b.guild.ToUpperInvariant() + "›", () => TalkBotGuild(b)));
-            else if (b.guild.Length == 0 && InGuild && !Anarchist) dialogueButtons.Add(("INVITE TO YOUR GUILD", () => InviteBot(b)));
+            else if (b.guild.Length == 0 && InGuild) dialogueButtons.Add(("INVITE TO YOUR GUILD", () => InviteBot(b)));
             dialogueButtons.Add(("FAREWELL", () => { b.talkT = 1.5f; dialogueOpen = false; }));
         }
 
         void AskToHelp(Npc b)
         {
-            if (Anarchist) { TalkBot(b, Lines.Any("HELP_ANARCHIST")); return; }
             if (Helpers().Count >= HELPERS_MAX) { TalkBot(b, Lines.Any("HELP_FULL", save.name)); return; }
             float p = InGuild && b.guild == save.guild ? 0.95f : b.level >= save.level - 3 ? 0.7f : 0.5f;
             if (Random.value < p) { TalkBot(b, Lines.Any("HELP_OFFERS", save.name)); BringHelper(b, false); }
