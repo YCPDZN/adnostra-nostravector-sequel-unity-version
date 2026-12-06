@@ -949,6 +949,7 @@ namespace AdNostra
             TargetFrame(P);
             BossBars();
             Minimap(P);
+            AfkHud(P);   // Hud.Afk.cs
             QuestTracker();
             if (G.home != null && G.home.building) BuildBar(); else Hotbar(P);
             CastBar();
@@ -966,6 +967,7 @@ namespace AdNostra
             if (touch) { S = keepS; W = keepW; H = 1080; GUI.matrix = keepM; }
             if (G.ui == "satchel") Satchel();
             if (G.ui == "map") Map(P);
+            if (G.ui == "afk") AfkWindow();   // Hud.Afk.cs
             // the guild and chat windows and conversations: laid out for touch (larger) on a touch screen
             InTouchSpace(() =>
             {
@@ -1202,7 +1204,7 @@ namespace AdNostra
                           G.save.questState == "ready" ? "<color=#4dff9a>Return to " + G.GovernorName + ".</color>" :
                           q.obj + "  <b>" + G.save.questProgress + " / " + q.count + "</b>\n<color=#a8a8a8>" + q.zone + "</color>";
             float h = 48 + TextH(body, 15, 332);
-            var r = new Rect(W - 384, TouchControls.Active ? 284 : 344, 360, h);
+            var r = new Rect(W - 384, (TouchControls.Active ? 284 : 344) + afkPanelH, 360, h);
             Panel(r);
             Text(new Rect(r.x + 14, r.y + 10, 332, 24), q.title.ToUpperInvariant(), 16, ACCENT, TextAnchor.UpperLeft, true);
             Text(new Rect(r.x + 14, r.y + 36, 332, h - 40), body, 15, TEXT, TextAnchor.UpperLeft, false, false, true);
@@ -1210,7 +1212,7 @@ namespace AdNostra
 
         // ChatLog and ChatInput: Hud.Social.cs
 
-        static readonly string[] HINT_KEYS = { "F1", "M", "I", "J", "C" }, HINT_WHAT = { "Controls", "Map", "Satchel", "Guilds", "Character" };
+        static readonly string[] HINT_KEYS = { "F1", "M", "I", "J", "C", "B" }, HINT_WHAT = { "Controls", "Map", "Satchel", "Guilds", "Character", "AFK mode" };
         void Hints()
         {
             if (G.chatOpen) return;
@@ -1442,7 +1444,7 @@ namespace AdNostra
             { "Tab  /  Z", "Lock on (Tab again to switch)  /  let go" }, { "1 – 2  ·  3", "Class abilities  ·  Concord Flask" },
             { "E", "Talk, rest at a beacon, ride the tram, gather, read the plaque" },
             { "I  ·  K", "Satchel, skills and crafting  ·  straight to crafting" }, { "M", "Map (of Ad-Nostra, or of Antarctica when you're there)" }, { "H", "Build at your Homestead" },
-            { "C  ·  G", "Character  ·  dance" }, { "J", "Guilds: join one, see who's online, ask them for help" },
+            { "C  ·  G  ·  B", "Character  ·  dance  ·  AFK mode (it plays on its own)" }, { "J", "Guilds: join one, see who's online, ask them for help" },
             { "Enter  ·  Tab", "Chat  ·  switch channel (General, Guild, Exciting RP, Beef)" }, { "/w  /r  /g", "Whisper  ·  reply  ·  guild chat (/help for the rest)" }, { "Esc", "Close a window, or the menu" } };
 
         void Help()

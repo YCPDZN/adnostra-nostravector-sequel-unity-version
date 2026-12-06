@@ -189,6 +189,7 @@ namespace AdNostra
 
         public void QuitToTitle()
         {
+            StopAfk(null);
             save?.Save();
             LegendStore.Save(npcs);
             foreach (var e in enemies) e.Dispose();
@@ -244,14 +245,15 @@ namespace AdNostra
 
         // ---------------------------------------------------------------- input helpers
         public bool Playing => mode == Mode.World && !paused && !dialogueOpen && !chatOpen && player != null;
-        public bool Sprint => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || TouchControls.Sprint;
-        public bool BlockHeld => Playing && (Input.GetMouseButton(1) || TouchControls.Held("block")) && !(home != null && home.building);
+        public bool Sprint => (AfkDriving && afkSprint) || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || TouchControls.Sprint;
+        public bool BlockHeld => Playing && ((AfkDriving && afkBlock) || Input.GetMouseButton(1) || TouchControls.Held("block")) && !(home != null && home.building);
         public Vector3 CamForward() => new Vector3(-Mathf.Sin(camYaw), 0, -Mathf.Cos(camYaw));
         Vector3 CamRight() => new Vector3(-Mathf.Cos(camYaw), 0, Mathf.Sin(camYaw));
 
         public Vector3? InputDir()
         {
             if (!Playing) return null;
+            if (afkOn) return afkMove;   // AFK mode steers (Game.Afk.cs)
             float fx = 0, fz = 0;
             if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) fz += 1;
             if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) fz -= 1;
@@ -280,6 +282,7 @@ namespace AdNostra
                 if (Input.GetKeyDown(KeyCode.M)) ui = ui == "map" ? null : "map";
                 if (Input.GetKeyDown(KeyCode.J)) ui = ui == "guild" ? null : "guild";
                 if (Input.GetKeyDown(KeyCode.H)) ToggleBuild(!home.building);
+                if (Input.GetKeyDown(KeyCode.B)) ToggleAfk();   // AFK mode (Game.Afk.cs)
                 if (home.building)
                 {
                     for (int k = 0; k < 8; k++) if (Input.GetKeyDown(KeyCode.Alpha1 + k)) { home.sel = k + 1; home.remove = false; }
@@ -360,6 +363,7 @@ namespace AdNostra
             if (mode != Mode.World) { MenuCamera(dt); return; }
             UpdateGovernorOfDay(dt);
             if (paused) return;
+            UpdateAfk(dt);   // AFK mode: the bot's turn at the controls (Game.Afk.cs)
             player.Update(dt);
             UpdatePeople(dt);
             UpdateSystems(dt);
@@ -623,6 +627,7 @@ namespace AdNostra
         {
             if (save == null || player == null || save.level >= 30) return;
             if (save.aleT > 0) n = Mathf.RoundToInt(n * 1.2f);   // Lantern Ale
+            if (afkOn) afkXp += n;
             save.xp += n; fx.Float(player.pos, "+" + n + " XP", Mats.Hex(0xc9a3ff), 2.8f);
             while (save.xp >= Data.XpNext(save.level) && save.level < 30)
             {

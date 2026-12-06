@@ -48,7 +48,7 @@ namespace AdNostra
             hp = MaxHp; en = MaxEn; st = MaxSt;
         }
 
-        bool Busy => atkS != null || flaskT > 0 || staggerT > 0;
+        public bool Busy => atkS != null || flaskT > 0 || staggerT > 0;
         bool Grounded => pos.y <= gy + 0.001f && vy <= 0.001f;
 
         public void ResetMotion()
