@@ -13,13 +13,16 @@ namespace AdNostra
     // ones that ask something (someone wants a hand, a whisper) have a button to answer with one tap.
     public partial class Hud
     {
-        static readonly Color[] TAB_COL = { new Color(1f, 0.78f, 0.55f), Game.GUILD_C, Game.RP_C, Game.BEEF_C };
+        static readonly Color[] TAB_COL = { new Color(1f, 0.78f, 0.55f), Game.GUILD_C, Game.RP_C, Game.BEEF_C, Game.TI_C, Game.CR_C, Game.HL_C };
         static readonly string[] TAB_HEAD =
         {
             "General  ·  everyone in Ad-Nostra",
             "Guild  ·  your guild only",
             "Exciting Roleplay  ·  SFW, in character, completely unhinged",
             "Beef Chat  ·  strong language  ·  /beef off to hide it",
+            "Terra Imperia Remnants  ·  those who served, and walked away",
+            "Catharsis Remnants  ·  those who walked out of the dark",
+            "Hawthorne Loyalists  ·  still loyal, still plotting, still watched by the Concord",
         };
 
         // ---------------------------------------------------------------- touch layout and drag scrolling
@@ -100,8 +103,9 @@ namespace AdNostra
         void ChatTabs(Rect r, bool open, int size)
         {
             var chans = new List<int>();
-            for (int c = 0; c < 4; c++) if (G.ChanOpen(c)) chans.Add(c);
+            for (int c = 0; c < Game.CHANNELS; c++) if (G.ChanOpen(c)) chans.Add(c);
             float gap = 6, w = (r.width - gap * (chans.Count - 1)) / chans.Count, alpha = open ? 1 : 0.72f;
+            if (w < 110) size = Mathf.Max(11, size - 2);   // six channels on the keyboard layout's narrow strip
             for (int i = 0; i < chans.Count; i++)
             {
                 int c = chans[i];
@@ -110,7 +114,8 @@ namespace AdNostra
                 Tex(b, on ? btnHoverT : btnT, new Color(1, 1, 1, on ? alpha : alpha * 0.75f));
                 if (on) Fill(new Rect(b.x + 10, b.yMax - 4, b.width - 20, 2), new Color(TAB_COL[c].r, TAB_COL[c].g, TAB_COL[c].b, alpha));
                 int n = c == Game.CH_BEEF && !Game.BeefOk ? 0 : G.unread[c];
-                string label = Game.CHAN_TABS[c] + (c == Game.CH_BEEF ? " ⚠" : "") + (n > 0 && !on ? "  <color=#ffd166>" + n + "</color>" : "");
+                string name = w >= 250 ? Game.CHAN_TABS_LONG[c] : Game.CHAN_TABS[c];   // the full name where there's room
+                string label = name + (c == Game.CH_BEEF ? " ⚠" : "") + (n > 0 && !on ? "  <color=#ffd166>" + n + "</color>" : "");
                 var tc = on ? TAB_COL[c] : DIM; tc.a = alpha;
                 Text(b, label, size, tc, TextAnchor.MiddleCenter, true);
                 uiRects.Add(b);
@@ -148,7 +153,7 @@ namespace AdNostra
             if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { G.chatOpen = false; chatText = ""; e.Use(); return; }
             if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Tab || e.character == '\t')) { if (e.keyCode == KeyCode.Tab) G.NextChatTab(); e.Use(); }
             var tag = new Rect(24, H - 54, 118, 38);
-            Text(tag, "[" + (G.chatTab == Game.CH_RP ? "RP" : Game.CHAN_TABS[G.chatTab]) + "]", 15, TAB_COL[G.chatTab], TextAnchor.MiddleLeft, true);
+            Text(tag, "[" + (G.chatTab == Game.CH_GENERAL || G.chatTab == Game.CH_GUILD || G.chatTab == Game.CH_BEEF ? Game.CHAN_TABS[G.chatTab] : Game.CHAN_PREFIX[G.chatTab]) + "]", 15, TAB_COL[G.chatTab], TextAnchor.MiddleLeft, true);
             var r = new Rect(146, H - 54, 458, 38);
             uiRects.Add(r);
             GUI.SetNextControlName("chat");
@@ -259,13 +264,14 @@ namespace AdNostra
 
         // ---------------------------------------------------------------- the guild window (J, or GUILD on touch)
         float guildScrollY; bool confirmLeave;
+        string memberBioName, memberBioText;   // a member's bio, open over the list
 
         void GuildWindow()
         {
             bool touch = TouchControls.Active;
             var r = touch ? new Rect(16, 66, W - 32, H - 80) : new Rect(W / 2 - 440, H / 2 - 390, 880, 780);
             Panel(r);
-            if (Button(new Rect(r.xMax - (touch ? 72 : 70), r.y + (touch ? 14 : 20), touch ? 56 : 46, touch ? 56 : 46), "✕")) { G.ui = null; confirmLeave = false; return; }
+            if (Button(new Rect(r.xMax - (touch ? 72 : 70), r.y + (touch ? 14 : 20), touch ? 56 : 46, touch ? 56 : 46), "✕")) { G.ui = null; confirmLeave = false; memberBioName = null; return; }
             if (G.InGuild) MyGuild(r); else GuildList(r);
         }
 
@@ -289,7 +295,7 @@ namespace AdNostra
                 Text(new Rect(row.x + 20, row.y + 42, tw, 22), "\"" + g.motto + "\"", 15, TEXT);
                 Text(new Rect(row.x + 20, row.y + 68, tw, 40), g.focus + "  ·  led by " + G.GuildLeader(g) + "  ·  " + G.GuildSize(g) + " members, " + G.GuildOnlineCount(g) + " online  ·  level " + g.min + "+", 14, DIM, TextAnchor.UpperLeft, false, false, true);
                 bool can = G.CanJoin(g), pending = G.Applying == g.name;
-                if (Tap(Button(new Rect(row.xMax - bw - 20, row.y + 28, bw, 56), pending ? "APPLYING…" : can ? "JOIN" : "LEVEL " + g.min + "+", can && !pending, can && G.Applying == null))) G.ApplyToGuild(g);
+                if (Tap(Button(new Rect(row.xMax - bw - 20, row.y + 28, bw, 56), pending ? "APPLYING…" : can ? "JOIN" : G.Anarchist ? "NO MASTERS" : "LEVEL " + g.min + "+", can && !pending, can && G.Applying == null))) G.ApplyToGuild(g);
             }
             GUI.EndGroup();
         }
@@ -316,6 +322,7 @@ namespace AdNostra
             Text(new Rect(motd.x + 16, motd.y + 32, motd.width - 32, 40), g.motd, 16, TEXT, TextAnchor.UpperLeft, false, false, true);
 
             Text(new Rect(r.x + 30, r.y + 234, 400, 22), "MEMBERS", 14, ACCENT, TextAnchor.UpperLeft, true);
+            Text(new Rect(r.x + 130, r.y + 235, 400, 22), (touch ? "Tap" : "Click") + " a name to read their bio", 13, DIM);
             var list = G.GuildMembers();
             float bh = touch ? 60 : 52, rowH = touch ? 52 : 46;
             var view = new Rect(r.x + 20, r.y + 260, r.width - 40, r.height - 260 - bh - 40);
@@ -336,6 +343,7 @@ namespace AdNostra
                 Text(new Rect(row.x + 32 + wide * 0.3f, cy, wide * 0.17f, 22), m.rank, 14, m.rank == "Guild Master" ? new Color(0.91f, 0.77f, 0.42f) : DIM);
                 Text(new Rect(row.x + 32 + wide * 0.47f, cy, wide * 0.08f, 22), "Lv " + m.level, 14, DIM);
                 Text(new Rect(row.x + 32 + wide * 0.56f, cy, wide * 0.42f, 22), m.where, 14, m.here ? tc : DIM);
+                if (memberBioName == null && !confirmLeave && Tap(GUI.Button(row, GUIContent.none, GUIStyle.none))) { memberBioName = m.name; memberBioText = G.MemberBio(m); }
             }
             GUI.EndGroup();
 
@@ -346,7 +354,16 @@ namespace AdNostra
                 G.SetChatTab(Game.CH_GUILD);
                 if (TouchControls.Active) G.ui = "chat"; else { G.ui = null; G.chatOpen = true; chatText = ""; }
             }
-            if (Button(new Rect(r.xMax - 30 - bw, by, bw, bh), "LEAVE GUILD")) confirmLeave = true;
+            if (Button(new Rect(r.xMax - 30 - bw, by, bw, bh), "LEAVE GUILD")) { confirmLeave = true; memberBioName = null; }
+            if (memberBioName != null)
+            {   // their bio, over the list
+                float pw = Mathf.Min(680, r.width - 40), th = TextH(memberBioText ?? "", 18, pw - 56);
+                var d = new Rect(r.center.x - pw / 2, Mathf.Max(r.y + 20, r.center.y - (th + 160) / 2), pw, Mathf.Min(r.height - 40, th + 160));
+                Panel(d);
+                Text(new Rect(d.x + 28, d.y + 22, pw - 56, 30), memberBioName.ToUpperInvariant(), 22, Game.GUILD_C, TextAnchor.UpperLeft, true);
+                Text(new Rect(d.x + 28, d.y + 62, pw - 56, d.height - 140), memberBioText ?? "", 18, TEXT, TextAnchor.UpperLeft, false, false, true);
+                if (Button(new Rect(d.xMax - 28 - 160, d.yMax - bh - 18, 160, bh), "CLOSE")) memberBioName = null;
+            }
             if (confirmLeave)
             {
                 var d = new Rect(r.center.x - Mathf.Min(300, r.width / 2 - 20), r.y + 200, Mathf.Min(600, r.width - 40), 200);

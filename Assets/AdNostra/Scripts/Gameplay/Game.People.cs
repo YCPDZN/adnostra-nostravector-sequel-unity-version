@@ -48,7 +48,7 @@ namespace AdNostra
         {
             if (save.party == null) save.party = new List<string>();
             foreach (var n in npcs)
-                if (save.party.Contains(n.id) && !n.noParty && Companions().Count < PARTY_MAX && !(n.mascar && Party().Exists(m => m.mascar)))
+                if (save.party.Contains(n.id) && !n.noParty && !(Outlaw && n.legend) && Companions().Count < PARTY_MAX && !(n.mascar && Party().Exists(m => m.mascar)))
                 {
                     n.party = true; n.state = "escort"; n.PlaceBeside(player);
                 }
@@ -103,6 +103,7 @@ namespace AdNostra
             foreach (var n in npcs) { if (!n.alive) continue; float d = Flat(n.pos - P.pos); if (d < bd) { bd = d; best = n; } }
             if (best == null) return false;
             var b = best;
+            if (b.legend && Outlaw) { prompt = b.name + " won't speak to an enemy of Ad-Nostra"; promptAction = null; return true; }
             if (b.ally) { prompt = "Talk to " + b.name; promptAction = () => TalkNpc(b); }
             else { prompt = "Talk to " + b.name + (b.guild.Length > 0 ? " ‹" + b.guild + "›" : ""); promptAction = () => TalkBot(b); }   // Game.Social.cs
             return true;
@@ -120,6 +121,10 @@ namespace AdNostra
             var align = Lines.Get("ALIGNMENTS", n.id);
             Dialog(n.name.ToUpperInvariant() + " · " + n.who + (align != null ? " · " + align : ""), "LV " + n.level + " · ◆" + n.pl + " · " + n.Where(), text ?? n.Line("greet"));
             foreach (var (label, key) in n.topics) { var k = key; dialogueButtons.Add((label, () => TalkNpc(n, n.Line(k)))); }
+            if (n.id == "tama" && Loyalist)   // his daughter knows what you've been telling people (Game.Social.cs)
+                dialogueButtons.Add(("ABOUT YOUR FATHER", () => TalkNpc(n, Lines.Any("TAMA_LOYALIST"))));
+            if (n.resSave != null)   // one of your own, retired: the bio you wrote for them
+                dialogueButtons.Add(("THEIR STORY", () => TalkNpc(n, string.IsNullOrWhiteSpace(n.Bio) ? n.name + " hasn't written a bio yet. You can write one from the Ascendants roster on the title screen." : n.Bio)));
             if (!n.noParty)
             {
                 if (n.party) dialogueButtons.Add(("PART WAYS", () => { n.LeaveParty(); SaveParty(); save.Save(); TalkNpc(n, n.Line("part")); }));
@@ -205,7 +210,7 @@ namespace AdNostra
                 if (SocialCommand(cmd, raw)) return;   // /g /rp /beef /w /r /guild (Game.Social.cs)
                 switch (cmd)
                 {
-                    case "help": Chat("Commands: /who /party /dismiss [name|all] /played /loc /season [wet|dry|auto|0-100] /dance /wave /salute /help", SYS); Chat("Social: /w name message (whisper) /r (reply) /g (guild) /rp (Exciting Roleplay) /beef /guild [list|join name|leave|info]. Tab switches channel.", SYS); break;
+                    case "help": Chat("Commands: /who /party /dismiss [name|all] /played /loc /season [wet|dry|auto|0-100] /dance /wave /salute /help", SYS); Chat("Social: /w name message (whisper) /r (reply) /g (guild) /rp (Exciting Roleplay) /beef /ti /cr /hl (the Remnants' and Loyalists' channels, if your bio puts you there) /guild [list|join name|leave|info]. Tab switches channel.", SYS); break;
                     case "season":
                         {   // the savannah follows the real calendar; this fixes it (kept between visits) or hands it back
                             if (arg == "wet" || arg == "green" || arg == "rains" || arg == "rainy") Season.Set(1);

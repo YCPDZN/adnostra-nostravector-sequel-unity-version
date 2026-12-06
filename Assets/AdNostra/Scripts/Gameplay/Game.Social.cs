@@ -24,18 +24,26 @@ namespace AdNostra
     public partial class Game
     {
         // ---------------------------------------------------------------- channels
-        public const int CH_GENERAL = 0, CH_GUILD = 1, CH_RP = 2, CH_BEEF = 3;
-        public static readonly string[] CHAN_TABS = { "GENERAL", "GUILD", "EXCITING RP", "BEEF" };
-        public static readonly string[] CHAN_TITLES = { "General", "Guild", "Exciting Roleplay", "Beef Chat" };
+        // Terra Imperia Remnants and Catharsis Remnants open only to an Ascendant whose bio makes them a former soldier of
+        // the Imperia, or a former affiliate of the Catharsis (Bios.Affiliated)
+        // (Bios.Affiliated); Hawthorne Loyalists only to one whose bio is still loyal to Thomas Hawthorne
+        public const int CH_GENERAL = 0, CH_GUILD = 1, CH_RP = 2, CH_BEEF = 3, CH_TI = 4, CH_CR = 5, CH_HL = 6, CHANNELS = 7;
+        public static readonly string[] CHAN_TABS = { "GENERAL", "GUILD", "EXCITING RP", "BEEF", "IMPERIA", "CATHARSIS", "LOYALISTS" };
+        public static readonly string[] CHAN_TABS_LONG = { "GENERAL", "GUILD", "EXCITING RP", "BEEF", "TERRA IMPERIA REMNANTS", "CATHARSIS REMNANTS", "HAWTHORNE LOYALISTS" };
+        public static readonly string[] CHAN_TITLES = { "General", "Guild", "Exciting Roleplay", "Beef Chat", "Terra Imperia Remnants", "Catharsis Remnants", "Hawthorne Loyalists" };
+        public static readonly string[] CHAN_PREFIX = { "World", "Guild", "RP", "Beef", "TI", "CR", "HL" };
         public static readonly Color GUILD_C = new Color(0.45f, 1f, 0.58f), GUILD_SYS = new Color(0.62f, 0.86f, 0.68f),
             RP_C = new Color(1f, 0.64f, 0.95f), RP_DIM = new Color(0.82f, 0.62f, 0.8f),
             BEEF_C = new Color(1f, 0.52f, 0.4f), BEEF_DIM = new Color(0.82f, 0.56f, 0.5f),
+            TI_C = new Color(0.72f, 0.8f, 0.95f), TI_DIM = new Color(0.58f, 0.64f, 0.74f),
+            CR_C = new Color(1f, 0.38f, 0.48f), CR_DIM = new Color(0.78f, 0.45f, 0.5f),
+            HL_C = new Color(0.86f, 0.74f, 0.4f), HL_DIM = new Color(0.66f, 0.58f, 0.38f),
             WHISPER_C = new Color(1f, 0.56f, 0.86f), GROUP_C = new Color(0.56f, 0.76f, 1f), GOLD_C = new Color(0.91f, 0.77f, 0.42f);
 
         public int chatTab;                    // the channel the chat shows and you type into
         public float chatTabT = -100;          // when it was picked (the closed chat shows it for a while)
-        public readonly int[] unread = new int[4];
-        public readonly List<ChatLine> guildChat = new List<ChatLine>(), rpChat = new List<ChatLine>(), beefChat = new List<ChatLine>();
+        public readonly int[] unread = new int[CHANNELS];
+        public readonly List<ChatLine> guildChat = new List<ChatLine>(), rpChat = new List<ChatLine>(), beefChat = new List<ChatLine>(), tiChat = new List<ChatLine>(), crChat = new List<ChatLine>(), hlChat = new List<ChatLine>();
         string chatGuildOf;                    // whose guild chat guildChat holds
         float beefSpokeT = -1000;              // when you last said something in Beef Chat (they remember)
 
@@ -46,19 +54,50 @@ namespace AdNostra
             set { PlayerPrefs.SetInt("adnostra.beefOk", value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
-        public List<ChatLine> ChanLines(int ch) => ch == CH_GUILD ? guildChat : ch == CH_RP ? rpChat : ch == CH_BEEF ? beefChat : chat;
-        public bool ChanOpen(int ch) => ch != CH_GUILD || InGuild;
+        public List<ChatLine> ChanLines(int ch) => ch == CH_GUILD ? guildChat : ch == CH_RP ? rpChat : ch == CH_BEEF ? beefChat : ch == CH_TI ? tiChat : ch == CH_CR ? crChat : ch == CH_HL ? hlChat : chat;
+        public bool ChanOpen(int ch) => ch == CH_GUILD ? InGuild : ch == CH_TI ? ExImperia : ch == CH_CR ? ExCatharsis : ch == CH_HL ? Loyalist : true;
+        public int UnreadTotal { get { int n = 0; for (int c = 0; c < CHANNELS; c++) if (ChanOpen(c) && !(c == CH_BEEF && !BeefOk)) n += unread[c]; return n; } }
+
+        // your past, as your bio tells it (worked out again only when the bio changes)
+        string pastOf; bool exTI, exCR, loyal, crLoyal, outlaw, crFriend, anarchist;
+        void CheckPast()
+        {
+            string b = save != null ? save.bio ?? "" : ""; if (b == pastOf) return; pastOf = b;
+            exTI = Bios.Affiliated(b, Bios.TERRA_IMPERIA); exCR = Bios.Affiliated(b, Bios.CATHARSIS); loyal = Bios.Affiliated(b, Bios.LOYALIST);
+            crLoyal = Bios.Affiliated(b, Bios.CATHARSIS_LOYALIST);
+            outlaw = Bios.IsOutlaw(b); crFriend = Bios.IsCatharsisFriend(b); anarchist = Bios.IsAnarchist(b);
+        }
+        public bool ExImperia { get { CheckPast(); return exTI; } }
+        public bool Loyalist { get { CheckPast(); return loyal; } }
+        public bool CatharsisLoyalist { get { CheckPast(); return crLoyal; } }
+
+        // An Ascendant whose bio is loyal to Hawthorne or to the Catharsis is an enemy of Ad-Nostra: the Legends and the
+        // deputies attack on sight in town (Npc.HostileCheck), the Governor has no quests for them (Quest is null), and
+        // the Catharsis' creatures (the Hollowed, the Echo Drones, the Remnant) leave them be (Remnant.cs). Anyone else,
+        // with no bio, an unrelated one, or one who walked away, goes about the city in peace.
+        public bool Outlaw { get { CheckPast(); return outlaw; } }
+        // the Catharsis' creatures spare you (Bios.IsCatharsisFriend): one of theirs, or Hawthorne's and not against them.
+        // An enemy of Ad-Nostra who is also against the Catharsis is hunted by both sides
+        public bool CatharsisFriend { get { CheckPast(); return crFriend; } }
+        // hates everything (Bios.IsAnarchist): an enemy of every side, with no guild and nobody to call on
+        public bool Anarchist { get { CheckPast(); return anarchist; } }
+
+        // the town: the city's streets and squares, the Lantern, the market, the harbour (the sanctuaries), not your
+        // Homestead, the districts, the lairs or the open savannah
+        public bool InTown(Vector3 p) { var z = world != null ? world.ZoneAt(p) : null; return z != null && z.safe && z.id != "homestead"; }
+        bool outlawWarned;
+        public bool ExCatharsis { get { CheckPast(); return exCR; } }
 
         public void SetChatTab(int ch)
         {
-            if (ch < 0 || ch > 3 || !ChanOpen(ch)) ch = CH_GENERAL;
+            if (ch < 0 || ch >= CHANNELS || !ChanOpen(ch)) ch = CH_GENERAL;
             chatTab = ch; chatTabT = time; unread[ch] = 0;
         }
 
         public void NextChatTab()
         {
             int ch = chatTab;
-            for (int i = 0; i < 4; i++) { ch = (ch + 1) % 4; if (ChanOpen(ch)) break; }
+            for (int i = 0; i < CHANNELS; i++) { ch = (ch + 1) % CHANNELS; if (ChanOpen(ch)) break; }
             SetChatTab(ch);
         }
 
@@ -66,7 +105,7 @@ namespace AdNostra
         {
             if (s == null) return;
             if (ch == CH_GENERAL) { Chat(s, c, false); return; }
-            if (ch == CH_GUILD && !InGuild) return;
+            if (!ChanOpen(ch)) return;
             var l = ChanLines(ch);
             l.Add(new ChatLine { text = s, col = c, t = time });
             if (l.Count > 60) l.RemoveAt(0);
@@ -221,7 +260,11 @@ namespace AdNostra
             while (have < 3 && others.Count > 0) { int i = Random.Range(0, others.Count); others[i].guild = save.guild; others.RemoveAt(i); have++; }
         }
 
-        public struct Member { public string name, rank, where; public int level; public bool online, here, you; }
+        public struct Member { public string name, rank, where; public int level; public bool online, here, you; public Npc npc; }
+
+        // a guild member's bio (the guild window: tap a name)
+        public string MemberBio(Member m) => m.you ? (string.IsNullOrWhiteSpace(save.bio) ? "You haven't written a bio. (The Ascendant maker's BIO tab, or the Ascendants roster.)" : save.bio)
+                                          : m.npc != null ? m.npc.Bio : Bios.ForName(m.name);
         public List<Member> GuildMembers()
         {
             var l = new List<Member>();
@@ -230,7 +273,7 @@ namespace AdNostra
             var seen = new HashSet<string>();
             foreach (var n in npcs)
                 if (!n.ally && n.guild == save.guild && seen.Add(n.name))
-                    l.Add(new Member { name = n.name, rank = MemberRank(n.name, g), level = n.level, online = true, here = true, where = n.alive ? Cap(n.Where()) : "Fallen" });
+                    l.Add(new Member { name = n.name, rank = MemberRank(n.name, g), level = n.level, online = true, here = true, where = n.alive ? Cap(n.Where()) : "Fallen", npc = n });
             foreach (var name in GuildRoster(save.guild))
             {
                 if (!seen.Add(name)) continue;
@@ -254,11 +297,12 @@ namespace AdNostra
             return l;
         }
 
-        public bool CanJoin(GuildInfo g) => save != null && g != null && save.level >= g.min;
+        public bool CanJoin(GuildInfo g) => save != null && g != null && save.level >= g.min && !Anarchist;
 
         public void ApplyToGuild(GuildInfo g, Npc sponsor = null)
         {
             if (g == null || save == null || Applying != null || save.guild == g.name) return;
+            if (Anarchist) { Chat(Lines.Any("GUILD_ANARCHIST", g.name), ERR); return; }
             if (!CanJoin(g)) { Chat("‹" + g.name + "› takes Ascendants of level " + g.min + " and up.", ERR); return; }
             Applying = g.name;
             Chat("You ask to join ‹" + g.name + "›…", SYS);
@@ -328,7 +372,7 @@ namespace AdNostra
         }
 
         // ---------------------------------------------------------------- coming into the world
-        float rpT, beefT, guildT, askT;
+        float rpT, beefT, guildT, askT, tiT, crT, hlT;
         Npc pendingAsk; float pendingAskUntil; int pendingAskCh;
         string lastWhisper;
         readonly HashSet<Npc> arrived = new HashSet<Npc>();
@@ -350,6 +394,25 @@ namespace AdNostra
             if (rpChat.Count == 0) for (int i = 0; i < 4; i++) RpLine();
             if (beefChat.Count == 0) for (int i = 0; i < 4; i++) BeefLine();
             unread[CH_RP] = 0; unread[CH_BEEF] = 0; unread[CH_GUILD] = 0;
+            // the Remnants' channels: old comrades find you, if your bio says you were one of them
+            tiT = Random.Range(5f, 12f); crT = Random.Range(6f, 14f);
+            hlT = Random.Range(8f, 16f);
+            tiChat.Clear(); crChat.Clear(); hlChat.Clear(); unread[CH_TI] = 0; unread[CH_CR] = 0; unread[CH_HL] = 0;
+            if (ExImperia) RemnantsWelcome(CH_TI);
+            if (ExCatharsis) RemnantsWelcome(CH_CR);
+            outlawWarned = false;
+            if (Anarchist)
+            {   // no gods, no masters, no guild
+                Notify("ANARCHIST", "An enemy of everyone. Nobody is coming to help.", BEEF_C, null, null, 10);
+                if (InGuild) { string g = save.guild; LeaveGuild(true); Chat("You have left ‹" + g + "›. You hate everything, and that includes them.", ERR); }
+            }
+            else if (Outlaw)
+                Notify("ENEMY OF AD-NOSTRA", CatharsisFriend ? "The Legends will attack you in town" : "Hunted by the Legends and the Catharsis alike", BEEF_C, null, null, 10);
+            if (Loyalist)
+            {   // the loyalists find you, and so does the Governor's office
+                RemnantsWelcome(CH_HL);
+                fx.After(Random.Range(6f, 12f), () => { if (Loyalist) Chat(Lines.Any("HL_WARNING"), GOV, false); });
+            }
         }
 
         // ---------------------------------------------------------------- every frame
@@ -357,8 +420,18 @@ namespace AdNostra
         {
             var P = player; if (P == null) return;
             toasts.RemoveAll(t => Time.unscaledTime - t.t > t.life);
+            if (Outlaw && !outlawWarned && !P.dead && InTown(P.pos))
+            {   // walking into town, as what you are
+                outlawWarned = true;
+                Banner("ENEMY OF AD-NOSTRA", "THE CITY KNOWS YOUR NAME", "THE LEGENDS WILL ATTACK ON SIGHT");
+                Chat("You are an enemy of Ad-Nostra. The Legends and the deputies will attack you on sight in town. Your Homestead is outside the walls.", ERR);
+            }
+            if (Outlaw && !InTown(P.pos)) outlawWarned = false;
             if ((rpT -= dt) <= 0) { rpT = Random.Range(7f, 16f); RpLine(); }
             if ((beefT -= dt) <= 0) { beefT = Random.Range(6f, 14f); BeefLine(); }
+            if (ExImperia && (tiT -= dt) <= 0) { tiT = Random.Range(12f, 26f); RemnantsLine(CH_TI); }
+            if (ExCatharsis && (crT -= dt) <= 0) { crT = Random.Range(12f, 26f); RemnantsLine(CH_CR); }
+            if (Loyalist && (hlT -= dt) <= 0) { hlT = Random.Range(12f, 26f); RemnantsLine(CH_HL); }
             if (InGuild && (guildT -= dt) <= 0) { guildT = Random.Range(14f, 30f); var v = GuildVoices(); if (v.Count > 0) GuildSay(v[Random.Range(0, v.Count)], Lines.Any("GUILD_CHAT", save.name)); }
 
             // someone asks the city for help
@@ -434,6 +507,33 @@ namespace AdNostra
             if (target == b && Random.value < 0.55f) fx.After(Random.Range(1.5f, 4f), () => ChatTo(CH_BEEF, "[Beef] " + b + ": " + Lines.Any("BEEF_CHAT", a), BEEF_C));
         }
 
+        // the Remnants' channels (TI_ and CR_ lines): who is in them, what they say, how they greet you
+        static string RemKey(int ch) => ch == CH_TI ? "TI_" : ch == CH_HL ? "HL_" : "CR_";
+        static Color RemC(int ch) => ch == CH_TI ? TI_C : ch == CH_HL ? HL_C : CR_C;
+        static Color RemDim(int ch) => ch == CH_TI ? TI_DIM : ch == CH_HL ? HL_DIM : CR_DIM;
+        string RemTag(int ch) => "[" + CHAN_PREFIX[ch] + "] ";
+
+        void RemnantsLine(int ch)
+        {
+            var m = Lines.List(RemKey(ch) + "MEMBERS"); if (m.Count == 0) return;
+            string a = m[Random.Range(0, m.Count)];
+            if (Random.value < 0.08f) { ChatTo(ch, Lines.Any(RemKey(ch) + "EVENTS", a), RemDim(ch)); return; }
+            ChatTo(ch, RemTag(ch) + a + ": " + Lines.Any(RemKey(ch) + "CHAT"), RemC(ch));
+            if (Random.value < 0.3f) { string b = Other(m, a); fx.After(Random.Range(3f, 7f), () => ChatTo(ch, RemTag(ch) + b + ": " + ACKS[Random.Range(0, ACKS.Length)], RemC(ch))); }
+        }
+
+        void RemnantsWelcome(int ch)
+        {
+            var m = Lines.List(RemKey(ch) + "MEMBERS"); if (m.Count == 0) return;
+            for (int i = 0; i < 3; i++) RemnantsLine(ch);
+            string a = m[Random.Range(0, m.Count)];
+            ChatTo(ch, RemTag(ch) + a + ": " + Lines.Any(RemKey(ch) + "WELCOME", save.name), RemC(ch));
+            unread[ch] = 1;
+            int c = ch;
+            Notify(ch == CH_TI ? "OLD COMRADES" : ch == CH_HL ? "A QUIET MESSAGE" : "THOSE WHO WALKED OUT", CHAN_TITLES[ch] + " found you", RemC(ch), "OPEN",
+                   () => { if (TouchControls.Active) { ui = "chat"; SetChatTab(c); } else { SetChatTab(c); chatOpen = true; } }, 12, "remnants" + ch);
+        }
+
         // you, saying something in the channel you're on
         static readonly string[] ACKS = { "lol", "true", "fair", "^", "real", "haha yeah", "same", "agreed" };
         void ChannelSay(int ch, string text)
@@ -442,6 +542,16 @@ namespace AdNostra
             string me = save.name;
             switch (ch)
             {
+                case CH_TI: case CH_CR: case CH_HL:
+                    {
+                        if (!ChanOpen(ch)) { Chat("Only those whose bio puts them there can talk in " + CHAN_TITLES[ch] + ".", ERR); return; }
+                        ChatTo(ch, RemTag(ch) + me + ": " + text, RemC(ch));
+                        var m = Lines.List(RemKey(ch) + "MEMBERS"); if (m.Count == 0) return;
+                        string a = m[Random.Range(0, m.Count)];
+                        fx.After(Random.Range(1.5f, 4f), () => ChatTo(ch, RemTag(ch) + a + ": " + Lines.Any(RemKey(ch) + "REPLIES", me), RemC(ch)));
+                        if (Random.value < 0.4f) { string b = Other(m, a); fx.After(Random.Range(4.5f, 7.5f), () => ChatTo(ch, RemTag(ch) + b + ": " + ACKS[Random.Range(0, ACKS.Length)], RemC(ch))); }
+                        return;
+                    }
                 case CH_GUILD:
                     {
                         if (!InGuild) { Chat("You're not in a guild. Press J to find one.", ERR); return; }
@@ -560,6 +670,12 @@ namespace AdNostra
         void HelpRequest(int ch, string text, Npc to)
         {
             string me = save.name, topic = TopicOf(text);
+            if (Anarchist)
+            {   // they read your bio
+                int n = Random.Range(1, 3);
+                for (int i = 0; i < n; i++) { var w = to != null ? to.name : Voice(ch); if (w != null) fx.After(Random.Range(1.5f, 4f) + i * 1.5f, () => SpeakIn(ch, w, Lines.Any("HELP_ANARCHIST"))); if (to != null) break; }
+                return;
+            }
             if (Helpers().Count >= HELPERS_MAX)
             {
                 var w = to != null ? to.name : Voice(ch);
@@ -679,7 +795,7 @@ namespace AdNostra
         {
             b.talkT = 12;
             var c = Data.Class(b.cls);
-            string sub = "LV " + b.level + " " + Races.Get(b.race).name.ToUpperInvariant() + " " + c.name.ToUpperInvariant() + " · ◆" + b.pl
+            string sub = "LV " + b.level + " " + Races.Get(b.race).name.ToUpperInvariant() + " " + c.name.ToUpperInvariant() + (b.Home != null ? " OF " + b.Home : "") + " · ◆" + b.pl
                 + (b.guild.Length > 0 ? " · ‹" + b.guild.ToUpperInvariant() + "›" : "") + " · " + b.Where();
             Dialog(b.name.ToUpperInvariant() + " · ASCENDANT", sub, text ?? Lines.Any("BOT_TALK", save.name));
             dialogueButtons.Add(("WAVE", () =>
@@ -689,13 +805,15 @@ namespace AdNostra
             }));
             if (b.helper) dialogueButtons.Add(("THANKS, I'M GOOD", () => { dialogueOpen = false; DismissHelper(b, false); }));
             else dialogueButtons.Add(("NEED A HAND?", () => AskToHelp(b)));
+            dialogueButtons.Add(("WHO ARE YOU?", () => TalkBot(b, b.Bio)));   // their (wildly exaggerated) bio
             if (b.guild.Length > 0 && b.guild != save.guild && GuildNamed(b.guild) != null) dialogueButtons.Add(("ABOUT ‹" + b.guild.ToUpperInvariant() + "›", () => TalkBotGuild(b)));
-            else if (b.guild.Length == 0 && InGuild) dialogueButtons.Add(("INVITE TO YOUR GUILD", () => InviteBot(b)));
+            else if (b.guild.Length == 0 && InGuild && !Anarchist) dialogueButtons.Add(("INVITE TO YOUR GUILD", () => InviteBot(b)));
             dialogueButtons.Add(("FAREWELL", () => { b.talkT = 1.5f; dialogueOpen = false; }));
         }
 
         void AskToHelp(Npc b)
         {
+            if (Anarchist) { TalkBot(b, Lines.Any("HELP_ANARCHIST")); return; }
             if (Helpers().Count >= HELPERS_MAX) { TalkBot(b, Lines.Any("HELP_FULL", save.name)); return; }
             float p = InGuild && b.guild == save.guild ? 0.95f : b.level >= save.level - 3 ? 0.7f : 0.5f;
             if (Random.value < p) { TalkBot(b, Lines.Any("HELP_OFFERS", save.name)); BringHelper(b, false); }
@@ -745,6 +863,15 @@ namespace AdNostra
                     if (raw.ToLowerInvariant() == "off") { BeefOk = false; unread[CH_BEEF] = 0; if (chatTab == CH_BEEF) SetChatTab(CH_GENERAL); Chat("Beef Chat is hidden again. /beef to bring it back.", SYS); return true; }
                     if (raw.Length > 0 && BeefOk) ChannelSay(CH_BEEF, raw); else SetChatTab(CH_BEEF);
                     return true;
+                case "ti": case "imperia":
+                case "cr": case "catharsis":
+                case "hl": case "loyalists":
+                    {
+                        int c = cmd == "ti" || cmd == "imperia" ? CH_TI : cmd == "hl" || cmd == "loyalists" ? CH_HL : CH_CR;
+                        if (!ChanOpen(c)) { Chat(CHAN_TITLES[c] + " is only for those whose bio puts them there.", ERR); return true; }
+                        if (raw.Length > 0) ChannelSay(c, raw); else SetChatTab(c);
+                        return true;
+                    }
                 case "1": case "s": case "say": case "general":
                     {
                         if (raw.Length == 0) { SetChatTab(CH_GENERAL); return true; }
@@ -804,6 +931,9 @@ namespace AdNostra
             npc = null; q = q.ToLowerInvariant();
             foreach (var n in npcs) if (!n.ally && n.name.ToLowerInvariant() == q) { npc = n; return n.name; }
             var names = new List<string>(Lines.List("RP_MEMBERS")); names.AddRange(Lines.List("BEEF_MEMBERS")); names.AddRange(GuildVoices());
+            if (ExImperia) names.AddRange(Lines.List("TI_MEMBERS"));
+            if (ExCatharsis) names.AddRange(Lines.List("CR_MEMBERS"));
+            if (Loyalist) names.AddRange(Lines.List("HL_MEMBERS"));
             foreach (var s in names) if (s.ToLowerInvariant() == q) return s;
             foreach (var n in npcs) if (!n.ally && n.name.ToLowerInvariant().StartsWith(q)) { npc = n; return n.name; }
             foreach (var s in names) if (s.ToLowerInvariant().StartsWith(q)) return s;
@@ -820,6 +950,9 @@ namespace AdNostra
             if (npc != null && SocialReply(-1, text, npc)) return;
             string reply = Lines.List("BEEF_MEMBERS").Contains(who) ? Lines.Any("BEEF_REPLIES", me)
                          : Lines.List("RP_MEMBERS").Contains(who) ? Lines.Any("RP_REPLIES", me)
+                         : Lines.List("TI_MEMBERS").Contains(who) ? Lines.Any("TI_REPLIES", me)
+                         : Lines.List("CR_MEMBERS").Contains(who) ? Lines.Any("CR_REPLIES", me)
+                         : Lines.List("HL_MEMBERS").Contains(who) ? Lines.Any("HL_REPLIES", me)
                          : Lines.Any("WHISPER_REPLIES", me);
             if (npc == null && HELP_RX.IsMatch(text)) reply = "can't, not near you, sorry. ask in general?";
             fx.After(Random.Range(2f, 5f), () => SpeakIn(-1, who, reply));

@@ -173,7 +173,7 @@ namespace AdNostra
             Win("hero", "HERO", G.sheetOpen);
             if (building || Homestead.InArea(P.pos, 8)) Win("build", "BUILD", building);
             Win("guild", "GUILD", G.ui == "guild");
-            Win("chat", G.unread[0] + G.unread[1] + G.unread[2] + (Game.BeefOk ? G.unread[3] : 0) > 0 && G.ui != "chat" ? "CHAT •" : "CHAT", G.ui == "chat");   // the chat window: channels, the log, quick replies
+            Win("chat", G.UnreadTotal > 0 && G.ui != "chat" ? "CHAT •" : "CHAT", G.ui == "chat");   // the chat window: channels, the log, quick replies
             float bw = 104, gap = 8, total = top.Count * (bw + gap) - gap;
             float left = 480, right = W - 230;                      // between the player frame and the minimap
             if (total > right - left) { bw = Mathf.Max(64, (right - left - gap * (top.Count - 1)) / top.Count); total = top.Count * (bw + gap) - gap; }

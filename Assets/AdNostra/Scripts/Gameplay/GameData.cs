@@ -93,26 +93,46 @@ namespace AdNostra
             public Vector3 helm, helmR;
             public float capeTop, capeBack, capeWidth, capeBottom;
             public Race female;   // the race's own female sculpt (its model and fit), or null: the male body is shaped instead
+            public Home[] homes;  // where they come from: an Ascendant of the race picks one (the first if there's one)
         }
+
+        // a homeworld: the planet (or station) and its star system
+        public class Home { public string name, system; public Home(string n, string s) { name = n; system = s; } }
+
+        public static Home HomeOf(Race r, string name)
+        {
+            if (r.homes == null || r.homes.Length == 0) return null;
+            foreach (var h in r.homes) if (h.name == name) return h;
+            return r.homes[0];
+        }
+        public static Home HomeOf(SaveData s) => HomeOf(Get(s.race), s.homeworld);
+        // someone else's (the other Ascendants): one of the race's homeworlds, settled by a number (from their name)
+        public static Home HomeFor(string raceId, int pick) { var r = Get(raceId); return r.homes == null || r.homes.Length == 0 ? null : r.homes[(pick & 0x7fffffff) % r.homes.Length]; }
+        // "Janira Prime" from "JANIRA PRIME" (stations and planets are stored in capitals, as the maker shows them)
+        public static string Proper(string s) => string.IsNullOrEmpty(s) ? s : System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(s.ToLowerInvariant());
 
         // a race's female body: its model and the fit of the headgear and cape on it, the rest as the race's
         static Race Female(Race r, string model, Vector3 helm, Vector3 helmR, float capeTop, float capeBack, float capeWidth, float capeBottom)
         {
-            r.female = new Race { id = r.id, name = r.name, blurb = r.blurb, skin = r.skin, hair = r.hair, ownCape = r.ownCape, model = model,
+            r.female = new Race { id = r.id, name = r.name, blurb = r.blurb, skin = r.skin, hair = r.hair, ownCape = r.ownCape, model = model, homes = r.homes,
                                   helm = helm, helmR = helmR, capeTop = capeTop, capeBack = capeBack, capeWidth = capeWidth, capeBottom = capeBottom };
             return r;
         }
         public static readonly Race[] All =
         {
             new Race { id = "human", name = "HUMAN", model = "soldier", blurb = "The people of Ad-Nostra, in the Ascendant armour.", skin = false, hair = false, ownCape = false,
+                        homes = new[] { new Home("EARTH", "Sol system") },
                         helm = new Vector3(0, 1.766f, 0.09f), helmR = new Vector3(0.13f, 0.14f, 0.155f), capeTop = 1.524f, capeBack = -0.199f, capeWidth = 0.571f, capeBottom = 0.464f },
             Female(new Race { id = "chompy", name = "CHOMPY", model = "chompy", blurb = "Blue-skinned aliens in violet plate.", skin = true, hair = true, ownCape = false,
+                        homes = new[] { new Home("JANIRA PRIME", "Janira Proxima system"), new Home("ARIDAXX", "Steca Prime system") },
                         helm = new Vector3(0, 1.721f, 0.022f), helmR = new Vector3(0.129f, 0.137f, 0.143f), capeTop = 1.491f, capeBack = -0.208f, capeWidth = 0.527f, capeBottom = 0.45f },
                    "chompyf", new Vector3(0, 1.628f, 0.046f), new Vector3(0.139f, 0.129f, 0.142f), 1.413f, -0.227f, 0.499f, 0.423f),
             Female(new Race { id = "grek", name = "GREK", model = "grek", blurb = "Broad, long-bearded warriors.", skin = true, hair = true, ownCape = false,
+                        homes = new[] { new Home("MALANA", "Malana Prime system"), new Home("ARCHIOSTAL SPACE STATION", "Malana Prime system") },
                         helm = new Vector3(0, 1.83f, 0.038f), helmR = new Vector3(0.155f, 0.173f, 0.171f), capeTop = 1.59f, capeBack = -0.269f, capeWidth = 0.627f, capeBottom = 0.49f },
                    "grekf", new Vector3(0, 1.73f, 0.023f), new Vector3(0.131f, 0.17f, 0.163f), 1.512f, -0.255f, 0.596f, 0.463f),
             Female(new Race { id = "erisian", name = "ERISIAN", model = "erisian", blurb = "An armoured race in rose and black, cloaked for war.", skin = true, hair = true, ownCape = true,
+                        homes = new[] { new Home("ERIS", "Sol system") },
                         helm = new Vector3(0, 1.767f, 0.056f), helmR = new Vector3(0.145f, 0.14f, 0.135f), capeTop = 1.522f, capeBack = -0.18f, capeWidth = 0.541f, capeBottom = 0.472f },
                    "erisianf", new Vector3(0, 1.674f, 0.079f), new Vector3(0.131f, 0.133f, 0.134f), 1.443f, -0.172f, 0.513f, 0.445f),
         };
@@ -152,6 +172,8 @@ namespace AdNostra
         public List<int> home = new List<int>();      // the Homestead: pairs of (cell index, block type)
         public List<string> trams = new List<string> { "concordia" };
         public bool resident; public string residentSince;
+        public string bio = "";
+        public string homeworld = "";         // one of the race's homeworlds (Races.Home), chosen in the Ascendant maker               // written in the Ascendant maker (Bios.MAX characters); a Resident keeps it
         // the guild you belong to (Game.Social.cs): "" for none; your standing in it grows with what you do for it
         public string guild = "", guildSince = "";
         public int guildRep;

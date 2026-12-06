@@ -16,6 +16,13 @@ namespace AdNostra
     {
         public string id, name, title, cls, guild = "", who, linesKey, weapon;
         public string race = "human";   // bots and Residents (Races.All)
+        public string gender = "male";
+        // where they come from (Races.Home): a Resident's is the one you chose; another Ascendant's is settled by their name
+        public string Home => (resSave != null ? Races.HomeOf(resSave) : Races.HomeFor(race, Bios.Hash((name ?? "") + "|home")))?.name;
+        string bio;
+        // who they say they are (Bios.cs): a Resident's is the one you wrote; another Ascendant's is made up, the same
+        // every time; the Legends' stories are in their own lines
+        public string Bio => resSave != null ? resSave.bio : bio ?? (bio = Bios.For(name, race, cls, gender, Home));
         public bool ally, legend, mascar, noParty, grows, party, gun, lairs;
         // another Ascendant who answered your call for help (Game.Social.cs): in your group for a while, then home.
         // 'asked' when it was they who asked you; helpKills, what you killed together
@@ -84,6 +91,7 @@ namespace AdNostra
             var race = rr < 0.4f ? Races.All[0] : Races.All[1 + Mathf.Min(2, (int)((rr - 0.4f) / 0.2f))];
             n.race = race.id;
             var look = Appearance.Roll(race.id);
+            n.gender = look.gender;
             // a human in the plain armour keeps one of the old paint tints; a picked armour colour replaces it
             n.rig = Models.Rig(Appearance.ModelFor(race, look.gender), c.weapon, Mats.Hex(c.color), visor, race.id == "human" && look.armourColour == "" ? BOT_TINTS[Random.Range(0, BOT_TINTS.Length)] : (Color?)null);
             look.visor = visorHex;
@@ -104,7 +112,7 @@ namespace AdNostra
             var n = new Npc { G = g, ally = true, id = "res:" + s.id, name = s.name, title = "Resident of Ad-Nostra", who = "RESIDENT OF AD-NOSTRA", cls = c.id, weapon = c.weapon, linesKey = "RESIDENT_LINES", resSave = s };
             n.level = s.level; n.pl = Mathf.Max(1, s.armour); n.xp = s.xp; n.respawnT = 15;
             n.maxHp = Mathf.Round(c.hp * (1 + 0.1f * (s.level - 1)) * 1.6f); n.hp = n.maxHp; n.dmg = 6 + s.level * 1.4f; n.glow = Mats.Hex(c.color);
-            n.race = Races.Get(s.race).id;
+            n.race = Races.Get(s.race).id; n.gender = s.gender;
             n.rig = Models.Rig(Appearance.ModelFor(Races.Get(s.race), s.gender), c.weapon, Mats.Hex(c.color), Mats.Hex(s.visor));
             Appearance.Apply(n.rig, s);
             n.rig.group.name = s.name + " (Resident)";
@@ -161,8 +169,18 @@ namespace AdNostra
         {
             talkT = Mathf.Max(0, talkT - dt);
             if (deputy != null)
-            {   // on the dais: stand there, and turn to watch you when you come near (as Croxian does)
-                pos = daisSpot; alive = true;
+            {   // on the dais: stand there, and turn to watch you when you come near (as Croxian does); an enemy of
+                // Ad-Nostra in town brings them down off it (HostileCheck), and afterwards they walk back up
+                var was = pos;
+                if (!alive)
+                {   // struck down by an enemy of the city: down for a while, then back on the dais
+                    deadT += dt; Animate(dt);
+                    if (deadT > respawnT) { alive = true; hp = maxHp; deadT = 0; state = "idle"; pos = daisSpot; G.fx.Burst(pos + Vector3.up, Mats.Hex(0x3ee6ff), 20, 2); }
+                    return;
+                }
+                if (HostileCheck(dt)) { FaceMove(was, dt); Animate(dt); return; }
+                if (Flat(pos - daisSpot) > 0.3f) { MoveToward(daisSpot, 7, dt, 0.1f); FaceMove(was, dt); Animate(dt); return; }
+                pos = daisSpot;
                 var P = G.player;
                 if (P != null && Flat(P.pos - daisSpot) < 14) Face(P.pos); else yaw = Mathf.PI;
                 Animate(dt);
@@ -176,8 +194,10 @@ namespace AdNostra
                 if (deadT > respawnT) Revive();
                 return;
             }
-            if (ally) Support(dt);
-            if (party) Escort(dt);
+            bool hunting = HostileCheck(dt);   // a Legend, and you an enemy of Ad-Nostra in town
+            if (ally && !hunting) Support(dt);
+            if (hunting) { }
+            else if (party) Escort(dt);
             else if (state == "assist") Assist(dt);
             else
             {
@@ -201,6 +221,95 @@ namespace AdNostra
             if (moving) yaw = Mathf.Atan2(mv.x, mv.z);
             else if (talkT > 0 && G.player != null) Face(G.player.pos);
             Animate(dt);
+        }
+
+        // ---------------------------------------------------------------- an enemy of Ad-Nostra (Game.Outlaw)
+        // The Legends (and today's deputy, off the dais) attack an Ascendant whose bio is loyal to Hawthorne or to the
+        // Catharsis on sight, in town: within ~30 m they turn, call it out, and come for you; they give up when you
+        // leave town, fall, or get well away. Out in the districts and on the savannah they leave you be. Ines keeps to
+        // the lairs and never comes into town.
+        public bool hostile;
+
+        bool HostileCheck(float dt)
+        {
+            var P = G.player;
+            bool can = legend && !lairs && P != null && G.mode == Game.Mode.World && G.Outlaw;
+            if (!can) { if (hostile) StopHostile(); return false; }
+            bool inTown = G.InTown(P.pos);
+            float d = Flat(P.pos - pos);
+            if (!hostile)
+            {
+                if (!alive || P.dead || !inTown || d > 32) return false;
+                hostile = true; resume = null; target = null; path.Clear(); thinkT = 0;
+                if (party) LeaveParty(true);
+                string shout = id == "tama" && G.Loyalist ? Lines.Any("TAMA_LOYALIST") : Lines.Any("HOSTILE_SHOUTS");
+                if (shout != null) G.Say(name, shout);
+                G.Notify("UNDER ATTACK", name + " has turned on you", new Color(1f, 0.45f, 0.4f), null, null, 5, "hostile:" + id);
+            }
+            if (!alive || P.dead || !inTown || d > 70) { StopHostile(); return false; }
+            HuntPlayer(dt);
+            return true;
+        }
+
+        // your blow (Game.PlayerHitNpc): it lands in town too, where nothing else can hurt them
+        public void TakeHit(float amt, bool crit)
+        {
+            if (!alive) return;
+            int a = Mathf.Max(1, Mathf.RoundToInt(amt));
+            hp -= a; hitT = 5;
+            G.fx.Float(pos, a.ToString(), crit ? Mats.Hex(0xffd166) : Color.white, 2.3f, crit);
+            if (hp <= 0) { Die(); G.LegendDown(this); }
+        }
+
+        void StopHostile()
+        {
+            hostile = false; target = null; path.Clear();
+            if (alive && deputy == null && !party) GoHome();
+        }
+
+        void HuntPlayer(float dt)
+        {
+            var P = G.player;
+            bool ranged = gun || Data.Class(cls).range > 5;
+            float r = ranged ? 13 : reach + 0.4f, d = Flat(P.pos - pos);
+            if (d > r)
+            {
+                if (d > 20)
+                {   // across the streets: by the walk graph, re-planned now and then as you move
+                    if ((thinkT -= dt) <= 0 || path.Count == 0) { thinkT = 1.5f; path.Clear(); path.AddRange(G.world.Route(pos, P.pos)); }
+                    if (path.Count > 1) { if (MoveToward(path[0], 11, dt, 1.2f)) path.RemoveAt(0); Stuck(dt, true); return; }
+                }
+                path.Clear();
+                MoveToward(P.pos, 10.5f, dt, r * 0.85f);
+                return;
+            }
+            path.Clear(); Face(P.pos);
+            if ((atkT -= dt) > 0) return;
+            atkT = Random.Range(atkMin, atkMax) * 1.25f; ri.atk += 1; swings++;
+            float dm = dmg * Random.Range(0.9f, 1.1f);
+            var self = this;
+            if (gun)
+            {
+                ri.actHint = weapon == "rifle" ? "shootRifle" : "shoot";
+                G.fx.Bolt(pos + Vector3.up * 1.4f, () => G.player != null ? G.player.pos + Vector3.up * 1.2f : self.pos, glow, 0.06f, 70, () => G.HitPlayerBy(self, dm, false));
+                return;
+            }
+            if (ranged)
+            {
+                ri.actHint = "cast";
+                G.fx.Bolt(pos + Vector3.up * 1.4f, () => G.player != null ? G.player.pos + Vector3.up * 1.2f : self.pos, glow, 0.12f, 30, () => G.HitPlayerBy(self, dm, false));
+                return;
+            }
+            G.HitPlayerBy(this, dm, true);
+            G.fx.Slash(P.pos + Vector3.up * 1.2f, glow, 1.2f);
+        }
+
+        // face the way they moved this frame (as Update does at its end)
+        void FaceMove(Vector3 before, float dt)
+        {
+            Vector3 mv = pos - before; mv.y = 0;
+            float spd = mv.magnitude / Mathf.Max(dt, 1e-4f);
+            if (spd > 0.8f && spd < 40) yaw = Mathf.Atan2(mv.x, mv.z);
         }
 
         void Idle(float dt)
@@ -434,6 +543,7 @@ namespace AdNostra
             if ((thinkT -= dt) > 0) return; thinkT = 0.4f;
             var P = G.player;
             if (P == null || P.dead || state == "lounge" || state == "dead" || Flat(pos - P.pos) > 30) return;
+            if (legend && G.Outlaw) return;   // the Legends don't come to the aid of an enemy of Ad-Nostra
             if (lairs && (state == "regroup" || state == "tram" || Dragon.LairAt(P.pos) == null)) return;   // she does not leave the lairs
             var e = EnemyOnPlayer(24);
             if (e == null) return;
@@ -484,7 +594,7 @@ namespace AdNostra
                 if (near) { G.fx.Burst(pos + Vector3.up, Mats.Hex(0x4dff9a), 14, 2); G.fx.Float(pos, "+" + h, Mats.Hex(0x4dff9a), 2.4f); }
             }
             var P = G.player;
-            if (!legend || supT > 0 || P == null || P.dead || talkT > 0 || Flat(pos - P.pos) > (party ? 28 : 20)) return;
+            if (!legend || G.Outlaw || supT > 0 || P == null || P.dead || talkT > 0 || Flat(pos - P.pos) > (party ? 28 : 20)) return;
             if (id == "malia" && P.hp < P.MaxHp * 0.4f)
             {
                 float amt = Mathf.Round(P.MaxHp * 0.22f);

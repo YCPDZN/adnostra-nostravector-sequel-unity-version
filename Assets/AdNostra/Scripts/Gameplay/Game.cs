@@ -118,6 +118,8 @@ namespace AdNostra
             {
                 name = string.IsNullOrWhiteSpace(d.name) ? "Ascendant" : d.name.Trim(), cls = d.cls, visor = d.visor, race = Races.Get(d.race).id,
                 gender = d.gender, face = d.face, cape = d.cape, armourColour = d.armourColour, skin = d.skin, hair = d.hair,
+                homeworld = Races.HomeOf(Races.Get(d.race), d.homeworld)?.name ?? "",
+                bio = string.IsNullOrWhiteSpace(d.bio) ? "" : (d.bio.Trim().Length > Bios.MAX ? d.bio.Trim().Substring(0, Bios.MAX) : d.bio.Trim()),
             };
             save.Save();
             EnterWorld();
@@ -128,6 +130,7 @@ namespace AdNostra
             if (!Models.AllLoaded) { if (!waitingForModels) StartCoroutine(EnterWhenLoaded()); return; }
             if (save == null) save = SaveData.Load() ?? new SaveData();
             var start = save.rest == "plaza" || world.beacons.Count == 0 ? world.spawn : world.BeaconById(save.rest).pos + new Vector3(0, 0, 2.2f);
+            start = OutlawSafe(start);   // an enemy of Ad-Nostra (a bio still with Terra Imperia or the Catharsis) starts outside town, at their Homestead
             Crafting.Ensure(save);
             stage?.Leave(cam);
             world.day?.Resume();   // the real time of day
@@ -140,11 +143,21 @@ namespace AdNostra
             InitSocial();   // guilds, the chat channels, help requests (Game.Social.cs)
             mode = Mode.World;
             sound.EnterWorld();
-            if (deputy != null) Chat("Welcome to Ad-Nostra, " + save.name + ". Croxian Mascar is away today; " + deputy.name + " waits on his dais as Deputy Governor, just ahead.", Mats.Hex(0x6fe3ff));
-            else Chat("Welcome to Ad-Nostra, " + save.name + ". The Governor waits on his dais, just ahead.", Mats.Hex(0x6fe3ff));
-            if (deputy != null) Chat(Deputy.Line(deputy, "announce"), GOV);
-            Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
-            Banner("SANCTUARY", "CONCORDIA PLAZA", "AD-NOSTRA · ANNO DOMINI 2137");
+            if (Outlaw)
+            {   // outside the walls: the city knows what you are
+                Chat(Anarchist ? "You wake at your Homestead, outside Ad-Nostra's walls. You hate everything, and everything has noticed: the Legends in town, the Catharsis' creatures everywhere else."
+                               : "You wake at your Homestead, outside Ad-Nostra's walls. The city knows what you serve: in town, the Legends will attack you on sight.", ERR);
+                Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
+                Banner(Anarchist ? "ANARCHIST" : "ENEMY OF AD-NOSTRA", "THE HOMESTEAD", Anarchist ? "NO GODS · NO MASTERS · NO FRIENDS" : "OUTSIDE THE WALLS");
+            }
+            else
+            {
+                if (deputy != null) Chat("Welcome to Ad-Nostra, " + save.name + ". Croxian Mascar is away today; " + deputy.name + " waits on his dais as Deputy Governor, just ahead.", Mats.Hex(0x6fe3ff));
+                else Chat("Welcome to Ad-Nostra, " + save.name + ". The Governor waits on his dais, just ahead.", Mats.Hex(0x6fe3ff));
+                if (deputy != null) Chat(Deputy.Line(deputy, "announce"), GOV);
+                Chat("WASD to move, mouse drag to look, click to attack, hold right mouse to block. F1 for all the controls.", new Color(0.75f, 0.75f, 0.75f));
+                Banner("SANCTUARY", "CONCORDIA PLAZA", "AD-NOSTRA · ANNO DOMINI 2137");
+            }
             zone = world.ZoneAt(player.pos); zoneInit = true;
         }
 
@@ -452,7 +465,7 @@ namespace AdNostra
         }
 
         // ---------------------------------------------------------------- quests from the Governor
-        public QuestDef Quest => Data.D.quests != null && save != null && save.questIndex < Data.D.quests.Length ? Data.D.quests[save.questIndex] : null;
+        public QuestDef Quest => Data.D.quests != null && save != null && !Outlaw && save.questIndex < Data.D.quests.Length ? Data.D.quests[save.questIndex] : null;   // no quests for an enemy of Ad-Nostra
 
         string Fill(string s) => (s ?? "").Replace("{name}", save.name);
 
@@ -461,6 +474,13 @@ namespace AdNostra
             var q = Quest;
             dialogueOpen = true; dialogueButtons.Clear();
             dialogueTitle = "CROXIAN MASCAR · GOVERNOR OF AD-NOSTRA"; dialogueSub = null;
+            if (Outlaw)
+            {   // nothing for you here
+                dialogueSub = "ENEMY OF AD-NOSTRA";
+                dialogueText = Lines.Any("OUTLAW_GOVERNOR");
+                dialogueButtons.Add(("LEAVE", () => dialogueOpen = false));
+                return;
+            }
             bool dep = deputy != null && deputyNpc != null;
             if (dep) deputyNpc.talkT = 12;
             if (q == null) { dialogueText = "Rest, Hero. There is always more to do, but not tonight."; dialogueButtons.Add(("Farewell", () => dialogueOpen = false)); if (dep) OpenDeputy(q); return; }
@@ -521,6 +541,11 @@ namespace AdNostra
         public void HitEnemy(Remnant e, float amt, bool crit, float poise, bool dot, Npc src = null)
         {
             if (e == null || !e.alive || e.removed) return;   // a bolt still in flight can land after the Remnant was cleared (quit to title)
+            if (src == null && CatharsisFriend && !e.dragon)
+            {   // your own blows: the Catharsis' creatures are on your side now
+                if (player != null && lastAllyMsg <= time - 2) { lastAllyMsg = time; fx.Float(e.pos, "ALLY", Mats.Hex(0xff5a6e), e.height + 0.2f); }
+                return;
+            }
             if (src != null) amt *= PlScale(src.pl, e.pl);
             int a = Mathf.Max(1, Mathf.RoundToInt(amt));
             e.hp -= a;
@@ -542,6 +567,8 @@ namespace AdNostra
             }
             if (e.hp <= 0) KillEnemy(e, src);
         }
+
+        float lastAllyMsg = -100;
 
         void KillEnemy(Remnant e, Npc src)
         {
@@ -581,11 +608,41 @@ namespace AdNostra
         }
 
         // a Remnant's blow landing on you
+        // a Legend's blow, on an enemy of Ad-Nostra (Npc.HuntPlayer): it lands in town too, where no Remnant can reach
+        // you; a roll avoids it, a block facing them takes it on stamina
+        public void HitPlayerBy(Npc n, float amt, bool melee)
+        {
+            var P = player;
+            if (P == null || P.dead || n == null) return;
+            amt *= Mathf.Min(2f, PlScale(n.pl, PlayerPL));
+            amt = Mathf.Round(P.Defend(Mathf.Max(1, Mathf.Round(amt)), null, melee, false));
+            if (amt <= 0) return;
+            if (P.block)
+            {
+                float dx = n.pos.x - P.pos.x, dz = n.pos.z - P.pos.z, l = Mathf.Max(1e-4f, Mathf.Sqrt(dx * dx + dz * dz));
+                if ((Mathf.Sin(P.yaw) * dx + Mathf.Cos(P.yaw) * dz) / l >= 0.3f)
+                {
+                    P.st -= Mathf.Max(8, amt * 1.1f); P.stT = Data.Soul.delay;
+                    if (P.st < 0) { P.st = 0; P.block = false; P.staggerT = 1; amt *= 0.6f; fx.Float(P.pos, "GUARD BROKEN", Mats.Hex(0xff9a3c), 2.5f); }
+                    else amt *= 1 - P.A.block;
+                    amt = Mathf.Round(amt);
+                }
+            }
+            P.combatT = 6;
+            P.hp -= amt; fx.Float(P.pos, "-" + amt, Mats.Hex(0xff5a6e), 2.3f);
+            Hud.Hurt();
+            if (P.hp <= 0) { PlayerDie(); Chat(Lines.Any("OUTLAW_DEATH"), ERR); }
+        }
+
+        // where an enemy of Ad-Nostra wakes: never in town (they would be cut down again); at their Homestead
+        Vector3 OutlawSafe(Vector3 want) => Outlaw && InTown(want) ? Homestead.Centre + new Vector3(0, 0, -16) : want;
+
         public void HitPlayer(float amt, Remnant src, bool melee, bool aoe)
         {
             var P = player;
             if (P == null || P.dead) return;
             if (world.SafeAt(P.pos)) return;   // sanctuary: nothing reaches you here (bolts in flight, slams, breath)
+            if (CatharsisFriend && src != null && !src.dragon) return;   // the Catharsis' creatures spare their own (a slam meant for someone else, a stray bolt)
             if (src != null) amt *= PlScale(src.pl, PlayerPL);
             amt = Mathf.Round(P.Defend(Mathf.Max(1, Mathf.Round(amt)), src, melee, aoe));
             if (amt <= 0) return;
@@ -605,7 +662,7 @@ namespace AdNostra
         public void Respawn()
         {
             var b = world.BeaconById(save.rest);
-            player.Respawn(b.pos + new Vector3(0, 0, 2.2f));
+            player.Respawn(OutlawSafe(b.pos + new Vector3(0, 0, 2.2f)));
             camYaw = Mathf.PI;
         }
 

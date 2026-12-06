@@ -234,7 +234,7 @@ namespace AdNostra
             Remnant best = null; float bs = float.MaxValue;
             foreach (var e in G.enemies)
             {
-                if (!e.alive) continue;
+                if (!e.alive || (G.CatharsisFriend && !e.dragon)) continue;   // an enemy of Ad-Nostra doesn't aim at the Catharsis' creatures
                 float dx = e.pos.x - pos.x, dz = e.pos.z - pos.z, h = Mathf.Sqrt(dx * dx + dz * dz), d = h - e.radius;
                 if (d > range) continue;
                 float ang = Mathf.Acos(Mathf.Clamp((dx * fwd.x + dz * fwd.z) / Mathf.Max(1e-4f, h), -1, 1));
@@ -257,7 +257,7 @@ namespace AdNostra
             {
                 foreach (var e in G.enemies)
                 {
-                    if (!e.alive || e.dragon || Flat(pos - e.pos) - e.radius > 2.4f) continue;
+                    if (!e.alive || e.dragon || G.CatharsisFriend || Flat(pos - e.pos) - e.radius > 2.4f) continue;
                     if (e.ripT > 0) { special = "riposte"; tgt = e; break; }
                     if (!e.isBoss && !e.dragon && e.wind <= 0 && e.FacingAway(pos) && special == null) { special = "backstab"; tgt = e; }
                 }
@@ -265,7 +265,8 @@ namespace AdNostra
             if (special == null && !SpendSt(def.st)) return;
             if (special != null) { st -= 8; stT = Data.Soul.delay; }
             tgt = tgt ?? AimTarget(def.ranged ? def.reach : def.reach + 2.5f);
-            if (tgt != null) FaceTo(tgt.pos); else { var d = G.InputDir(); if (d.HasValue) yaw = Mathf.Atan2(d.Value.x, d.Value.z); }
+            var foe = tgt == null ? G.AimHostile(def.ranged ? def.reach : def.reach + 2.5f) : null;   // a Legend coming for you (Game.Outlaw.cs)
+            if (tgt != null) FaceTo(tgt.pos); else if (foe != null) FaceTo(foe.pos); else { var d = G.InputDir(); if (d.HasValue) yaw = Mathf.Atan2(d.Value.x, d.Value.z); }
             combo++;
             atkS = new AttackState { kind = kind, def = def, special = special, tgt = tgt };
             Act(special == "riposte" ? "riposte" : special == "backstab" ? (cls.id == "shade" ? "stabA" : "heavyH") : def.hints[combo % def.hints.Length]);
@@ -295,6 +296,12 @@ namespace AdNostra
             {
                 var t = S.tgt != null && S.tgt.alive ? S.tgt : AimTarget(def.reach);
                 var col = S.kind == "heavy" ? Color.white : ClassColour;
+                var foe = t == null ? G.AimHostile(def.reach) : null;
+                if (foe != null)
+                {   // a shot at a Legend who's after you
+                    G.fx.Bolt(Hand, () => foe.pos + Vector3.up * 1.2f, col, def.size, S.kind == "heavy" ? 44 : 34, () => { if (foe.alive) G.PlayerHitNpc(foe, def.dmg); });
+                    return;
+                }
                 if (t != null) G.fx.Bolt(Hand, () => t.pos + Vector3.up * t.height * 0.6f, col, def.size, S.kind == "heavy" ? 44 : 34, () => { if (t.alive) G.PlayerHit(t, def.dmg, def.poise); });
                 else { var far = pos + new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * 22 + Vector3.up * 1.4f; G.fx.Bolt(Hand, () => far, col, def.size, 34, null); }
                 return;
@@ -316,8 +323,17 @@ namespace AdNostra
                 float dx = e.pos.x - pos.x, dz = e.pos.z - pos.z, d = Mathf.Sqrt(dx * dx + dz * dz);
                 if (d - e.radius > def.reach) continue;
                 if (def.arc < 6 && d > 0.6f && Mathf.Acos(Mathf.Clamp((dx * fx + dz * fz) / d, -1, 1)) > def.arc / 2) continue;
+                if (G.CatharsisFriend && !e.dragon) continue;   // your allies, as an enemy of Ad-Nostra
                 G.PlayerHit(e, def.dmg, def.poise); n++;
                 if (n <= 2) G.fx.Slash(e.pos + Vector3.up * e.height * 0.6f, ClassColour, S.kind == "heavy" ? 1.6f : 1.1f);
+            }
+            foreach (var h in G.HostileLegends().ToArray())
+            {   // and the Legends who came for you
+                float dx = h.pos.x - pos.x, dz = h.pos.z - pos.z, d = Mathf.Sqrt(dx * dx + dz * dz);
+                if (d - h.radius > def.reach) continue;
+                if (def.arc < 6 && d > 0.6f && Mathf.Acos(Mathf.Clamp((dx * fx + dz * fz) / d, -1, 1)) > def.arc / 2) continue;
+                G.PlayerHitNpc(h, def.dmg); n++;
+                if (n <= 2) G.fx.Slash(h.pos + Vector3.up * 1.2f, ClassColour, S.kind == "heavy" ? 1.6f : 1.1f);
             }
         }
 
@@ -405,6 +421,35 @@ namespace AdNostra
             G.camYaw += dy * Mathf.Min(1, dt * 8); G.camPitch += (0.28f - G.camPitch) * Mathf.Min(1, dt * 3);
         }
 
+        // ---------------------------------------------------------------- a targeted ability on a Legend (Game.Outlaw.cs)
+        void AbilityOnLegend(AbilityDef ab, Npc foe, float range)
+        {
+            if (Flat(pos - foe.pos) - foe.radius > range) { G.Msg("Out of range"); return; }
+            FaceTo(foe.pos);
+            en -= ab.cost; cds[ab.id] = ab.cd; gcd = cls.gcd; combatT = 6; st -= 10; stT = Data.Soul.delay;
+            Act(ab.id);
+            var c = ClassColour; var at = foe.pos + Vector3.up * 1.2f;
+            switch (ab.id)
+            {
+                case "judge": G.PlayerHitNpc(foe, ab.dmg); G.fx.Slash(at, Mats.Hex(0xe8c46a), 1.8f); G.fx.Ring(foe.pos, Mats.Hex(0xe8c46a), 3, 0.4f); break;
+                case "chain":
+                    G.fx.Bolt(Hand, () => foe.pos + Vector3.up * 1.2f, c, 0.14f, 60, null);
+                    G.PlayerHitNpc(foe, ab.dmg);
+                    foreach (var h in G.HostileLegends().ToArray()) if (h != foe && Flat(h.pos - foe.pos) < ab.jump) { G.PlayerHitNpc(h, ab.dmg * 0.75f); break; }
+                    break;
+                case "bleed": G.PlayerHitNpc(foe, ab.dmg + ab.dot * ab.dur * 0.6f); G.fx.Slash(at, Mats.Hex(0xff2b4a), 1); break;   // the bleed, taken up front
+                case "blink":
+                    {
+                        G.fx.Burst(pos + Vector3.up, c, 20, 2);
+                        var dir = pos - foe.pos; dir.y = 0; dir.Normalize();
+                        var behind = foe.pos - dir * (foe.radius + 1.0f); behind.y = 0;
+                        pos = behind; Blockers.Resolve(ref pos, radius); FaceTo(foe.pos); critNext = true;
+                        G.fx.Burst(pos + Vector3.up, c, 20, 2); break;
+                    }
+                default: G.PlayerHitNpc(foe, ab.dmg); break;
+            }
+        }
+
         // ---------------------------------------------------------------- class abilities (1, 2)
         public void UseAbility(int i)
         {
@@ -415,10 +460,16 @@ namespace AdNostra
             if (cd > 0 || gcd > 0) { if (cd > 0) G.Msg("Ability not ready"); return; }
             if (en < ab.cost) { G.Msg("Not enough energy"); return; }
             Remnant t = target;
+            if (t != null && G.CatharsisFriend && !t.dragon) t = null;   // not your allies
             float range = ab.range > 0 ? ab.range : cls.range;
             if (ab.target)
             {
-                if (t == null || !t.alive) { t = AimTarget(range + 2, 1.6f); if (t == null) { G.Msg("No target"); return; } if (lockOn == null) target = t; }
+                if (t == null || !t.alive)
+                {
+                    t = AimTarget(range + 2, 1.6f);
+                    if (t == null) { var foe = G.AimHostile(range + 2, 1.6f); if (foe != null) AbilityOnLegend(ab, foe, range); else G.Msg("No target"); return; }
+                    if (lockOn == null) target = t;
+                }
                 if (Flat(pos - t.pos) - t.radius > range) { G.Msg("Out of range"); return; }
                 FaceTo(t.pos);
             }
@@ -431,7 +482,8 @@ namespace AdNostra
                     G.PlayerHit(t, ab.dmg, 40); G.fx.Slash(t.pos + Vector3.up * t.height * 0.6f, Mats.Hex(0xe8c46a), 1.8f); G.fx.Ring(t.pos, Mats.Hex(0xe8c46a), 3, 0.4f); break;
                 case "slam":
                     G.fx.Ring(pos, c, ab.radius, 0.45f);
-                    foreach (var e in G.enemies.ToArray()) if (e.alive && Flat(pos - e.pos) - e.radius < ab.radius) G.PlayerHit(e, ab.dmg, 20);
+                    foreach (var e in G.enemies.ToArray()) if (e.alive && !(G.CatharsisFriend && !e.dragon) && Flat(pos - e.pos) - e.radius < ab.radius) G.PlayerHit(e, ab.dmg, 20);
+                    foreach (var h in G.HostileLegends().ToArray()) if (Flat(pos - h.pos) - h.radius < ab.radius) G.PlayerHitNpc(h, ab.dmg);
                     break;
                 case "chain":
                     {
@@ -441,7 +493,7 @@ namespace AdNostra
                         for (int k = 0; k < 3; k++)
                         {
                             Remnant nx = null; float bd = ab.jump;
-                            foreach (var e in G.enemies) { if (!e.alive || hit.Contains(e)) continue; float dd = Flat(last.pos - e.pos); if (dd < bd) { bd = dd; nx = e; } }
+                            foreach (var e in G.enemies) { if (!e.alive || hit.Contains(e) || (G.CatharsisFriend && !e.dragon)) continue; float dd = Flat(last.pos - e.pos); if (dd < bd) { bd = dd; nx = e; } }
                             if (nx == null) break;
                             hit.Add(nx); var from = last.pos + Vector3.up * last.height * 0.6f; var to = nx;
                             G.fx.Bolt(from, () => to.pos + Vector3.up * to.height * 0.6f, c, 0.12f, 60, null);
