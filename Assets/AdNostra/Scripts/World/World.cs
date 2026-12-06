@@ -127,7 +127,7 @@ namespace AdNostra
             foreach (var (go, c) in grassChunks)
             {
                 float d = Flat(camPos - c);
-                bool on = d < Quality.grassDist;
+                bool on = d < Quality.grassDist + 30;   // a chunk's corner is 28 m from its centre; the shader fades the blades at grassDist
                 if (go.activeSelf != on) go.SetActive(on);
             }
             // the Lantern's roof steps aside while you (or the camera) are inside
@@ -159,6 +159,16 @@ namespace AdNostra
             RenderSettings.ambientGroundColor = new Color(0.34f, 0.27f, 0.2f);
             var sky = new Material(Mats.Sky);
             sky.SetVector("_SunDir", -sg.transform.forward);
+            // the photographed sky: one sky in four lights, crossfaded by DayCycle (the drawn sky if they're missing)
+            int photos = 0;
+            foreach (var k in new[] { "Day", "Night", "Sunrise", "Sunset" })
+            {
+                var t = Resources.Load<Texture2D>("AdNostra/Textures/Sky" + k);
+                if (!t) continue;
+                t.wrapModeU = TextureWrapMode.Repeat; t.wrapModeV = TextureWrapMode.Clamp;
+                sky.SetTexture("_Sky" + k, t); photos++;
+            }
+            sky.SetFloat("_Photo", photos == 4 ? 1 : 0);
             RenderSettings.skybox = sky;
             DynamicGI.UpdateEnvironment();
             RenderSettings.fog = true;
@@ -222,19 +232,21 @@ namespace AdNostra
             float n = Mathf.PerlinNoise(x * 0.02f + 5, z * 0.02f + 11), n2 = Mathf.PerlinNoise(x * 0.11f, z * 0.11f);
             var c = Color.Lerp(new Color(0.62f, 0.5f, 0.27f), new Color(0.8f, 0.66f, 0.38f), n) * (0.9f + 0.2f * n2);
             var p = new Vector3(x, 0, z);
-            c = Color.Lerp(c, new Color(0.66f, 0.56f, 0.42f), Mathf.InverseLerp(RING_R + 14, RING_R - 4, Flat(p)));
-            c = Color.Lerp(c, new Color(0.45f, 0.39f, 0.32f), Mathf.InverseLerp(64, 50, Flat(p - RESV)));
-            c = Color.Lerp(c, new Color(0.33f, 0.3f, 0.28f), Mathf.InverseLerp(72, 52, Flat(p - TENE)));
-            c = Color.Lerp(c, new Color(0.42f, 0.33f, 0.27f), Mathf.InverseLerp(70, 54, Flat(p - RAIL)));
+            float wild = 1;   // how much of this spot is open savannah, which follows the seasons (Season)
+            void Over(Color to, float t) { c = Color.Lerp(c, to, t); wild *= 1 - Mathf.Clamp01(t); }
+            Over(new Color(0.66f, 0.56f, 0.42f), Mathf.InverseLerp(RING_R + 14, RING_R - 4, Flat(p)));
+            Over(new Color(0.45f, 0.39f, 0.32f), Mathf.InverseLerp(64, 50, Flat(p - RESV)));
+            Over(new Color(0.33f, 0.3f, 0.28f), Mathf.InverseLerp(72, 52, Flat(p - TENE)));
+            Over(new Color(0.42f, 0.33f, 0.27f), Mathf.InverseLerp(70, 54, Flat(p - RAIL)));
             foreach (var L in Dragon.LAIRS)
             {
                 var lc = L.id == "tuldran" ? Color.Lerp(new Color(0.18f, 0.13f, 0.12f), new Color(0.3f, 0.11f, 0.1f), n2) : Color.Lerp(new Color(0.79f, 0.65f, 0.42f), new Color(0.84f, 0.72f, 0.49f), n2);
-                c = Color.Lerp(c, lc, Mathf.InverseLerp(Dragon.LAIR_R + 8, Dragon.LAIR_R - 8, Flat(p - L.c)));
+                Over(lc, Mathf.InverseLerp(Dragon.LAIR_R + 8, Dragon.LAIR_R - 8, Flat(p - L.c)));
             }
-            c = Color.Lerp(c, new Color(0.86f, 0.78f, 0.6f), Mathf.InverseLerp(SHORE + 24, SHORE + 4, z));   // the beach
+            Over(new Color(0.86f, 0.78f, 0.6f), Mathf.InverseLerp(SHORE + 24, SHORE + 4, z));   // the beach
             float cr = Flat(p - CRATER);
-            c = Color.Lerp(c, Color.Lerp(new Color(0.3f, 0.21f, 0.18f), new Color(0.45f, 0.14f, 0.12f), Mathf.InverseLerp(40, 0, cr)), Mathf.InverseLerp(90, 66, cr));
-            return c;
+            Over(Color.Lerp(new Color(0.3f, 0.21f, 0.18f), new Color(0.45f, 0.14f, 0.12f), Mathf.InverseLerp(40, 0, cr)), Mathf.InverseLerp(90, 66, cr));
+            return Season.Mark(c, wild);
         }
 
         void Ground()
@@ -261,11 +273,30 @@ namespace AdNostra
             go.transform.SetParent(root, false);
             go.AddComponent<MeshFilter>().sharedMesh = m;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = Mats.Solid(Color.white, 0, 0.08f, true);
+            // the open savannah wears a photo of the real thing (dry grass over red earth), tiled every 3.2 m...
+            var mat = new Material(Mats.Solid(Color.white, 0, 0.08f, true)) { name = "Ground" };
+            var tex = Resources.Load<Texture2D>("AdNostra/Textures/SavannahGround");
+            if (tex)
+            {
+                tex.wrapMode = TextureWrapMode.Repeat;
+                tex.anisoLevel = 6;   // crisp toward the horizon (Quality turns anisotropic filtering off on Low)
+                mat.SetTexture("_GroundTex", tex);
+                mat.SetFloat("_GroundTexScale", 3.2f);
+            }
+            // ...and in the rains, where the season has greened it, a photo of green grass (City's lawns use it too)
+            var green = Resources.Load<Texture2D>("AdNostra/Textures/GreenGrass");
+            if (tex && green)
+            {
+                green.wrapMode = TextureWrapMode.Repeat; green.anisoLevel = 6;
+                mat.SetTexture("_GrassTex", green);
+                mat.SetFloat("_GrassTexScale", 1.7f);
+            }
+            r.sharedMaterial = mat;
             r.shadowCastingMode = ShadowCastingMode.Off;
         }
 
-        // grass: vertex-coloured blades in 40 m chunks, shown within 175 m of the camera
+        // grass: vertex-coloured blades in 40 m chunks, shown within the tier's grass distance (the shader fades the edge).
+        // Their colours are the dry season's; the shader greens them in the rains (AdNostraSeason.cginc).
         void Grass()
         {
             var mat = new Material(Mats.Grass);
@@ -304,6 +335,7 @@ namespace AdNostra
                     var tr = new int[v.Count]; for (int i = 0; i < tr.Length; i++) tr[i] = i;
                     var m = new Mesh { name = "grass", indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                     m.SetVertices(v); m.SetColors(col); m.SetNormals(n); m.triangles = tr; m.RecalculateBounds();
+                    var bb = m.bounds; bb.Expand(new Vector3(1, 1.2f, 1)); m.bounds = bb;   // room for the wind's sway and the rains' height
                     var go = new GameObject("grass");
                     go.transform.SetParent(root, false);
                     go.AddComponent<MeshFilter>().sharedMesh = m;
@@ -892,7 +924,7 @@ namespace AdNostra
             for (int k = 0; k < 4; k++) // the flat, layered crown
             {
                 var off = new Vector3(Random.Range(-1f, 1f) * cw * 0.35f, 0.9f + Random.Range(-0.3f, 0.4f), Random.Range(-1f, 1f) * cw * 0.35f);
-                batch.Add(MeshKit.Sphere(10, 5), top + off, Quaternion.Euler(0, Random.Range(0, 360f), 0), new Vector3(cw * Random.Range(0.6f, 0.9f), Random.Range(0.45f, 0.75f), cw * Random.Range(0.5f, 0.8f)), painted, leaf * Random.Range(0.9f, 1.1f));
+                batch.Add(MeshKit.Sphere(10, 5), top + off, Quaternion.Euler(0, Random.Range(0, 360f), 0), new Vector3(cw * Random.Range(0.6f, 0.9f), Random.Range(0.45f, 0.75f), cw * Random.Range(0.5f, 0.8f)), painted, Season.Mark(leaf * Random.Range(0.9f, 1.1f)));
             }
             Blockers.Circle(p, 0.35f, h);
         }
@@ -908,7 +940,7 @@ namespace AdNostra
                 float bl = Random.Range(1.8f, 3f);
                 var bp = p + new Vector3(0, h - 0.2f, 0) + br * new Vector3(0, bl / 2, 0);
                 batch.Add(MeshKit.Cylinder(0.12f, 0.3f, bl, 6), bp, br, Vector3.one, painted, col);
-                batch.Add(MeshKit.Sphere(8, 5), p + new Vector3(0, h - 0.2f, 0) + br * new Vector3(0, bl, 0), Quaternion.identity, new Vector3(1.4f, 0.7f, 1.4f), painted, new Color(0.34f, 0.4f, 0.18f));
+                batch.Add(MeshKit.Sphere(8, 5), p + new Vector3(0, h - 0.2f, 0) + br * new Vector3(0, bl, 0), Quaternion.identity, new Vector3(1.4f, 0.7f, 1.4f), painted, Season.Mark(new Color(0.34f, 0.4f, 0.18f)));
             }
             Blockers.Circle(p, r, h);
         }

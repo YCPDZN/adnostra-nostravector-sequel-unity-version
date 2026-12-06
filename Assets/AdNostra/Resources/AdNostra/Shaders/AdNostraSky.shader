@@ -13,6 +13,14 @@
 //  - Clouds: drifting cumulus lit from the sun (or the moon), pink from below at sunset, covering the sun, moon and
 //    stars behind them.
 // Everything is analytic: no textures, one pass, a cost that suits low-end machines (cloud detail is set by tier).
+//
+// Photographed sky (_Photo 1, the default once World gives it the photos): four photos of one sky, by day, at
+// sunrise, at sunset and at night, wrapped seamlessly round the horizon twice and reaching 70 degrees up, above which
+// they fade into their own zenith colour. DayCycle crossfades them by the sun's height (_SkyW: day, night, sunrise,
+// sunset), so the same clouds move through the day's colours. The photos' setting sun is turned to face the real sun;
+// on the far side of the sky the twilight photos are sampled from higher up, so their sun glow shows only once, where
+// the sun is. They replace the drawn air, clouds and stars; the sun's disc and corona and the moon, with its real
+// phase, are still drawn over them. The analytic sky stays as the fallback (_Photo 0).
 Shader "AdNostra/Sky"
 {
     Properties
@@ -30,6 +38,15 @@ Shader "AdNostra/Sky"
         _CloudCover ("Cloud cover", Range(0,1)) = 0.45
         _CloudSpeed ("Cloud drift", Float) = 0.006
         _Night ("Night (stars)", Range(0,1)) = 0
+        _SkyDay ("Photo: day", 2D) = "black" {}
+        _SkyNight ("Photo: night", 2D) = "black" {}
+        _SkySunrise ("Photo: sunrise", 2D) = "black" {}
+        _SkySunset ("Photo: sunset", 2D) = "black" {}
+        _SkyW ("Photo weights (day, night, sunrise, sunset)", Vector) = (1,0,0,0)
+        _Photo ("Photographed sky", Range(0,1)) = 0
+        _PhotoSunU ("Where the photos' sun is (u)", Float) = 0.612
+        _PhotoTop ("Photo's top edge (elevation, radians)", Float) = 1.22
+        _PhotoExposure ("Photo brightness", Float) = 1
     }
     SubShader
     {
@@ -46,6 +63,12 @@ Shader "AdNostra/Sky"
             float4 _SunDir, _MoonDir;
             float _CloudCover, _CloudSpeed, _Night, _MoonPhase;
             float _AdCloudOctaves;   // global, set by Quality: 2 on Low up to 5 on Ultra
+            sampler2D _SkyDay, _SkyNight, _SkySunrise, _SkySunset;
+            float4 _SkyW;
+            float _Photo, _PhotoSunU, _PhotoTop, _PhotoExposure;
+
+            // the colour at the top of a photo, averaged round the sky (what it fades into toward the zenith)
+            float3 PhotoZenith (sampler2D t) { return (tex2Dlod(t, float4(0.25, 0.97, 0, 6)).rgb + tex2Dlod(t, float4(0.75, 0.97, 0, 6)).rgb) * 0.5; }
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert (appdata_base v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.dir = v.vertex.xyz; return o; }
 
@@ -129,7 +152,7 @@ Shader "AdNostra/Sky"
                 // ---- night: the Milky Way and the stars (dimmed by twilight and a bright moon)
                 float moonUp = saturate(M.y * 6 + 0.3);
                 float illum = 0.5 - 0.5 * cos(_MoonPhase * 6.2831853);  // the lit fraction of the moon
-                float starK = _Night * above * (1 - 0.55 * illum * moonUp) * smoothstep(0.0, 0.12, h);
+                float starK = _Night * (1 - _Photo) * above * (1 - 0.55 * illum * moonUp) * smoothstep(0.0, 0.12, h);
                 float3 night = 0;
                 if (starK > 0.01)
                 {
@@ -189,7 +212,7 @@ Shader "AdNostra/Sky"
 
                 // ---- clouds: a layer overhead, projected onto the dome
                 float cloud = 0;
-                if (h > 0.0)
+                if (h > 0.0 && _Photo < 0.99)
                 {
                     float2 uv = d.xz / (h + 0.18) * 1.8 + _Time.y * _CloudSpeed * float2(1, 0.35);
                     float n = Fbm(uv);
@@ -209,6 +232,34 @@ Shader "AdNostra/Sky"
                 }
                 // the sun's glow still shows through thin cloud
                 c += corona * (1 - cloud * 0.8);
+
+                // ---- the photographed sky
+                if (_Photo > 0.001)
+                {
+                    // round the horizon from the sun (two copies of the photo, the first centred on the sun), and up
+                    float a = atan2(dFlat.x * sFlat.y - dFlat.y * sFlat.x, dot(dFlat, sFlat));
+                    float u = a / 3.14159265 + _PhotoSunU;
+                    float el = asin(saturate(h));
+                    float v = el / _PhotoTop;
+                    // on the far side, the twilight photos from higher up (their sun glow belongs on the sun's side)
+                    float vT = lerp(v, 0.4 + v * 0.6, smoothstep(0.38, 0.08, toward));
+                    // gradients that ignore the seam where the angle wraps (else a line of the smallest mip shows there)
+                    float uB = frac(u + 0.25);
+                    float dxu = ddx(u), dyu = ddy(u), dxb = ddx(uB), dyb = ddy(uB);
+                    dxu = abs(dxu) < abs(dxb) ? dxu : dxb; dyu = abs(dyu) < abs(dyb) ? dyu : dyb;
+                    float2 uv = float2(u, v), uvT = float2(u, vT);
+                    float2 dx = float2(dxu, ddx(v)), dy = float2(dyu, ddy(v)), dxT = float2(dxu, ddx(vT)), dyT = float2(dyu, ddy(vT));
+                    float3 P = 0, Z = 0;
+                    if (_SkyW.x > 0.001) { P += _SkyW.x * tex2Dgrad(_SkyDay, uv, dx, dy).rgb; Z += _SkyW.x * PhotoZenith(_SkyDay); }
+                    if (_SkyW.y > 0.001) { P += _SkyW.y * tex2Dgrad(_SkyNight, uv, dx, dy).rgb; Z += _SkyW.y * PhotoZenith(_SkyNight); }
+                    if (_SkyW.z > 0.001) { P += _SkyW.z * tex2Dgrad(_SkySunrise, uvT, dxT, dyT).rgb; Z += _SkyW.z * PhotoZenith(_SkySunrise); }
+                    if (_SkyW.w > 0.001) { P += _SkyW.w * tex2Dgrad(_SkySunset, uvT, dxT, dyT).rgb; Z += _SkyW.w * PhotoZenith(_SkySunset); }
+                    P = lerp(P, Z, smoothstep(_PhotoTop * 0.7, 1.5708, el)) * _PhotoExposure;
+                    P = lerp(P, _Ground.rgb, saturate(-h * 6));                      // the land below the horizon
+                    // the sun and the moon over the photo
+                    float3 pc = P * (1 - moonDisc * _Night * 0.75) + moonCol + moonGlow * (1 - moonDisc) + sunCol * above + corona;
+                    c = lerp(c, pc, _Photo);
+                }
                 return fixed4(max(c, 0), 1);
             }
             ENDCG
