@@ -47,7 +47,7 @@ namespace AdNostra
             if (!Models.Has(model)) return null; // without their model they simply aren't in the world
             var n = new Npc { G = g, ally = true, legend = true };
             n.id = d.S("id"); n.name = d.S("name"); n.title = d.S("title"); n.cls = d.S("cls"); n.who = d.S("who"); n.linesKey = d.S("lines");
-            n.weapon = d.S("weapon"); n.gun = n.weapon == "gun";
+            n.weapon = d.S("weapon"); n.gun = n.weapon == "gun" || n.weapon == "rifle";
             n.level = d.I("level", 15); n.pl = d.I("pl", 3); n.maxHp = d.F("hp", 600); n.dmg = d.F("dmg", 20); n.reach = d.F("reach", 2.4f);
             var cd = d.Floats("atkCd"); if (cd != null) { n.atkMin = cd[0]; n.atkMax = cd[1]; }
             n.mascar = d.B("mascar"); n.noParty = d.B("noParty"); n.grows = d.B("grows");
@@ -55,6 +55,7 @@ namespace AdNostra
             var tl = d.A("topics"); if (tl != null) foreach (var t in tl) { var p = (List<object>)t; n.topics.Add(((string)p[0], (string)p[1])); }
             string[] hold = null; var hl = d.A("hold"); if (hl != null) { hold = new string[hl.Count]; for (int i = 0; i < hold.Length; i++) hold[i] = (string)hl[i]; }
             n.rig = Models.Rig(model, n.weapon, n.glow, null, null, hold);
+            n.rig.style = GaitStyle.For(n.id);   // each of them walks like themselves
             if (d.B("ownWeapon") && n.rig.weaponR) Object.Destroy(n.rig.weaponR.gameObject); // his rifle is part of his model
             n.rig.group.name = n.name;
             LegendStore.Load(n);
@@ -282,8 +283,8 @@ namespace AdNostra
             }
             if (gun)
             {
-                ri.actHint = "shoot";
-                var from = rig.Bone("handR").position + new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * 0.75f;
+                ri.actHint = weapon == "rifle" ? "shootRifle" : "shoot";
+                var from = rig.weaponR != null ? rig.weaponR.TransformPoint(Weapons.Muzzle(weapon)) : rig.Bone("handR").position + new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * 0.75f;
                 G.fx.Bolt(from, () => t.pos + Vector3.up * t.height * 0.6f, glow, 0.06f, 70, () => G.HitEnemy(t, d, false, 0, false, self));
                 if (near) G.fx.Burst(from, glow, 6, 0.5f);
                 return;
