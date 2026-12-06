@@ -10,11 +10,13 @@ namespace AdNostra
     // while in the Salt Lantern, or back home. Allies come to your aid when Remnants go for you, and will fight at your
     // side if you ask (up to three, one Mascar at a time). Malia heals you; Orion draws Remnants off you. Everyone
     // levels up from their kills, and gets back up in the plaza when they fall.
+    //
+    // Ines Alvarez (lairs) is the exception: she keeps to the dragons' lairs and nowhere else (see "the lairs" below).
     public class Npc
     {
         public string id, name, title, cls, guild = "", who, linesKey, weapon;
         public string race = "human";   // bots and Residents (Races.All)
-        public bool ally, legend, mascar, noParty, grows, party, gun;
+        public bool ally, legend, mascar, noParty, grows, party, gun, lairs;
         // Deputy Governor for the day (Deputy.cs): on the dais, giving out the Governor's orders, not joining parties
         public Deputy.Info deputy;
         string keepTitle, keepWho; bool keepNoParty; Vector3 daisSpot;
@@ -59,6 +61,8 @@ namespace AdNostra
             n.ApplyLevel(); n.hp = n.maxHp;
             n.pos = g.world.PlazaPoint();
             n.idleT = Random.Range(6f, 16f);
+            n.lairs = d.B("lairs");
+            if (n.lairs) { n.act = Random.value < 0.5f ? "tuldran" : "taiman"; n.pos = LairStop(n.act); n.ToLair(n.act, true); }
             return n;
         }
 
@@ -176,10 +180,12 @@ namespace AdNostra
                 if (ally) AssistCheck(dt);
                 switch (state)
                 {
-                    case "idle": Idle(dt); break;
+                    case "idle": if (lairs) ToLair(act, true); else Idle(dt); break;
                     case "travel": Travel(dt); break;
-                    case "hunt": Hunt(dt); break;
+                    case "hunt": if (lairs) HuntLair(dt); else Hunt(dt); break;
                     case "lounge": Lounge(dt); break;
+                    case "tram": Tram(); break;
+                    case "regroup": Regroup(dt); break;
                 }
             }
             // The walk cycle always plays forwards, so whenever they're actually on the move, they face the way
@@ -212,7 +218,11 @@ namespace AdNostra
             hasLook = false;
         }
 
-        void GoHome() { act = "plaza"; GoTo(G.world.PlazaPoint(), "idle"); idleT = Random.Range(6f, 16f); }
+        void GoHome()
+        {
+            if (lairs) { ToLair(act, true); return; }   // her home is the lair she is watching
+            act = "plaza"; GoTo(G.world.PlazaPoint(), "idle"); idleT = Random.Range(6f, 16f);
+        }
 
         void Travel(float dt)
         {
@@ -250,6 +260,7 @@ namespace AdNostra
         // ---------------------------------------------------------------- fighting (botFight)
         void Fight(Remnant t, float dt)
         {
+            if (lairs && t is Dragon dg && !FlankOf(dg, dt)) return;   // into position first: behind its shoulder, never in front of it
             var c = Data.Class(cls);
             bool ranged = c.range > 5 && !gun;
             float r = (ranged || gun ? 14 : reach) + t.radius;
@@ -260,6 +271,7 @@ namespace AdNostra
             if (atkT > 0) return;
             atkT = Random.Range(atkMin, atkMax); ri.atk += 1; swings++;
             float d = dmg * Random.Range(0.9f, 1.1f);
+            if (lairs && t.dragon) d *= 1.5f;   // she has spent years learning where a dragon's scales part
             bool near = G.player != null && Flat(pos - G.player.pos) < 30;
             var self = this;
             if (ranged)
@@ -284,6 +296,7 @@ namespace AdNostra
                 return;
             }
             G.HitEnemy(t, d, false, 0, false, this);
+            if (lairs && swings % 2 == 0) G.fx.After(0.18f, () => { if (t.alive && alive) { G.HitEnemy(t, d * 0.6f, false, 0, false, self); if (near) G.fx.Slash(t.pos + Vector3.up * t.height * 0.6f, glow, 1.0f); } });   // the second blade
             if (id == "malia" && swings % 3 == 0) G.fx.After(0.22f, () => { if (t.alive && alive) { G.HitEnemy(t, d * 0.7f, false, 0, false, self); if (near) G.fx.Slash(t.pos + Vector3.up * t.height * 0.6f, glow, 0.9f); } });
             if (near && (ally || Random.value < 0.5f)) G.fx.Slash(t.pos + Vector3.up * t.height * 0.6f, glow, legend ? 1.3f : 0.9f);
         }
@@ -307,7 +320,7 @@ namespace AdNostra
             if (ally && (party || legend || near))
             {
                 var z = G.world.ZoneAt(pos);
-                G.Chat(name + " has fallen" + (z != null ? " in " + Title(z.name) : " on the savannah") + ". " + "They will return to Concordia Plaza.", new Color(0.8f, 0.8f, 0.8f));
+                G.Chat(name + " has fallen" + (z != null ? " in " + Title(z.name) : " on the savannah") + ". " + (lairs ? "She will regroup at the " + Lair(act).name + " tram stop." : "They will return to Concordia Plaza."), new Color(0.8f, 0.8f, 0.8f));
                 var l = Line("fallen"); if (near && l != null) G.fx.After(0.5f, () => G.Say(name, l));
             }
             else if (!ally && Random.value < 0.3f) G.fx.After(0.8f, () => G.Chat("[Zone] " + name + ": " + new[] { "ugh", "rip", "that thing hits HARD", "brb corpse run", "nooo" }[Random.Range(0, 5)], new Color(0.75f, 0.85f, 1f)));
@@ -318,13 +331,14 @@ namespace AdNostra
         void Revive()
         {
             alive = true; hp = maxHp; deadT = 0; target = null; path.Clear();
-            pos = G.world.PlazaPoint();
+            pos = lairs ? LairStop(act) : G.world.PlazaPoint();
             G.fx.Burst(pos + Vector3.up, Mats.Hex(0x3ee6ff), 20, 2);
             if (party && G.player != null)
             {
                 state = "escort";
                 var l = Line("back"); if (l != null) G.Say(name, l);
             }
+            else if (lairs) ToLair(act, true);
             else { state = "idle"; idleT = Random.Range(4f, 10f); }
         }
 
@@ -401,6 +415,7 @@ namespace AdNostra
             if ((thinkT -= dt) > 0) return; thinkT = 0.4f;
             var P = G.player;
             if (P == null || P.dead || state == "lounge" || state == "dead" || Flat(pos - P.pos) > 30) return;
+            if (lairs && (state == "regroup" || state == "tram" || Dragon.LairAt(P.pos) == null)) return;   // she does not leave the lairs
             var e = EnemyOnPlayer(24);
             if (e == null) return;
             resume = (state, act, actT, path.Count > 0 ? path[path.Count - 1] : (Vector3?)null);
@@ -496,10 +511,123 @@ namespace AdNostra
         // ---------------------------------------------------------------- where to go
         public string PickHuntZone()
         {
+            if (lairs) return Random.value < 0.5f ? "tuldran" : "taiman";
             var l = new List<string>();
             foreach (var z in G.world.zones) if (z.pl > 0 && z.pl <= pl && z.pl >= pl - (legend ? 9 : 2)) l.Add(z.id);
             if (id == "orion") l.Add("crater");
             return l.Count > 0 ? l[Random.Range(0, l.Count)] : "reservoir";
+        }
+
+        // ---------------------------------------------------------------- the lairs (Ines Alvarez)
+        // She keeps to Tuldran's Roost and Taiman's Dune and nowhere else. In a lair she deals with the Sworn that come
+        // at her, and otherwise goes for the dragon with her two energy swords from behind its shoulder: out of its
+        // breath, which runs down the ground in front of it, and where its claws can't turn to reach; only its wing-and-
+        // tail sweep finds her there. She holds its attention and wears it down while an Ascendant fights it, but she
+        // won't finish one alone: with no Ascendant in the lair she pulls back once it is down to 40%, and it heals
+        // while it is left in peace. Badly hurt with her medkit spent, she falls back to the lair's tram stop, out of
+        // its reach, and goes back in when she has recovered. Every few minutes she rides the tram to the other lair.
+        static Dragon.Lair Lair(string id) { foreach (var L in Dragon.LAIRS) if (L.id == id) return L; return Dragon.LAIRS[0]; }
+
+        // the lair's tram stop (as Places builds it), just outside the lair on the city side
+        static Vector3 LairStop(string id)
+        {
+            var L = Lair(id);
+            return L.c + (L.id == "taiman" ? new Vector3(-Dragon.LAIR_R - 16, 0, 12) : new Vector3(Dragon.LAIR_R + 16, 0, 12));
+        }
+
+        static Vector3 Fwd(Dragon.Lair L) => new Vector3(Mathf.Sin(L.yaw), 0, Mathf.Cos(L.yaw));
+        static float DragonR(Dragon.Lair L) => L.length * 0.36f;   // as Dragon.Build
+
+        // a spot on the dragon's flank, a little behind its shoulder
+        static Vector3 Flank(Dragon.Lair L, float side, float dist)
+        {
+            var f = Fwd(L); var right = new Vector3(f.z, 0, -f.x);
+            return L.c + right * side * dist - f * 3;
+        }
+
+        Vector3 lairDest;
+        void ToLair(string id, bool walk = false)
+        {
+            if (string.IsNullOrEmpty(id) || (id != "tuldran" && id != "taiman")) id = Random.value < 0.5f ? "tuldran" : "taiman";
+            var L = Lair(id);
+            lairDest = Flank(L, Random.value < 0.5f ? 1 : -1, Random.Range(DragonR(L) + 12, 50));
+            actT = Random.Range(240f, 420f); target = null;
+            bool here = Dragon.LairAt(pos) == L || Flat(pos - LairStop(id)) < 40;
+            string from = act; act = id;
+            if (walk || here || (from != "tuldran" && from != "taiman")) { GoTo(lairDest, "hunt"); return; }
+            GoTo(LairStop(from), "tram");   // the other lair is across the city: by tram, from this lair's stop
+        }
+
+        // off at the other lair's stop, and on into the lair
+        void Tram()
+        {
+            pos = LairStop(act);
+            if (G.player != null && Flat(pos - G.player.pos) < 60) G.fx.Burst(pos + Vector3.up, Mats.Hex(0x3ee6ff), 14, 2);
+            GoTo(lairDest, "hunt");
+        }
+
+        void HuntLair(float dt)
+        {
+            actT -= dt;
+            var L = Lair(act);
+            if ((thinkT -= dt) <= 0)
+            {
+                thinkT = 0.5f;
+                // the Sworn that come at her first, then the dragon, then whatever else keeps the lair
+                Remnant best = null; float bd = 18;
+                foreach (var e in G.enemies)
+                {
+                    if (!e.alive || e.dragon || e.isBoss || Dragon.LairAt(e.pos) != L) continue;
+                    float d = Flat(e.pos - pos); if (d < bd) { bd = d; best = e; }
+                }
+                if (best == null) foreach (var e in G.enemies) if (e is Dragon dg && dg.lair == L && dg.alive) { best = dg; break; }
+                if (best == null)
+                {
+                    bd = 70;
+                    foreach (var e in G.enemies)
+                    {
+                        if (!e.alive || e.dragon || e.isBoss || Dragon.LairAt(e.pos) != L) continue;
+                        float d = Flat(e.pos - pos); if (d < bd) { bd = d; best = e; }
+                    }
+                }
+                target = best;
+            }
+            if (hp < maxHp * 0.3f && medT > 0) { StartRegroup(); return; }
+            // she leaves the killing blow to the Ascendants: alone in the lair, she lets it go at 40% and falls back
+            if (target is Dragon dk && dk.hp < dk.maxHp * 0.4f && (G.player == null || !G.player.alive || Dragon.LairAt(G.player.pos) != L)) { StartRegroup(); return; }
+            if (target != null && target.alive) { Fight(target, dt); return; }
+            if (actT <= 0) { ToLair(act == "tuldran" ? "taiman" : "tuldran"); return; }
+            if (path.Count == 0) path.Add(Flank(L, Random.value < 0.5f ? 1 : -1, Random.Range(DragonR(L) + 12, 60)));
+            if (MoveToward(path[0], 4.5f, dt, 0.8f)) path.Clear();
+        }
+
+        // into position behind the dragon's shoulder, within a blade's reach of it (its claws reach only what is level
+        // with its shoulders or ahead of them, and its body is a wall about 0.3 of its length to either side); true
+        // once she is there
+        bool FlankOf(Dragon dg, float dt)
+        {
+            var right = new Vector3(dg.fwd.z, 0, -dg.fwd.x);
+            float side = Vector3.Dot(pos - dg.pos, right) >= 0 ? 1 : -1;
+            float rr = dg.radius + 1.2f, along = -0.55f * dg.radius, lat = Mathf.Sqrt(rr * rr - along * along);
+            var spot = dg.pos + dg.fwd * along + right * side * lat;
+            if (Flat(pos - spot) <= 3) return true;
+            MoveToward(spot, 7.5f, dt, 2.5f);
+            return false;
+        }
+
+        void StartRegroup()
+        {
+            target = null; path.Clear();
+            GoTo(LairStop(act), "regroup");
+            bool near = G.player != null && Flat(pos - G.player.pos) < 40;
+            var l = Line("regroup"); if (near && l != null) G.Say(name, l);
+        }
+
+        // at the stop, out of the dragon's reach, until she has her strength back
+        void Regroup(float dt)
+        {
+            if (Flat(pos - LairStop(act)) > 6) { GoTo(LairStop(act), "regroup"); return; }
+            if (hp >= maxHp * 0.9f) GoTo(lairDest = Flank(Lair(act), Random.value < 0.5f ? 1 : -1, Random.Range(DragonR(Lair(act)) + 12, 50)), "hunt");
         }
 
         // ---------------------------------------------------------------- moving
@@ -545,7 +673,8 @@ namespace AdNostra
             if (!alive) { t.position = new Vector3(pos.x, 0.3f, pos.z); t.rotation = Quaternion.Euler(0, shownYaw * Mathf.Rad2Deg, 0) * Quaternion.Euler(-90, 0, 0); }
             else { t.position = pos; t.rotation = Quaternion.Euler(0, shownYaw * Mathf.Rad2Deg, 0); }
             if (rig.group.activeSelf != visible) rig.group.SetActive(visible);
-            ri.pos = pos; ri.yaw = shownYaw; ri.dead = !alive; ri.combat = target != null && target.alive; ri.crossArms = deputy != null;
+            // they never jump, so where they stand is the ground (a deputy on the dais is 1.2 m up and was drawn mid-jump)
+            ri.pos = pos; ri.gy = pos.y; ri.yaw = shownYaw; ri.dead = !alive; ri.combat = target != null && target.alive; ri.crossArms = deputy != null;
             if (visible) rig.Animate(ri, dt, G.time);
         }
 
@@ -578,6 +707,7 @@ namespace AdNostra
                 case "orion": return new BaseStats { pl = 4, hp = 820, dmg = 28 };
                 case "darius": return new BaseStats { pl = 6, hp = 1250, dmg = 42 };
                 case "malia": return new BaseStats { pl = 3, hp = 640, dmg = 20 };
+                case "ines": return new BaseStats { pl = 8, hp = 1500, dmg = 48 };
                 default: return new BaseStats { pl = 3, hp = 610, dmg = 19.5f };
             }
         }

@@ -111,9 +111,9 @@ namespace AdNostra
             {
                 weaponR = Weapons.Make(weapon, accent);
                 if (weaponR) weaponR.SetParent(Bone("handR"), false);
-                if (weapon == "daggers")
+                if (weapon == "daggers" || weapon == "twinblades")
                 {
-                    weaponL = Weapons.Make("daggers", accent);
+                    weaponL = Weapons.Make(weapon, accent);
                     weaponL.SetParent(Bone("handL"), false);
                 }
             }
@@ -179,6 +179,7 @@ namespace AdNostra
             if (weapon == "greatsword") { R(p, "uarmR", -0.05f, 0, -0.1f, w); R(p, "farmR", -0.2f, 0, 0, w); R(p, "handR", 0.25f, 0, 0, w); }
             if (weapon == "staff") { R(p, "uarmR", -0.12f, 0, -0.18f, w); R(p, "farmR", -0.75f, -0.2f, 0, w); R(p, "handR", 0.85f, 0, 0, w); }
             if (weapon == "daggers") { M(p, "uarm", 0, 0, 0.08f, w); M(p, "farm", -0.15f, 0, 0, w); }
+            if (weapon == "twinblades") { M(p, "uarm", 0, 0, 0.08f, w); M(p, "farm", -0.15f, 0, 0, w); M(p, "hand", -0.15f, 0, 0, w); }   // both blades low and forward
             if (weapon == "scythe") { R(p, "uarmR", -0.04f, 0, 0.1f, w); R(p, "farmR", 0.22f, 0, 0, w); S(p, "chest.y", -0.06f, w); }
         }
         static void PoseCombat(float[] p, float w, float t, string weapon)
@@ -190,6 +191,7 @@ namespace AdNostra
             if (weapon == "staff") { R(p, "uarmR", -0.6f, 0, -0.1f, w); R(p, "farmR", -0.85f, 0, 0, w); R(p, "handR", 1.4f, 0, 0, w); R(p, "uarmL", -0.75f, 0, 0.3f, w); R(p, "farmL", -1.3f, 0, 0, w); }
             else if (weapon == "gun") { R(p, "uarmR", -1.3f, -0.3f, 0.12f, w); R(p, "farmR", -0.3f, 0, 0, w); S(p, "neck.y", -0.15f, w); }
             else if (weapon == "scythe") { R(p, "uarmR", -0.4f, 0, -0.15f, w); R(p, "farmR", -0.35f, 0, 0, w); R(p, "handR", 0.35f, 0, 0, w); }
+            else if (weapon == "twinblades") { R(p, "uarmR", -0.7f, 0, -0.25f, w); R(p, "farmR", -1.3f, 0, 0, w); R(p, "uarmL", -0.5f, 0, 0.3f, w); R(p, "farmL", -1.65f, 0, 0, w); M(p, "hand", -0.6f, 0, 0, w); }   // both blades up
             else { R(p, "uarmR", -0.7f, 0, -0.25f, w); R(p, "farmR", -1.3f, 0, 0, w); R(p, "uarmL", -0.5f, 0, 0.3f, w); R(p, "farmL", -1.65f, 0, 0, w); }
         }
         static void GaitLeg(float[] p, string s, float ph, float A, float B, float Bmin, float bas, float w)
@@ -255,6 +257,15 @@ namespace AdNostra
                     break;
                 case "none":
                     FreeArm(true, sL, 0.1f); FreeArm(false, -sL, -0.1f);
+                    break;
+                case "twinblades":   // a blade in each hand, arms a little out and swinging short, wrists turned so the blades trail back
+                    foreach (bool lf in new[] { true, false })
+                    {
+                        float sg = lf ? sL : -sL;
+                        R(p, lf ? "uarmL" : "uarmR", swing * 0.45f * sg, 0, (lf ? 0.2f : -0.2f) + (lf ? 0.04f : -0.04f) * run, w);
+                        R(p, lf ? "farmL" : "farmR", -0.35f - 0.45f * run - 0.25f * spr, 0, 0, w);
+                        R(p, lf ? "handL" : "handR", 2.3f + 0.25f * run + 0.25f * spr, 0, 0, w);   // the blades clear the legs by ~18 cm at any speed
+                    }
                     break;
                 default:   // a sword or sabre held low at the side, point back and down; a shorter swing on that side
                     FreeArm(true, sL, 0.1f);

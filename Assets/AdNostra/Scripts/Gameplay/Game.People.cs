@@ -85,7 +85,7 @@ namespace AdNostra
                 float want = Flat(P.pos - world.ZuriPos) < 6 ? Mathf.Atan2(P.pos.x - world.ZuriPos.x, P.pos.z - world.ZuriPos.z) : world.ZuriYaw;
                 zuriYaw = Mathf.LerpAngle(zuriYaw * Mathf.Rad2Deg, want * Mathf.Rad2Deg, 1 - Mathf.Exp(-dt * 3)) * Mathf.Deg2Rad;
                 zuri.group.transform.rotation = Quaternion.Euler(0, zuriYaw * Mathf.Rad2Deg, 0);
-                zuriIn.pos = world.ZuriPos; zuriIn.yaw = zuriYaw;
+                zuriIn.pos = world.ZuriPos; zuriIn.gy = zuriIn.pos.y; zuriIn.yaw = zuriYaw;   // standing behind the bar, not in mid-air
                 if (Vector3.Distance(cam.transform.position, world.ZuriPos) < 60) zuri.Animate(zuriIn, dt, time);
             }
             if ((chatT -= dt) <= 0) { chatT = Random.Range(6f, 14f); BotChatter(); }

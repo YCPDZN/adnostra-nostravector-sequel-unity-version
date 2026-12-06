@@ -53,9 +53,10 @@ namespace AdNostra
                 orb.name = "orb";
                 orb.AddComponent<Spin>().speed = new Vector3(0, 170, 0);
             }
-            else if (kind == "greatsword")
-            {
+            else if (kind == "greatsword" || kind == "twinblades")
+            {   // Orion's and Tama's energy sword; Ines Alvarez carries a pair of them, made for one hand each
                 g.localRotation = SoldierRig.FromThree(1.32f, 0, 0);
+                if (kind == "twinblades") g.localScale = Vector3.one * 0.62f;
                 Material DARK = Mats.Dark(), FRAME = Mats.Armor(0x3a4048), STEEL = Mats.Armor(0x6d7682), GLOW = Mats.Glow(accent, 2.8f);
                 Box(g, 0.042f, 0.042f, 0.26f, DARK, 0, 0, 0);
                 for (int i = 0; i < 5; i++) Box(g, 0.048f, 0.048f, 0.012f, FRAME, 0, 0, -0.09f + i * 0.045f);

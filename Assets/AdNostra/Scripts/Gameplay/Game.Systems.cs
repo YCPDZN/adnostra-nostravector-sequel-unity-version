@@ -45,7 +45,7 @@ namespace AdNostra
                 if (!Homestead.InArea(player.pos, 10)) ToggleBuild(false);
                 else
                 {
-                    home.Target(cam.ScreenPointToRay(Input.mousePosition));
+                    home.Target(cam.ScreenPointToRay(TouchControls.Active ? TouchControls.Crosshair : Input.mousePosition));   // on a touch screen, the crosshair
                     var id = Crafting.BLOCK_IDS[home.sel - 1];
                     home.GhostColour(home.remove ? new Color(1, 0.3f, 0.36f, 0.45f) : Crafting.Count(save, id) > 0 ? new Color(0.3f, 1, 0.6f, 0.4f) : new Color(1, 0.85f, 0.3f, 0.4f));
                 }
@@ -268,7 +268,7 @@ namespace AdNostra
 
         public void MakeResident(SaveData s)
         {
-            s.resident = true; s.residentSince = System.DateTime.Now.ToString("d MMM yyyy");
+            s.resident = true; s.residentSince = WebClock.Now.ToString("d MMM yyyy");
             s.Save();
             if (save != null && save.id == s.id) { save = null; }
         }

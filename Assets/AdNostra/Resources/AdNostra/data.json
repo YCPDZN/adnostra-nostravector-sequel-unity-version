@@ -250,7 +250,8 @@
   "Ad-Nostra is four times the size it was. Tram stops in Northgate, Sunrise Ward, Kopje Heights and the Harbour save a long walk.",
   "On the map (M), click to switch between the whole city and the old city inside the Rampart Ring.",
   "Press I for your satchel, O for your skills and K to craft. Gather with E at rocks, trees and wrecks; better tools gather faster.",
-  "Your Homestead plot is in the Dhow Quarter (tram: Homestead). Press H there to build with the blocks you have made."
+  "Your Homestead plot is in the Dhow Quarter (tram: Homestead). Press H there to build with the blocks you have made.",
+  "Ines Alvarez keeps watch on Tuldran and Taiman with two violet energy swords. Fight a dragon while she is in its lair and she will keep it busy from behind its shoulder."
  ],
  "botNames": [
   "Kaelith",
@@ -355,6 +356,11 @@
    "body": "Tama Hawthorne was born in 2109, the daughter of Thomas Hawthorne: Orion Mascar's apprentice, the master of Terra Imperia, and at the end a servant of the Catharsis.\n\nShe was estranged from her father long before he fell at Carax. She does not talk about him if she can help it.\n\nShe has come to Ad-Nostra to make a name that is her own. She is only beginning, as you are: she grows stronger with every Remnant she cuts down, and takes better armour as she earns it. She carries a greatsword like Orion Mascar's, its blade burning yellow, and she will fight beside any Ascendant who asks."
   },
   {
+   "title": "Ines Alvarez",
+   "tag": "AUNT OF THE GOVERNOR · ◆8",
+   "body": "Ines Alvarez is the twin sister of Talina Mascar, née Alvarez. That makes her Orion Mascar's sister-in-law and the Governor's aunt.\n\nShe served in the Third World War, as Orion did. Where he carries one energy sword, she carries two, both burning violet.\n\nShe does not walk the city, and she does not drink in the Lantern. She keeps to two places: Tuldran's Roost and Taiman's Dune. She cuts down the Sworn, and fights the dragons from behind their shoulders, out of their breath and beyond the turn of their claws, holding a dragon's attention while an Ascendant fights it. She will not finish one alone, and when she is badly hurt she falls back to the lair's tram stop to regroup.\n\nThe Concord rates her power level 8, the same as the lairs she watches. She will not leave them to walk with anyone, but any Ascendant who fights there has her blades on their side."
+  },
+  {
    "title": "The Outer Wards",
    "tag": "THE CITY",
    "body": "Ad-Nostra did not stop at the old rampart. The city grew outward in every direction until a new wall had to be raised nearly twice as far out, and the districts in between were never properly reclaimed.\n\nEast, past the Scorched Veld, the Sunken Rail Yards rust in the grass. West, past the Echo Plains, the Ashfall Tenements still smoulder. South of the Salt Lantern lies the Dry Reservoir, drained in the war, where the Catharsis has taken root in the silt.\n\nThe Concord tram runs out to all of them. Walk past a stop once and you can ride to it from anywhere."
@@ -417,7 +423,7 @@
   {
    "title": "Tuldran and Taiman",
    "tag": "THE DRAGONS · ◆8",
-   "body": "Two dragons came down with the beacon-ship's escort in 2127 and never went home. When the Catharsis fell at Carax they did not scatter, as the drones did, or wander, as the Hollowed do. They chose ground inside the new rampart and lay down on it, and they have not moved since.\n\nTULDRAN, the Crimson Wing, holds the Roost beyond Kopje Heights in the west: scorched rock, burnt acacias, and the bones of those who tried. TAIMAN, the Dune Sleeper, lies beyond Sunrise Ward in the east, half under the sand he has heaped round him.\n\nBoth are sworn to the Catharsis Remnants. The Sworn keep their lairs, and when a Remnant there is threatened, its dragon answers from where it lies: claw and jaw at its head, breath down the ground before it, wing and tail all round it, and bolts for anyone who stays out of reach. The Concord rates both lairs power level 8. Do not go in alone."
+   "body": "Two dragons came down with the beacon-ship's escort in 2127 and never went home. When the Catharsis fell at Carax they did not scatter, as the drones did, or wander, as the Hollowed do. They chose ground inside the new rampart and lay down on it, and they have not moved since.\n\nTULDRAN, the Crimson Wing, holds the Roost beyond Kopje Heights in the west: scorched rock, burnt acacias, and the bones of those who tried. TAIMAN, the Dune Sleeper, lies beyond Sunrise Ward in the east, half under the sand he has heaped round him.\n\nBoth are sworn to the Catharsis Remnants. The Sworn keep their lairs, and when a Remnant there is threatened, its dragon answers from where it lies: claw and jaw at its head, breath down the ground before it, wing and tail all round it, and bolts for anyone who stays out of reach. The Concord rates both lairs power level 8. Do not go in alone.\n\nThe Governor's aunt, Ines Alvarez, keeps watch over both lairs."
   },
   {
    "title": "Ascendants",

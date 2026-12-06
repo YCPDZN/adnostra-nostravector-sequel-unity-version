@@ -4,5 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/AdNostra.unity
+    guid: 52772bbcb4979ce478bfbb86f60da3cd
   m_configObjects: {}

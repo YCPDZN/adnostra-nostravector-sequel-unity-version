@@ -40,7 +40,7 @@ namespace AdNostra
         {
             if (ready) return;
             ready = true;
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Segoe UI", "Segoe UI Symbol", "Arial" }, 16);
+            font = MakeFont();
             // panels and buttons: glass that is a shade lighter at the top, a fine cyan edge, a highlight along the top
             panelT = Round(32, 10, new Color(0.06f, 0.07f, 0.09f, 0.86f), new Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.30f), 1.2f, new Color(0.02f, 0.025f, 0.035f, 0.9f));
             softT = Round(32, 10, new Color(0.02f, 0.025f, 0.035f, 0.55f), new Color(1, 1, 1, 0.06f), 1);
@@ -107,6 +107,19 @@ namespace AdNostra
             field = new GUIStyle { font = font, fontSize = 20, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(12, 12, 4, 4), border = new RectOffset(8, 8, 8, 8) };
             field.normal.background = btnT; field.focused.background = btnHoverT; field.normal.textColor = Color.white; field.focused.textColor = Color.white;
             area = new GUIStyle { border = new RectOffset(10, 10, 10, 10) };
+        }
+
+        // The interface font. On the desktop, Bahnschrift from the system (Segoe UI or Arial where it's missing). A browser
+        // build can't reach the system's fonts, so it uses DejaVu Sans Condensed, bundled in Resources/AdNostra/Fonts,
+        // which has every symbol the interface draws (◆ ⚗ ⬡ ☠ ✕ …).
+        public static Font MakeFont()
+        {
+            if (WebClock.IsWeb)
+            {
+                var f = Resources.Load<Font>("AdNostra/Fonts/DejaVuSansCondensed");
+                return f ? f : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            }
+            return Font.CreateDynamicFontFromOSFont(new[] { "Bahnschrift", "Segoe UI", "Segoe UI Symbol", "Arial" }, 16);
         }
 
         // The Ad-Nostra sigil, as on the title stage: an outer ring, a fainter inner ring, and two crossed triangles,
@@ -601,7 +614,7 @@ namespace AdNostra
             y += STEP;
             if (MenuItem(y, "SETTINGS")) page = "settings";
             y += STEP;
-            if (MenuItem(y, "QUIT")) Application.Quit();
+            if (!WebClock.IsWeb && MenuItem(y, "QUIT")) Application.Quit();   // a browser tab can't be quit from inside
 
             // the Governor, top right
             float rx = W - 250;
@@ -691,7 +704,16 @@ namespace AdNostra
             {
                 Text(new Rect(x, y, 300, 22), "NAME", 14, ACCENT, TextAnchor.UpperLeft, true);
                 GUI.SetNextControlName("name");
-                d.name = GUI.TextField(new Rect(x, y + 26, 460, 46), d.name ?? "", 18, field);
+                if (WebClock.IsWeb && (TouchControls.Active || WebClock.IsMobileBrowser))
+                {
+                    // on a phone, the browser's text box brings up the keyboard
+                    if (GUI.Button(new Rect(x, y + 26, 460, 46), string.IsNullOrEmpty(d.name) ? "Tap to name your Ascendant" : d.name, field))
+                    {
+                        var s = WebClock.Prompt("Name your Ascendant", d.name ?? "");
+                        if (s != null) { s = s.Trim(); d.name = s.Length > 18 ? s.Substring(0, 18) : s; }
+                    }
+                }
+                else d.name = GUI.TextField(new Rect(x, y + 26, 460, 46), d.name ?? "", 18, field);
                 uiRects.Add(new Rect(x, y + 26, 460, 46));
                 y += 92;
                 Text(new Rect(x, y, 300, 22), "GENDER", 14, ACCENT, TextAnchor.UpperLeft, true);
@@ -879,6 +901,10 @@ namespace AdNostra
         void World()
         {
             var P = G.player; if (P == null) return;
+            // On a touch screen the HUD is drawn larger (TouchControls.Ref lines instead of 1080); the windows below keep
+            // the 1080 layout they were made for.
+            bool touch = TouchControls.Active; var keepM = GUI.matrix; float keepS = S, keepW = W;
+            if (touch) { S = Screen.height / TouchControls.Ref; GUI.matrix = Matrix4x4.Scale(new Vector3(S, S, 1)); W = Screen.width / S; H = TouchControls.Ref; }
             if (hurtT > 0) { var o = GUI.color; GUI.color = new Color(1, 1, 1, hurtT / 0.3f); GUI.DrawTexture(new Rect(0, 0, W, H), vignetteT); GUI.color = o; }
             Nameplates();
             Floaters();
@@ -892,8 +918,8 @@ namespace AdNostra
             CastBar();
             ChatLog();
             ChatInput();
-            Hints();
-            if (G.prompt != null && !G.dialogueOpen && G.ui == null) Prompt(G.prompt);
+            if (!touch) Hints();
+            if (G.prompt != null && !G.dialogueOpen && G.ui == null && !touch) Prompt(G.prompt);   // on touch, the prompt is a button (TouchControls)
             if (G.centerMsgT > 0) Text(new Rect(0, H * 0.3f, W, 40), G.centerMsg, 24, new Color(1, 0.55f, 0.5f, Mathf.Clamp01(G.centerMsgT * 2)), TextAnchor.MiddleCenter, true);
             Banner();
             if (P.lockOn != null && P.lockOn.alive)
@@ -901,6 +927,7 @@ namespace AdNostra
                 var sp = ToGui(P.lockOn.pos + Vector3.up * (P.lockOn.type == "drone" ? 2.6f : P.lockOn.height * 0.6f));
                 if (sp.HasValue) { Tex(new Rect(sp.Value.x - 9, sp.Value.y - 9, 18, 18), fillT, Color.white); Tex(new Rect(sp.Value.x - 5, sp.Value.y - 5, 10, 10), fillT, RED); }
             }
+            if (touch) { S = keepS; W = keepW; H = 1080; GUI.matrix = keepM; }
             if (G.ui == "satchel") Satchel();
             if (G.ui == "map") Map(P);
             if (G.dialogueOpen) Dialogue();
@@ -1015,6 +1042,7 @@ namespace AdNostra
             float w = 78, gap = 10, total = n * (w + gap) - gap, x0 = W / 2 - total / 2, y = H - 112;
             // stamina, the souls way: a gold bar over the hotbar
             Bar(new Rect(W / 2 - 220, y - 26, 440, 10), P.st / P.MaxSt, P.st < 15 ? RED : ACCENT);
+            if (TouchControls.Active) return;   // the touch buttons carry the abilities and the flask
             for (int i = 0; i < n; i++)
             {
                 var r = new Rect(x0 + i * (w + gap), y, w, w);
@@ -1044,7 +1072,10 @@ namespace AdNostra
         void BuildBar()
         {
             var ids = Crafting.BLOCK_IDS; float w = 70, gap = 8, total = ids.Count * (w + gap) - gap, x0 = W / 2 - total / 2, y = H - 106;
-            Text(new Rect(0, y - 34, W, 26), G.home.remove ? "<color=#ff6a7a>REMOVING</color>  ·  R to place instead  ·  H to stop" : "BUILDING  ·  click to place, right click to take back  ·  R to remove  ·  H to stop", 16, CYAN, TextAnchor.MiddleCenter, true);
+            string how = TouchControls.Active
+                ? (G.home.remove ? "<color=#ff6a7a>REMOVING</color>  ·  ✚ takes the block under the crosshair  ·  ◈ to place instead" : "BUILDING  ·  ✚ places at the crosshair  ·  ◈ to remove  ·  BACK to stop")
+                : (G.home.remove ? "<color=#ff6a7a>REMOVING</color>  ·  R to place instead  ·  H to stop" : "BUILDING  ·  click to place, right click to take back  ·  R to remove  ·  H to stop");
+            Text(new Rect(0, y - 34, W, 26), how, 16, CYAN, TextAnchor.MiddleCenter, true);
             for (int i = 0; i < ids.Count; i++)
             {
                 var it = Crafting.ITEMS[ids[i]]; int cnt = Crafting.Count(G.save, ids[i]);
@@ -1068,7 +1099,7 @@ namespace AdNostra
 
         void Minimap(Player P)
         {
-            const float SIZE = 240, SPAN = 420;   // metres across
+            float SIZE = TouchControls.Active ? 180 : 240; const float SPAN = 420;   // metres across; smaller on touch, to leave room
             var r = new Rect(W - 24 - SIZE, 24, SIZE, SIZE);
             Panel(r);
             var inner = new Rect(r.x + 6, r.y + 6, SIZE - 12, SIZE - 12);
@@ -1124,7 +1155,7 @@ namespace AdNostra
                           G.save.questState == "ready" ? "<color=#4dff9a>Return to " + G.GovernorName + ".</color>" :
                           q.obj + "  <b>" + G.save.questProgress + " / " + q.count + "</b>\n<color=#a8a8a8>" + q.zone + "</color>";
             float h = 48 + TextH(body, 15, 332);
-            var r = new Rect(W - 384, 344, 360, h);
+            var r = new Rect(W - 384, TouchControls.Active ? 284 : 344, 360, h);
             Panel(r);
             Text(new Rect(r.x + 14, r.y + 10, 332, 24), q.title.ToUpperInvariant(), 16, ACCENT, TextAnchor.UpperLeft, true);
             Text(new Rect(r.x + 14, r.y + 36, 332, h - 40), body, 15, TEXT, TextAnchor.UpperLeft, false, false, true);
@@ -1134,7 +1165,8 @@ namespace AdNostra
         {
             float x = 24, y = H - 70; int shown = 0;
             if (G.chatOpen) Panel(new Rect(16, H - 330, 600, 320), true, false);
-            for (int i = G.chat.Count - 1; i >= 0 && shown < 10; i--)
+            int most = TouchControls.Active && !G.chatOpen ? 4 : 10;   // under the thumb on touch: keep it short
+            for (int i = G.chat.Count - 1; i >= 0 && shown < most; i--)
             {
                 var l = G.chat[i]; float age = G.time - l.t;
                 if (age > 30 && !G.chatOpen) break;

@@ -192,8 +192,59 @@ namespace AdNostra
             rimL = Lamp("rim glow", new Vector3(1.1f, PED_H + 0.15f, 0), CYAN, 0.5f, 1.6f);
             edgeL = Lamp("edge", new Vector3(-2.2f, 2.8f, 1.4f), new Color(0.55f, 0.8f, 1f), 2.2f, 6);
 
+            // contact shadows on the pedestal top: a broad soft one under the body and one under each boot, following
+            // the feet. The stage lights cast no shadows (and Low has none at all), so without them whoever stands
+            // here seems to hover over the bronze.
+            var shSh = Shader.Find("AdNostra/Shadow");
+            if (shSh)
+            {
+                shMat = new Material(shSh) { name = "title contact shadow" };
+                shMat.SetTexture("_MainTex", Mats.Dot);
+                shBody = Quad("contact shadow", shMat, new Vector3(0, PED_H + 0.022f, 0), Quaternion.identity, Vector3.one);
+                shFootL = Quad("contact shadow L", shMat, new Vector3(0, PED_H + 0.023f, 0), Quaternion.identity, Vector3.one);
+                shFootR = Quad("contact shadow R", shMat, new Vector3(0, PED_H + 0.024f, 0), Quaternion.identity, Vector3.one);
+                shBlock = new MaterialPropertyBlock();
+            }
+
             SetLayer(root, LAYER);
             root.gameObject.SetActive(false);
+        }
+
+        // ---------------------------------------------------------------- contact shadows
+        Material shMat; Transform shBody, shFootL, shFootR; MaterialPropertyBlock shBlock;
+
+        void Shade(Transform q, Vector3 at, float size, float strength)
+        {
+            q.localPosition = new Vector3(at.x, q.localPosition.y, at.z);
+            q.localScale = new Vector3(size, 1, size);
+            shBlock.SetColor("_Color", new Color(0, 0, 0, Mathf.Clamp01(strength)));
+            q.GetComponent<MeshRenderer>().SetPropertyBlock(shBlock);
+        }
+
+        // lays the shadows under whoever is on the pedestal (null: the static sculpt, standing at the centre)
+        void Contact(SoldierRig rig)
+        {
+            if (shMat == null) return;
+            float k = rig != null ? rig.group.transform.lossyScale.y : 2.25f / Models.RIG_HEIGHT;   // about 1 for a 1.9 m body
+            if (rig == null)
+            {
+                Shade(shBody, Vector3.zero, 1.25f * k, 0.55f);
+                shFootL.gameObject.SetActive(false); shFootR.gameObject.SetActive(false);
+                return;
+            }
+            float top = root.position.y + PED_H + 0.02f;
+            var fwd = rig.group.transform.forward;
+            var hips = root.InverseTransformPoint(rig.Bone("hips").position);
+            Shade(shBody, hips, 1.25f * k, 0.5f);
+            for (int s = 0; s < 2; s++)
+            {
+                var q = s == 0 ? shFootL : shFootR;
+                var foot = rig.Bone(s == 0 ? "footL" : "footR").position;
+                // the ankle sits about 0.14 m up in the rest pose; the shadow fades as the boot leaves the floor
+                float lift = foot.y - top - 0.14f * k;
+                q.gameObject.SetActive(true);
+                Shade(q, root.InverseTransformPoint(foot + fwd * 0.06f * k), 0.42f * k, 0.75f * (1 - Mathf.Clamp01(lift / (0.3f * k))));
+            }
         }
 
         void Part(Mesh mesh, Material m, Vector3 p, Vector3 s)
@@ -332,8 +383,11 @@ namespace AdNostra
             if (who != actor) { actor = who; gestT = -1; nextGest = 3; NextQuote(who); EndGesture(); }
             if (preview != null)
             {
-                prevIn.pos = preview.group.transform.position; prevIn.yaw = previewYaw * Mathf.Deg2Rad;
+                // standing on the pedestal: its top is the ground (left at 0, the rig thought it was in mid-air
+                // and drew the jump pose, knees tucked and feet off the pedestal)
+                prevIn.pos = preview.group.transform.position; prevIn.gy = prevIn.pos.y; prevIn.yaw = previewYaw * Mathf.Deg2Rad;
                 preview.Animate(prevIn, Time.deltaTime, t);
+                Contact(preview);
                 if (gestT >= 0) { EndGesture(); gestT = -1; nextGest = 3; depIn.gesture = croxIn.gesture = null; }
             }
             else
@@ -343,9 +397,10 @@ namespace AdNostra
                 if (rig != null)
                 {
                     Gestures(rig, inp, cam, Time.deltaTime);
-                    inp.pos = rig.group.transform.position; inp.yaw = 100 * Mathf.Deg2Rad; inp.crossArms = true;
+                    inp.pos = rig.group.transform.position; inp.gy = inp.pos.y; inp.yaw = 100 * Mathf.Deg2Rad; inp.crossArms = true;
                     rig.Animate(inp, Time.deltaTime, t);
                 }
+                Contact(rig);   // null: the static sculpt
             }
             cam.cullingMask = ~0;
             cam.clearFlags = CameraClearFlags.Skybox;

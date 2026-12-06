@@ -55,6 +55,7 @@ namespace AdNostra
         public static Tier Detect()
         {
             string n = SystemInfo.graphicsDeviceName.ToLowerInvariant();
+            if (WebClock.IsWeb) return DetectWeb(n);
             int vram = SystemInfo.graphicsMemorySize, ram = SystemInfo.systemMemorySize, cores = SystemInfo.processorCount;
             bool integrated = n.Contains("intel") || n.Contains("uhd") || n.Contains("iris") || n.Contains("radeon(tm) graphics") || n.Contains("vega") || n.Contains("adreno") || n.Contains("mali") || n.Contains("apple");
             bool software = n.Contains("llvmpipe") || n.Contains("swiftshader") || n.Contains("microsoft basic") || n.Contains("lavapipe");
@@ -62,6 +63,17 @@ namespace AdNostra
             if (ram < 6000 || SystemInfo.deviceType == DeviceType.Handheld) return Tier.Medium;
             if (integrated || vram < 3000) return Tier.High;
             return Tier.Ultra;
+        }
+
+        // In a browser, memory and VRAM aren't reported and the page shares the machine with everything else in the
+        // browser, so the guess is more careful: phones Low, integrated graphics Medium, the rest High. Ultra (the
+        // Legends' full sculpts) is left to the player, and the frame-rate monitor still steps down if it's slow.
+        static Tier DetectWeb(string n)
+        {
+            bool software = n.Contains("llvmpipe") || n.Contains("swiftshader") || n.Contains("microsoft basic") || n.Contains("lavapipe");
+            if (software || WebClock.IsMobileBrowser || SystemInfo.deviceType == DeviceType.Handheld) return Tier.Low;
+            bool integrated = n.Contains("intel") || n.Contains("uhd") || n.Contains("iris") || n.Contains("radeon(tm) graphics") || n.Contains("vega") || n.Contains("apple") || n.Contains("adreno") || n.Contains("mali");
+            return integrated ? Tier.Medium : Tier.High;
         }
 
         static void Settings()
@@ -90,7 +102,7 @@ namespace AdNostra
 
         static void ApplyResolution()
         {
-            if (Application.isEditor) return;
+            if (Application.isEditor || WebClock.IsWeb) return;   // in a browser the page sizes the canvas
             var mode = Screen.fullScreenMode;
             if (mode != FullScreenMode.FullScreenWindow && mode != FullScreenMode.ExclusiveFullScreen) return;
             if (nativeW == 0) { nativeW = Display.main.systemWidth; nativeH = Display.main.systemHeight; }
@@ -106,7 +118,7 @@ namespace AdNostra
             Settings();
             bool low = tier == Tier.Low, ultra = tier == Tier.Ultra;
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = 60;
+            Application.targetFrameRate = WebClock.IsWeb ? -1 : 60;   // browsers pace frames to the display themselves; a fixed rate there only adds stutter
             QualitySettings.antiAliasing = msaa;
             QualitySettings.pixelLightCount = 0;     // the sun is the only per-pixel light; the glows are emissive
             QualitySettings.anisotropicFiltering = low ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;

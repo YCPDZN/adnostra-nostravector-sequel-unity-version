@@ -168,6 +168,7 @@ namespace AdNostra
             { "blade", new[] { "slashA", "slashB", "heavy" } },
             { "greatsword", new[] { "slashA", "heavy", "slashB", "heavy" } },
             { "daggers", new[] { "stabR", "stabL", "stabR", "spin" } },
+            { "twinblades", new[] { "slashA", "stabL", "slashB", "stabL", "spin" } },
             { "staff", new[] { "cast" } },
             { "scythe", new[] { "reapA", "reapB", "reapA", "harvest" } },
             { "gun", new[] { "shoot" } },

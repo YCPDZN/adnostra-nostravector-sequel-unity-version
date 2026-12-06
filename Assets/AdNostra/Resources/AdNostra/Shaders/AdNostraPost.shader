@@ -14,7 +14,10 @@ Shader "Hidden/AdNostra/Post"
     sampler2D _Shafts; float4 _SunVP; float4 _ShaftColor;   // sun's viewport position (xy), strength (z); colour
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
     v2f vert (appdata_img v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord; return o; }
-    half3 Safe (half3 c) { return any(isnan(c)) || any(isinf(c)) ? half3(0,0,0) : min(c, 64); }
+    // NaN/Inf test on the raw bits: the compiler is allowed to assume floats are finite and drop isnan()/isinf(),
+    // which silently removed this guard on DX11. Exponent bits all set (>= 0x7F800000) means NaN or Inf.
+    bool BadPixel (float3 c) { uint3 b = asuint(c) & 0x7FFFFFFF; return any(b >= 0x7F800000); }
+    half3 Safe (half3 c) { float3 f = c; return BadPixel(f) ? half3(0,0,0) : min(c, 64); }
     half3 Box4 (float2 uv, float d)
     {
         float4 o = _MainTex_TexelSize.xyxy * float2(-d, d).xxyy;
