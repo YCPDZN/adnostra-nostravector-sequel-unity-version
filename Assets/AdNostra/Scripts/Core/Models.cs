@@ -11,6 +11,10 @@ namespace AdNostra
     //   orion:   Orion Mascar, the Governor's father (same 19-bone skeleton, so the same animation drives him)
     //   croxian: Croxian Mascar, Governor of Ad-Nostra (a static model; his scythe is built in code)
     //   ines:    Ines Alvarez, the Governor's aunt (her sculpt rigged onto the 19-bone skeleton like the others)
+    //   traveller: the Traveller, from NOSTRA TACTICS 2's assets/traveller.js (11.7k triangles, so no _lod copy is
+    //            needed): rigged onto the 19-bone skeleton, his war hammer part of the model and bound to his right hand
+    //   augustus: Augustus Mentar, President of the Human Federation of Sol (his sculpt rigged onto the 19-bone skeleton
+    //            like the others, with four more bones down his cape: see CapeChain)
     public static class Models
     {
         public static readonly Dictionary<string, string> Files = new Dictionary<string, string>
@@ -32,6 +36,8 @@ namespace AdNostra
             { "josiah", "josiah.glb" },
             { "tama", "tama.glb" },
             { "ines", "ines.glb" },
+            { "traveller", "traveller.glb" },
+            { "augustus", "augustus.glb" },
             { "tuldran", "tuldran.glb" },
             { "taiman", "taiman.glb" },
         };
@@ -56,7 +62,7 @@ namespace AdNostra
 
         // the order the rest are loaded in: the playable bodies first (the Ascendant maker shows them), then the
         // Hollowed, the Legends and the dragons
-        static readonly string[] ORDER = { "soldier", "croxian", "chompy", "grek", "erisian", "chompyf", "grekf", "erisianf", "alien", "orion", "malia", "darius", "nico", "james", "josiah", "tama", "ines", "tuldran", "taiman" };
+        static readonly string[] ORDER = { "soldier", "croxian", "chompy", "grek", "erisian", "chompyf", "grekf", "erisianf", "alien", "orion", "malia", "darius", "nico", "james", "josiah", "tama", "ines", "traveller", "augustus", "tuldran", "taiman" };
 
         public static IEnumerator Load(IList<string> ids, System.Action<float, string> progress = null)
         {
@@ -214,7 +220,21 @@ namespace AdNostra
             var inst = Instance(id) ?? StandIn(id);
             var rig = new SoldierRig(inst, weapon, accent, energy, tint, hold);
             TitleGestures.CrossFor(id, rig);
+            CapeChain(rig);
             return rig;
+        }
+
+        // A cape with bones of its own in the model (cape0, cape1 ... down from the chest: Augustus Mentar's) hangs, lifts
+        // behind him as he runs and flutters, by the same CapeSway as the Ascendants' cloth capes.
+        static void CapeChain(SoldierRig rig)
+        {
+            var byName = new Dictionary<string, Transform>();
+            foreach (var t in rig.model.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("cape")) byName[t.name] = t;
+            var chain = new List<Transform>();
+            while (byName.TryGetValue("cape" + chain.Count, out var b)) chain.Add(b);
+            if (chain.Count == 0) return;
+            var sway = chain[0].gameObject.AddComponent<CapeSway>();
+            sway.bones = chain.ToArray(); sway.body = rig.group.transform;
         }
 
         // ---------------------------------------------------------------- Croxian, rigged

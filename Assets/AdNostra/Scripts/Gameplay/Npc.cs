@@ -12,6 +12,8 @@ namespace AdNostra
     // levels up from their kills, and gets back up in the plaza when they fall.
     //
     // Ines Alvarez (lairs) is the exception: she keeps to the dragons' lairs and nowhere else (see "the lairs" below).
+    // The Traveller, a stranger who won't say who he is, goes about like the legends but walks with no one. So does
+    // Augustus Mentar, President of the Human Federation of Sol: power level 11, the strongest of them all.
     public class Npc
     {
         public string id, name, title, cls, guild = "", who, linesKey, weapon;
@@ -130,7 +132,8 @@ namespace AdNostra
             {
                 var b = LegendStore.Base(id);
                 float k = 1 + 0.04f * (level - 15);
-                pl = Mathf.Clamp(b.pl + Mathf.FloorToInt((level - 15) / 5f), 0, 9); maxHp = Mathf.Round(b.hp * k); dmg = b.dmg * k;
+                // nobody climbs past 9; Augustus Mentar's 11 is his own, and stays 11
+                pl = Mathf.Clamp(b.pl + Mathf.FloorToInt((level - 15) / 5f), 0, Mathf.Max(9, b.pl)); maxHp = Mathf.Round(b.hp * k); dmg = b.dmg * k;
             }
             // in office they hold the deputy's power level, or their own if they've already climbed past it; the level
             // and XP they earned in combat are untouched, so stepping down returns them to exactly where they were
@@ -242,7 +245,7 @@ namespace AdNostra
                 if (!alive || P.dead || !inTown || d > 32) return false;
                 hostile = true; resume = null; target = null; path.Clear(); thinkT = 0;
                 if (party) LeaveParty(true);
-                string shout = id == "tama" && G.Loyalist ? Lines.Any("TAMA_LOYALIST") : Lines.Any("HOSTILE_SHOUTS");
+                string shout = id == "tama" && G.Loyalist ? Lines.Any("TAMA_LOYALIST") : id == "traveller" ? Lines.Any("TRAVELLER_HOSTILE") : id == "augustus" ? Lines.Any("AUGUSTUS_HOSTILE") : Lines.Any("HOSTILE_SHOUTS");
                 if (shout != null) G.Say(name, shout);
                 G.Notify("UNDER ATTACK", name + " has turned on you", new Color(1f, 0.45f, 0.4f), null, null, 5, "hostile:" + id);
             }
@@ -287,6 +290,7 @@ namespace AdNostra
             if ((atkT -= dt) > 0) return;
             atkT = Random.Range(atkMin, atkMax) * 1.25f; ri.atk += 1; swings++;
             float dm = dmg * Random.Range(0.9f, 1.1f);
+            if (id == "augustus") dm = Mathf.Min(dm, P.MaxHp * 0.3f);   // (at most doubled by power level: never one blow from full health)
             var self = this;
             if (gun)
             {
@@ -353,13 +357,14 @@ namespace AdNostra
                 if (target == null || !target.alive || Flat(target.pos - pos) > 30)
                 {
                     target = null; float bd = 24;
-                    foreach (var e in G.enemies) { if (!e.alive || e.isBoss || e.dragon) continue; float d = Flat(e.pos - pos); if (d < bd) { bd = d; target = e; } }
+                    foreach (var e in G.enemies) { if (!e.alive || e.isBoss || e.dragon || (e == unreachable && Time.time < unreachableT)) continue; float d = Flat(e.pos - pos); if (d < bd) { bd = d; target = e; } }
                 }
             }
             if (target != null && target.alive) { Fight(target, dt); return; }
             if (actT <= 0) { GoHome(); return; }
             if (path.Count == 0) path.Add(G.world.ZonePoint(act));
             if (MoveToward(path[0], 4.5f, dt, 0.8f)) path.Clear();
+            else Stuck(dt, true);   // wedged on a wagon or a wall: sidestep, then pick somewhere else to walk to
         }
 
         void Lounge(float dt)
@@ -377,7 +382,8 @@ namespace AdNostra
             var c = Data.Class(cls);
             bool ranged = c.range > 5 && !gun;
             float r = (ranged || gun ? 14 : reach) + t.radius;
-            if (Flat(pos - t.pos) > r) { MoveToward(t.pos, party ? 12 : legend ? 7.5f : 10, dt, r * 0.9f); return; }
+            if (Flat(pos - t.pos) > r) { MoveToward(t.pos, party ? 12 : legend ? 7.5f : 10, dt, r * 0.9f); Stuck(dt, true, t.pos); return; }
+            fightStuck = 0;
             Face(t.pos);
             if (!t.chasing) t.Engage(G, this);
             atkT -= dt;
@@ -645,7 +651,11 @@ namespace AdNostra
         {
             if (lairs) return Random.value < 0.5f ? "tuldran" : "taiman";
             var l = new List<string>();
-            foreach (var z in G.world.zones) if (z.pl > 0 && z.pl <= pl && z.pl >= pl - (legend ? 9 : 2)) l.Add(z.id);
+            // only districts they can walk to and know their way round: not the dragons' lairs (Ines's watch) nor
+            // Antarctica across the sea. A high power level used to pick those often, and every one of them fell
+            // through to "hunting" round Concordia Plaza, where nothing spawns, walking into the dais and the fountains
+            foreach (var z in G.world.zones)
+                if (z.pl > 0 && z.pl <= pl && z.pl >= pl - (legend ? 9 : 2) && z.id != "tuldran" && z.id != "taiman" && !World.South(z.c)) l.Add(z.id);
             if (id == "orion") l.Add("crater");
             return l.Count > 0 ? l[Random.Range(0, l.Count)] : "reservoir";
         }
@@ -782,16 +792,30 @@ namespace AdNostra
             return false;
         }
 
-        // wedged on scenery: a companion catches up the quick way; anyone else sidesteps
-        void Stuck(float dt, bool moving)
+        // wedged on scenery: a companion catches up the quick way; anyone else sidesteps, to one side and then the
+        // other (always the same side could push them back into the same wall). Hunting, they then walk somewhere
+        // else; going for a Remnant they can't get round to, they give up on it after a few tries
+        int stuckSide = 1, fightStuck; Remnant unreachable; float unreachableT;
+        void Stuck(float dt, bool moving, Vector3? toward = null)
         {
             stuckClock += dt; if (stuckClock < 1) return; stuckClock = 0;
             float moved = Flat(pos - lastP); lastP = pos;
             if (!moving || moved > 1.2f) { stuckN = 0; return; }
             if (++stuckN < 3) return;
             stuckN = 0;
-            if (party && G.player != null) { path.Clear(); PlaceBeside(G.player); G.fx.Burst(pos + Vector3.up, Mats.Hex(0x3ee6ff), 16, 2); }
-            else if (path.Count > 0) { pos += Quaternion.Euler(0, 90, 0) * (path[0] - pos).normalized * 2; Blockers.Resolve(ref pos, 0.45f); }
+            if (party && G.player != null) { path.Clear(); PlaceBeside(G.player); G.fx.Burst(pos + Vector3.up, Mats.Hex(0x3ee6ff), 16, 2); return; }
+            Vector3? goal = toward ?? (path.Count > 0 ? path[0] : (Vector3?)null);
+            if (goal.HasValue)
+            {
+                var d = goal.Value - pos; d.y = 0;
+                if (d.sqrMagnitude > 0.01f) { pos += Quaternion.Euler(0, 90 * stuckSide, 0) * d.normalized * 2; Blockers.Resolve(ref pos, 0.45f); }
+                stuckSide = -stuckSide;
+            }
+            if (state == "hunt")
+            {
+                if (toward == null) path.Clear();
+                else if (!lairs && ++fightStuck >= 3) { fightStuck = 0; unreachable = target; unreachableT = Time.time + 20; target = null; path.Clear(); }
+            }
         }
 
         void Face(Vector3 p) { var d = p - pos; if (d.sqrMagnitude > 0.01f) yaw = Mathf.Atan2(d.x, d.z); }
@@ -840,6 +864,8 @@ namespace AdNostra
                 case "darius": return new BaseStats { pl = 6, hp = 1250, dmg = 42 };
                 case "malia": return new BaseStats { pl = 3, hp = 640, dmg = 20 };
                 case "ines": return new BaseStats { pl = 8, hp = 1500, dmg = 48 };
+                case "traveller": return new BaseStats { pl = 8, hp = 1600, dmg = 56 };   // fewer, heavier blows than Ines
+                case "augustus": return new BaseStats { pl = 11, hp = 1900, dmg = 56 };   // at level 15; he is level 30, so 3040 and 90
                 default: return new BaseStats { pl = 3, hp = 610, dmg = 19.5f };
             }
         }

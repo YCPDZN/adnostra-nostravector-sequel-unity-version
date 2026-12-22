@@ -235,13 +235,26 @@
   "greet": [
    "Darius Ancin, Patroller of Ad-Nostra.\n\nIf you're looking for the President, he retired. I walk the streets now. Is everything all right out there?",
    "Ascendant. Anything I can do for you? That's the whole job, and I like it better than any job I've had.",
-   "I can't come along with you, I'm afraid; the whole city is my beat. But if the Remnants come for you anywhere near me, I'll be there.",
+   "Need a hand out there? Ask. The whole city is my beat, and you're part of the city.",
    "Keep to the lit roads after dark, and tell me if you see trouble. I'd rather hear about it early."
   ],
   "president": "I was President of the Human Federation of Sol. Long years of it.\n\nYou spend that time in rooms, deciding things for people you'll never meet. It mattered, and I'd do it again. But I never felt as useful in all of it as I do on an ordinary afternoon here, helping someone find their way home.",
   "janira": "Twelve years ago, Thomas Hawthorne's Terra Imperia held Earth, and I governed from exile. Janira I, in the Janira Proxima system: a long way to sit from home.\n\nWe fought them from there for as long as it took, and then we took Earth back.\n\nI don't miss the fighting. I do miss the people who stood with us on Janira.",
   "catharsis": "Two years after we reclaimed Earth, the Catharsis came, with Lord Zark at its head.\n\nI helped the Wanderer bring him down. Helped. I want that word on the record. The Wanderer carried that war, and never asked for anything for it.",
   "service": "People ask why a former President walks a beat.\n\nWhen I left office I had a lot of time to think, and I found that what I'd loved all along was never the power. It was the service. So now I serve, a street at a time.\n\nI've never been happier, if I'm honest.",
+  "join": "Of course. Walking with someone is still walking the beat.\n\nI'll keep my rifle on whatever comes for you, from range. If I go down, I'll be back on my feet in Concordia Plaza and I'll come and find you.",
+  "part": "Understood. Thanks for the company.\n\nI'll be back on patrol. The streets, the Lantern now and then, out as far as the Scorched Veld. You'll find me.",
+  "full": "You've got a full company already. Send someone home and I'll fall in.",
+  "rejoin": "Still with you. Lead on.",
+  "joinSay": [
+   "Falling in.",
+   "Right behind you.",
+   "On your six."
+  ],
+  "partSay": [
+   "Back to the beat. Stay safe.",
+   "Good hunting, Ascendant."
+  ],
   "fallen": [
    "Officer down...",
    "I'll be back on the beat..."
@@ -342,6 +355,52 @@
    "Regrouped. Heading back in."
   ],
   "blades": "Orion carries one sword. I carry two, and he has never once let me forget that he thinks it's showing off.\n\nIt isn't. A dragon's scales part in two places at once, if you know where to look. One blade for each."
+ },
+ "TRAVELLER_LINES": {
+  "greet": [
+   "Ascendant. I have walked a long way to stand where you are standing. It is a good place to stand.",
+   "You are curious about me. Most people here are. Ask, if you like. I may even answer.",
+   "I am only passing through. I have been passing through for a very long time.",
+   "How interesting. I will remember you.",
+   "Your city is loud and bright, and nobody in it is afraid. Do you know how rare that is?"
+  ],
+  "who": "A traveller. That is what your people call me, and it is true enough.\n\nI had another name before I came here. I will keep it a little longer, if you do not mind. Names are heavy things, and I have carried mine a long way.",
+  "from": "Beyond your last star. Further than that, the names would mean nothing to you.\n\nNobody in Sol knew me when I arrived. I walked out of the dark, and I have not stopped walking since. Your sky is very crowded, after where I have been.",
+  "hammer": "It is heavy, and it is old, and it has never once failed me.\n\nI lean on it when I walk. When something comes for an Ascendant, I stop leaning on it.\n\nDo not ask me where it was made. You would not believe me, and I would not blame you.",
+  "city": "Ad-Nostra. 'To ours.' A good name. It says who the city belongs to, and it does not say who is kept out.\n\nI have seen many cities. Most of them were built to keep something out. This one keeps two dragons inside its walls, and its people walk past them every morning on their way to work. I find that I like it here.",
+  "wanderer": "I came a long way to stand beside the wanderer. By the time I arrived, there was no one left for me to stand beside.\n\nThat has happened to me before. I am always arriving a little late. One day I hope to arrive on time.",
+  "croxian": "Your Governor and I have met before, a long way from here. We were not on the same side that day.\n\nAsk him about it, if you like. I doubt he will tell you. I find I respect him the more for that.",
+  "walk": "No. Not because of you. I walk alone, and I have for a very long time; it is safer that way, for the people I would walk beside.\n\nBut if the Remnants come for you anywhere near me, you will not be alone. That much I can promise.",
+  "fallen": [
+   "Hm. That has not happened in a long time.",
+   "Down... but not for long."
+  ],
+  "back": [
+   "On my feet. That was instructive.",
+   "I am back. Where were we?"
+  ]
+ },
+ "AUGUSTUS_LINES": {
+  "greet": [
+   "Augustus Mentar. No need to salute. Half the city doesn't, and I like that half.",
+   "Ascendant. How are the districts today? I get reports, but I'd rather ask someone who was there.",
+   "If it's paperwork, my office takes letters. If you'd like to talk, I have a few minutes.",
+   "Good to see you on your feet. Some mornings that's the whole victory."
+  ],
+  "president": "I'm President of the Human Federation of Sol. On paper that means worlds, fleets and a very long table.\n\nIn practice it means listening until I understand what someone needs, and then finding the person who can do it. The table is mostly for show.",
+  "federation": "The Federation is every human world that would rather argue in one room than fight in several.\n\nTerra Imperia took it from us once, and it was taken back. I try not to let anyone forget either half of that.",
+  "darius": "Darius held this office through the worst years it has ever had. Everything I do in it rests on what he saved.\n\nI asked him for advice once. He gave me two words: go outside. So here I am. He pretends not to notice when I wander onto his beat.",
+  "city": "Ad-Nostra governs itself, and does it well. I'm a guest here, and I try to behave like one.\n\nBut when the Remnants go for someone in front of me, I don't stop to ask whose jurisdiction it is.",
+  "strength": "The short answer is practice.\n\nThe long answer is longer than you have time for, and I'm told I have a meeting.",
+  "walk": "I'd like that. But when I travel with someone, trouble makes plans around it, and I won't put that on you.\n\nIf the Remnants come for you and I'm close enough to see it, you won't have to call.",
+  "fallen": [
+   "Down. Nobody tell my office.",
+   "Get clear. I'll be back."
+  ],
+  "back": [
+   "On my feet. We'll leave that one out of the minutes.",
+   "I'm back. Where do you need me?"
+  ]
  },
  "GUILDS": [
   "Concord Legion",
@@ -747,7 +806,6 @@
    ],
    "reach": 14,
    "pl": 6,
-   "noParty": true,
    "lines": "DARIUS_LINES",
    "who": "PATROLLER OF AD-NOSTRA",
    "topics": [
@@ -895,6 +953,105 @@
     [
      "ORION",
      "orion"
+    ]
+   ]
+  },
+  {
+   "id": "traveller",
+   "name": "The Traveller",
+   "title": "Stranger from beyond Sol",
+   "model": "traveller",
+   "weapon": "scythe",
+   "ownWeapon": true,
+   "accent": "#ffd27a",
+   "cls": "vanguard",
+   "level": 15,
+   "hp": 1600,
+   "dmg": 56,
+   "atkCd": [
+    1.25,
+    1.65
+   ],
+   "reach": 3.0,
+   "pl": 8,
+   "noParty": true,
+   "lines": "TRAVELLER_LINES",
+   "who": "STRANGER FROM BEYOND SOL",
+   "topics": [
+    [
+     "WHO ARE YOU?",
+     "who"
+    ],
+    [
+     "WHERE ARE YOU FROM?",
+     "from"
+    ],
+    [
+     "THE HAMMER",
+     "hammer"
+    ],
+    [
+     "AD-NOSTRA",
+     "city"
+    ],
+    [
+     "THE WANDERER",
+     "wanderer"
+    ],
+    [
+     "THE GOVERNOR",
+     "croxian"
+    ],
+    [
+     "WALK WITH ME",
+     "walk"
+    ]
+   ]
+  },
+  {
+   "id": "augustus",
+   "name": "Augustus Mentar",
+   "title": "President of the Human Federation of Sol",
+   "model": "augustus",
+   "weapon": "greatsword",
+   "accent": "#4d8dff",
+   "cls": "vanguard",
+   "level": 30,
+   "hp": 3040,
+   "dmg": 90,
+   "atkCd": [
+    0.75,
+    1.0
+   ],
+   "reach": 2.8,
+   "pl": 11,
+   "noParty": true,
+   "lines": "AUGUSTUS_LINES",
+   "who": "PRESIDENT OF THE HUMAN FEDERATION OF SOL",
+   "topics": [
+    [
+     "THE PRESIDENCY",
+     "president"
+    ],
+    [
+     "THE FEDERATION",
+     "federation"
+    ],
+    [
+     "DARIUS ANCIN",
+     "darius"
+    ],
+    [
+     "AD-NOSTRA",
+     "city"
+    ],
+    [
+     "YOUR STRENGTH",
+     "strength"
+    ],
+    [
+     "WALK WITH ME",
+     "walk"
     ]
    ]
   }
@@ -1529,5 +1686,15 @@
  "OUTLAW_DEATH": [
   "The Legends drove you out of Ad-Nostra.",
   "The city's defenders cut you down."
+ ],
+ "TRAVELLER_HOSTILE": [
+  "Still loyal to Thomas Hawthorne? I have met your Imperarch. I was not impressed.",
+  "Hawthorne ran from me once. You will find it harder.",
+  "Run if you like. I crossed the dark to find your master. A street will not take you far enough."
+ ],
+ "AUGUSTUS_HOSTILE": [
+  "Terra Imperia has no place in this city, or on any world I answer for. Put it down.",
+  "You're loyal to a dead man's empire. I'm asking you once to let it go.",
+  "I'd rather talk. I don't think you're going to let me."
  ]
 }
