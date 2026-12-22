@@ -66,6 +66,9 @@ namespace AdNostra
                 case "tama": return new GaitStyle { strideLen = 0.92f, stride = 1.05f, knee = 1.1f, bounce = 1.1f, sway = 0.6f, twist = 0.9f, arms = 1.1f, lean = 0.08f, chest = 0.03f, head = 0.04f, shoulders = -0.03f };
                 // a veteran on a hunt: low and smooth, knees soft, head level and always turning
                 case "ines": return new GaitStyle { strideLen = 1.1f, knee = 1.15f, bounce = 0.35f, sway = 0.3f, twist = 0.6f, arms = 0.8f, lean = 0.06f, chest = 0.02f, head = -0.05f, crouch = 0.06f, scan = 0.22f };
+                // someone who has walked a very long way and is in no hurry: long, heavy, unhurried steps in his plate,
+                // the hammer swinging like a walking staff, hood a little bowed, looking about at everything as he goes
+                case "traveller": return new GaitStyle { strideLen = 1.12f, stride = 0.9f, knee = 0.8f, bounce = 0.45f, sway = 0.35f, twist = 0.45f, arms = 0.55f, lean = 0.03f, head = 0.06f, scan = 0.16f };
             }
             return null;
         }

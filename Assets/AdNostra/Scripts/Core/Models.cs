@@ -11,6 +11,8 @@ namespace AdNostra
     //   orion:   Orion Mascar, the Governor's father (same 19-bone skeleton, so the same animation drives him)
     //   croxian: Croxian Mascar, Governor of Ad-Nostra (a static model; his scythe is built in code)
     //   ines:    Ines Alvarez, the Governor's aunt (her sculpt rigged onto the 19-bone skeleton like the others)
+    //   traveller: the Traveller, from NOSTRA TACTICS 2's assets/traveller.js (11.7k triangles, so no _lod copy is
+    //            needed): rigged onto the 19-bone skeleton, his war hammer part of the model and bound to his right hand
     public static class Models
     {
         public static readonly Dictionary<string, string> Files = new Dictionary<string, string>
@@ -32,6 +34,7 @@ namespace AdNostra
             { "josiah", "josiah.glb" },
             { "tama", "tama.glb" },
             { "ines", "ines.glb" },
+            { "traveller", "traveller.glb" },
             { "tuldran", "tuldran.glb" },
             { "taiman", "taiman.glb" },
         };
@@ -56,7 +59,7 @@ namespace AdNostra
 
         // the order the rest are loaded in: the playable bodies first (the Ascendant maker shows them), then the
         // Hollowed, the Legends and the dragons
-        static readonly string[] ORDER = { "soldier", "croxian", "chompy", "grek", "erisian", "chompyf", "grekf", "erisianf", "alien", "orion", "malia", "darius", "nico", "james", "josiah", "tama", "ines", "tuldran", "taiman" };
+        static readonly string[] ORDER = { "soldier", "croxian", "chompy", "grek", "erisian", "chompyf", "grekf", "erisianf", "alien", "orion", "malia", "darius", "nico", "james", "josiah", "tama", "ines", "traveller", "tuldran", "taiman" };
 
         public static IEnumerator Load(IList<string> ids, System.Action<float, string> progress = null)
         {

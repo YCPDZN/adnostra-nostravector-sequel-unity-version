@@ -1164,6 +1164,7 @@ namespace AdNostra
                 case "reservoir": return FreeSpot(RESV, 6, 46);
                 case "tenements": return FreeSpot(TENE, 4, 56);
                 case "crater": return FreeSpot(CRATER, 24, 62);
+                case "rail": return FreeSpot(RAIL, 8, 58, 2.2f);   // between the wagons (it used to fall through to the plaza)
                 case "lantern": return LanternSpot("table");
             }
             return PlazaPoint();
