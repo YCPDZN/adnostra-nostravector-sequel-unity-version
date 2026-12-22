@@ -69,6 +69,9 @@ namespace AdNostra
                 // someone who has walked a very long way and is in no hurry: long, heavy, unhurried steps in his plate,
                 // the hammer swinging like a walking staff, hood a little bowed, looking about at everything as he goes
                 case "traveller": return new GaitStyle { strideLen = 1.12f, stride = 0.9f, knee = 0.8f, bounce = 0.45f, sway = 0.35f, twist = 0.45f, arms = 0.55f, lean = 0.03f, head = 0.06f, scan = 0.16f };
+                // at ease and in no doubt: a long, level, upright stride with nothing to prove, shoulders square under the
+                // cape, looking at whoever he passes
+                case "augustus": return new GaitStyle { strideLen = 1.1f, stride = 0.95f, knee = 0.9f, bounce = 0.55f, sway = 0.35f, twist = 0.6f, arms = 0.75f, chest = -0.05f, head = -0.02f, scan = 0.12f, shoulders = 0.05f };
             }
             return null;
         }

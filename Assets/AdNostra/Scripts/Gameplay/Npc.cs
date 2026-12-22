@@ -12,7 +12,8 @@ namespace AdNostra
     // levels up from their kills, and gets back up in the plaza when they fall.
     //
     // Ines Alvarez (lairs) is the exception: she keeps to the dragons' lairs and nowhere else (see "the lairs" below).
-    // The Traveller, a stranger who won't say who he is, goes about like the legends but walks with no one.
+    // The Traveller, a stranger who won't say who he is, goes about like the legends but walks with no one. So does
+    // Augustus Mentar, President of the Human Federation of Sol: power level 11, the strongest of them all.
     public class Npc
     {
         public string id, name, title, cls, guild = "", who, linesKey, weapon;
@@ -131,7 +132,8 @@ namespace AdNostra
             {
                 var b = LegendStore.Base(id);
                 float k = 1 + 0.04f * (level - 15);
-                pl = Mathf.Clamp(b.pl + Mathf.FloorToInt((level - 15) / 5f), 0, 9); maxHp = Mathf.Round(b.hp * k); dmg = b.dmg * k;
+                // nobody climbs past 9; Augustus Mentar's 11 is his own, and stays 11
+                pl = Mathf.Clamp(b.pl + Mathf.FloorToInt((level - 15) / 5f), 0, Mathf.Max(9, b.pl)); maxHp = Mathf.Round(b.hp * k); dmg = b.dmg * k;
             }
             // in office they hold the deputy's power level, or their own if they've already climbed past it; the level
             // and XP they earned in combat are untouched, so stepping down returns them to exactly where they were
@@ -243,7 +245,7 @@ namespace AdNostra
                 if (!alive || P.dead || !inTown || d > 32) return false;
                 hostile = true; resume = null; target = null; path.Clear(); thinkT = 0;
                 if (party) LeaveParty(true);
-                string shout = id == "tama" && G.Loyalist ? Lines.Any("TAMA_LOYALIST") : id == "traveller" ? Lines.Any("TRAVELLER_HOSTILE") : Lines.Any("HOSTILE_SHOUTS");
+                string shout = id == "tama" && G.Loyalist ? Lines.Any("TAMA_LOYALIST") : id == "traveller" ? Lines.Any("TRAVELLER_HOSTILE") : id == "augustus" ? Lines.Any("AUGUSTUS_HOSTILE") : Lines.Any("HOSTILE_SHOUTS");
                 if (shout != null) G.Say(name, shout);
                 G.Notify("UNDER ATTACK", name + " has turned on you", new Color(1f, 0.45f, 0.4f), null, null, 5, "hostile:" + id);
             }
@@ -288,6 +290,7 @@ namespace AdNostra
             if ((atkT -= dt) > 0) return;
             atkT = Random.Range(atkMin, atkMax) * 1.25f; ri.atk += 1; swings++;
             float dm = dmg * Random.Range(0.9f, 1.1f);
+            if (id == "augustus") dm = Mathf.Min(dm, P.MaxHp * 0.3f);   // (at most doubled by power level: never one blow from full health)
             var self = this;
             if (gun)
             {
@@ -862,6 +865,7 @@ namespace AdNostra
                 case "malia": return new BaseStats { pl = 3, hp = 640, dmg = 20 };
                 case "ines": return new BaseStats { pl = 8, hp = 1500, dmg = 48 };
                 case "traveller": return new BaseStats { pl = 8, hp = 1600, dmg = 56 };   // fewer, heavier blows than Ines
+                case "augustus": return new BaseStats { pl = 11, hp = 1900, dmg = 56 };   // at level 15; he is level 30, so 3040 and 90
                 default: return new BaseStats { pl = 3, hp = 610, dmg = 19.5f };
             }
         }

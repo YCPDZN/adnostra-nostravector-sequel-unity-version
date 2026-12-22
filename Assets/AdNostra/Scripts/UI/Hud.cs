@@ -1506,10 +1506,10 @@ namespace AdNostra
             Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.5f));
             Panel(r);
             Text(new Rect(r.x + 30, r.y + 22, 600, 40), "THE CODEX", 30, ACCENT, TextAnchor.UpperLeft, true);
+            float row = Mathf.Min(34, 764f / cx.Length);   // every entry fits, however many there are
             for (int i = 0; i < cx.Length; i++)
             {
-                var br = new Rect(r.x + 24, r.y + 76 + i * 34, 340, 30);
-                if (br.yMax > r.yMax - 80) break;
+                var br = new Rect(r.x + 24, r.y + 76 + i * row, 340, row - 3);
                 if (i == codexIndex) Tex(br, slotSelT, Color.white);
                 Text(new Rect(br.x + 12, br.y, br.width - 12, br.height), cx[i].title, 15, i == codexIndex ? ACCENT : TEXT, TextAnchor.MiddleLeft);
                 uiRects.Add(br);

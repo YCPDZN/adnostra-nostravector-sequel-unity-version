@@ -380,6 +380,28 @@
    "I am back. Where were we?"
   ]
  },
+ "AUGUSTUS_LINES": {
+  "greet": [
+   "Augustus Mentar. No need to salute. Half the city doesn't, and I like that half.",
+   "Ascendant. How are the districts today? I get reports, but I'd rather ask someone who was there.",
+   "If it's paperwork, my office takes letters. If you'd like to talk, I have a few minutes.",
+   "Good to see you on your feet. Some mornings that's the whole victory."
+  ],
+  "president": "I'm President of the Human Federation of Sol. On paper that means worlds, fleets and a very long table.\n\nIn practice it means listening until I understand what someone needs, and then finding the person who can do it. The table is mostly for show.",
+  "federation": "The Federation is every human world that would rather argue in one room than fight in several.\n\nTerra Imperia took it from us once, and it was taken back. I try not to let anyone forget either half of that.",
+  "darius": "Darius held this office through the worst years it has ever had. Everything I do in it rests on what he saved.\n\nI asked him for advice once. He gave me two words: go outside. So here I am. He pretends not to notice when I wander onto his beat.",
+  "city": "Ad-Nostra governs itself, and does it well. I'm a guest here, and I try to behave like one.\n\nBut when the Remnants go for someone in front of me, I don't stop to ask whose jurisdiction it is.",
+  "strength": "The short answer is practice.\n\nThe long answer is longer than you have time for, and I'm told I have a meeting.",
+  "walk": "I'd like that. But when I travel with someone, trouble makes plans around it, and I won't put that on you.\n\nIf the Remnants come for you and I'm close enough to see it, you won't have to call.",
+  "fallen": [
+   "Down. Nobody tell my office.",
+   "Get clear. I'll be back."
+  ],
+  "back": [
+   "On my feet. We'll leave that one out of the minutes.",
+   "I'm back. Where do you need me?"
+  ]
+ },
  "GUILDS": [
   "Concord Legion",
   "Savannah Watch",
@@ -979,6 +1001,53 @@
     [
      "THE GOVERNOR",
      "croxian"
+    ],
+    [
+     "WALK WITH ME",
+     "walk"
+    ]
+   ]
+  },
+  {
+   "id": "augustus",
+   "name": "Augustus Mentar",
+   "title": "President of the Human Federation of Sol",
+   "model": "augustus",
+   "weapon": "greatsword",
+   "accent": "#4d8dff",
+   "cls": "vanguard",
+   "level": 30,
+   "hp": 3040,
+   "dmg": 90,
+   "atkCd": [
+    0.75,
+    1.0
+   ],
+   "reach": 2.8,
+   "pl": 11,
+   "noParty": true,
+   "lines": "AUGUSTUS_LINES",
+   "who": "PRESIDENT OF THE HUMAN FEDERATION OF SOL",
+   "topics": [
+    [
+     "THE PRESIDENCY",
+     "president"
+    ],
+    [
+     "THE FEDERATION",
+     "federation"
+    ],
+    [
+     "DARIUS ANCIN",
+     "darius"
+    ],
+    [
+     "AD-NOSTRA",
+     "city"
+    ],
+    [
+     "YOUR STRENGTH",
+     "strength"
     ],
     [
      "WALK WITH ME",
@@ -1622,5 +1691,10 @@
   "Still loyal to Thomas Hawthorne? I have met your Imperarch. I was not impressed.",
   "Hawthorne ran from me once. You will find it harder.",
   "Run if you like. I crossed the dark to find your master. A street will not take you far enough."
+ ],
+ "AUGUSTUS_HOSTILE": [
+  "Terra Imperia has no place in this city, or on any world I answer for. Put it down.",
+  "You're loyal to a dead man's empire. I'm asking you once to let it go.",
+  "I'd rather talk. I don't think you're going to let me."
  ]
 }
